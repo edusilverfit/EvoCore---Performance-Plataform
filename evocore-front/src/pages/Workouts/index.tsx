@@ -1,0 +1,275 @@
+import { useEffect, useState, type FormEvent } from "react";
+import ManagementLayout from "../../components/ManagementLayout";
+import { useInstructors } from "../../hooks/useInstructors";
+import { useStudents } from "../../hooks/useStudents";
+import { api } from "../../services/api";
+import { getErrorMessage, showError, showSuccess } from "../../utils/toast";
+
+type WorkoutRecord = {
+  id: string;
+  name: string;
+  notes?: string | null;
+  createdAt?: string;
+  studentId: string;
+  instructorId: string;
+  student?: {
+    user?: {
+      name: string;
+    };
+  };
+  instructor?: {
+    user?: {
+      name: string;
+    };
+  };
+};
+
+export default function Workouts() {
+  const { students, loading: studentsLoading, error: studentsError } =
+    useStudents();
+  const { instructors, loading: instructorsLoading, error: instructorsError } =
+    useInstructors();
+  const [workouts, setWorkouts] = useState<WorkoutRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [name, setName] = useState("");
+  const [notes, setNotes] = useState("");
+  const [studentId, setStudentId] = useState("");
+  const [instructorId, setInstructorId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadWorkouts() {
+      try {
+        const response = await api.get("/workouts");
+        const records = response.data?.data;
+
+        if (!Array.isArray(records)) {
+          throw new Error("Resposta inválida ao carregar treinos.");
+        }
+
+        if (active) {
+          setWorkouts(records);
+        }
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Não foi possível carregar os treinos."
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadWorkouts();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSaving(true);
+
+    try {
+      const response = await api.post<{ data: WorkoutRecord }>("/workouts", {
+        name: name.trim(),
+        notes: notes.trim() || undefined,
+        studentId,
+        instructorId,
+      });
+
+      const created = response.data.data;
+      setWorkouts((current) => [
+        {
+          ...created,
+          student: students.find((student) => student.id === studentId),
+          instructor: instructors.find(
+            (instructor) => instructor.id === instructorId
+          ),
+        },
+        ...current,
+      ]);
+      setName("");
+      setNotes("");
+      showSuccess("Treino criado com sucesso.");
+    } catch (err) {
+      const message = getErrorMessage(err, "Não foi possível criar o treino.");
+      setError(message);
+      showError(message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(workout: WorkoutRecord) {
+    if (!window.confirm(`Excluir o treino "${workout.name}"?`)) {
+      return;
+    }
+
+    setError("");
+
+    try {
+      await api.delete(`/workouts/${workout.id}`);
+      setWorkouts((current) =>
+        current.filter((item) => item.id !== workout.id)
+      );
+      showSuccess("Treino excluído com sucesso.");
+    } catch (err) {
+      const message = getErrorMessage(err, "Não foi possível excluir o treino.");
+      setError(message);
+      showError(message);
+    }
+  }
+
+  const activeStudents = students.filter((student) => student.active);
+  const pageError = error || studentsError || instructorsError;
+
+  return (
+    <ManagementLayout
+      title="Treinos"
+      description="Crie e acompanhe os planos de treino dos alunos."
+    >
+      {pageError && (
+        <p
+          role="alert"
+          className="mb-6 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-300"
+        >
+          {pageError}
+        </p>
+      )}
+
+      <form
+        onSubmit={handleSubmit}
+        className="mb-8 grid gap-4 rounded-2xl border border-slate-800 bg-slate-950 p-5 md:grid-cols-2"
+      >
+        <h2 className="text-xl font-semibold md:col-span-2">
+          Criar treino
+        </h2>
+        <label className="text-sm text-slate-300">
+          Nome do treino
+          <input
+            required
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white"
+          />
+        </label>
+        <label className="text-sm text-slate-300">
+          Aluno
+          <select
+            required
+            value={studentId}
+            onChange={(event) => setStudentId(event.target.value)}
+            disabled={studentsLoading}
+            className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white"
+          >
+            <option value="">Selecione um aluno</option>
+            {activeStudents.map((student) => (
+              <option key={student.id} value={student.id}>
+                {student.user?.name || student.user?.email || student.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm text-slate-300">
+          Instrutor
+          <select
+            required
+            value={instructorId}
+            onChange={(event) => setInstructorId(event.target.value)}
+            disabled={instructorsLoading}
+            className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white"
+          >
+            <option value="">Selecione um instrutor</option>
+            {instructors.map((instructor) => (
+              <option key={instructor.id} value={instructor.id}>
+                {instructor.user?.name || instructor.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-sm text-slate-300 md:col-span-2">
+          Observações
+          <textarea
+            value={notes}
+            onChange={(event) => setNotes(event.target.value)}
+            rows={3}
+            className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={
+            saving ||
+            studentsLoading ||
+            instructorsLoading ||
+            activeStudents.length === 0 ||
+            instructors.length === 0
+          }
+          className="rounded-xl bg-sky-500 px-5 py-3 font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50 md:col-span-2 md:justify-self-start"
+        >
+          {saving ? "Salvando..." : "Criar treino"}
+        </button>
+      </form>
+
+      <section aria-labelledby="workouts-heading">
+        <h2 id="workouts-heading" className="mb-4 text-xl font-semibold">
+          Treinos cadastrados
+        </h2>
+        {loading ? (
+          <p className="text-slate-400">Carregando treinos...</p>
+        ) : workouts.length === 0 ? (
+          <p className="rounded-xl border border-slate-800 p-5 text-slate-400">
+            Nenhum treino cadastrado.
+          </p>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {workouts.map((workout) => (
+              <article
+                key={workout.id}
+                className="rounded-2xl border border-slate-800 bg-slate-950 p-5"
+              >
+                <h3 className="text-lg font-semibold">{workout.name}</h3>
+                <p className="mt-3 text-sm text-slate-400">
+                  Aluno: {workout.student?.user?.name || workout.studentId}
+                </p>
+                <p className="text-sm text-slate-400">
+                  Instrutor:{" "}
+                  {workout.instructor?.user?.name || workout.instructorId}
+                </p>
+                {workout.notes && (
+                  <p className="mt-3 whitespace-pre-wrap text-sm text-slate-300">
+                    {workout.notes}
+                  </p>
+                )}
+                {workout.createdAt && (
+                  <p className="mt-3 text-xs text-slate-500">
+                    Criado em{" "}
+                    {new Date(workout.createdAt).toLocaleDateString("pt-BR")}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleDelete(workout)}
+                  className="mt-4 text-sm text-red-400 hover:text-red-300"
+                >
+                  Excluir treino
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </ManagementLayout>
+  );
+}

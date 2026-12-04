@@ -1,0 +1,328 @@
+import { prisma } from "../../lib/prisma";
+
+export async function financialDashboardService() {
+  const now = new Date();
+
+  const firstDayOfMonth = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    1
+  );
+  const firstDayOfNextMonth = new Date(
+    now.getFullYear(),
+    now.getMonth() + 1,
+    1
+  );
+
+  const [
+    payments,
+    activeStudents,
+    overdueStudents,
+    monthlyPayments,
+    recentStudents,
+    recentAssessments,
+    recentPayments,
+    newEnrollmentsThisMonth,
+    cancellationsThisMonth,
+    retentionCohort,
+    currentlyActiveEnrollments,
+    activeStudentsBeforeMonth,
+    activeStudentsCreatedThisMonth,
+  ] = await Promise.all([
+    prisma.payment.findMany(),
+
+    prisma.student.count({
+      where: {
+        active: true,
+      },
+    }),
+
+    prisma.payment.findMany({
+      where: {
+        status: "OVERDUE",
+      },
+      select: {
+        studentId: true,
+      },
+    }),
+
+    prisma.payment.findMany({
+      where: {
+        status: "PAID",
+        paidAt: {
+          gte: firstDayOfMonth,
+        },
+      },
+    }),
+
+    prisma.student.findMany({
+      take: 5,
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: {
+        id: true,
+        createdAt: true,
+        active: true,
+        user: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+      },
+    }),
+
+    prisma.physicalAssessment.findMany({
+      take: 5,
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: {
+        id: true,
+        createdAt: true,
+        weight: true,
+        student: {
+          select: {
+            id: true,
+            user: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    }),
+
+    prisma.payment.findMany({
+      take: 5,
+      orderBy: {
+        createdAt: "desc",
+      },
+      select: {
+        id: true,
+        amount: true,
+        status: true,
+        dueDate: true,
+        createdAt: true,
+        student: {
+          select: {
+            id: true,
+            user: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    }),
+
+    prisma.enrollment.count({
+      where: {
+        createdAt: {
+          gte: firstDayOfMonth,
+          lt: firstDayOfNextMonth,
+        },
+      },
+    }),
+
+    prisma.enrollment.count({
+      where: {
+        status: "CANCELLED",
+        updatedAt: {
+          gte: firstDayOfMonth,
+          lt: firstDayOfNextMonth,
+        },
+      },
+    }),
+
+    prisma.enrollment.findMany({
+      where: {
+        createdAt: {
+          lt: firstDayOfMonth,
+        },
+        startDate: {
+          lte: firstDayOfMonth,
+        },
+        endDate: {
+          gte: firstDayOfMonth,
+        },
+        OR: [
+          { status: "ACTIVE" },
+          {
+            status: "CANCELLED",
+            updatedAt: {
+              gte: firstDayOfMonth,
+            },
+          },
+          {
+            status: "EXPIRED",
+            updatedAt: {
+              gte: firstDayOfMonth,
+            },
+          },
+        ],
+      },
+      select: {
+        studentId: true,
+      },
+      distinct: ["studentId"],
+    }),
+
+    prisma.enrollment.findMany({
+      where: {
+        status: "ACTIVE",
+        startDate: {
+          lte: now,
+        },
+        endDate: {
+          gte: now,
+        },
+        student: {
+          active: true,
+        },
+      },
+      select: {
+        studentId: true,
+      },
+      distinct: ["studentId"],
+    }),
+
+    prisma.student.count({
+      where: {
+        active: true,
+        createdAt: {
+          lt: firstDayOfMonth,
+        },
+      },
+    }),
+
+    prisma.student.count({
+      where: {
+        active: true,
+        createdAt: {
+          gte: firstDayOfMonth,
+          lt: firstDayOfNextMonth,
+        },
+      },
+    }),
+  ]);
+
+  const currentlyActiveStudentIds = new Set(
+    currentlyActiveEnrollments.map((enrollment) => enrollment.studentId)
+  );
+  const retainedStudents = retentionCohort.filter((enrollment) =>
+    currentlyActiveStudentIds.has(enrollment.studentId)
+  ).length;
+  const retentionRate = retentionCohort.length
+    ? Number(((retainedStudents / retentionCohort.length) * 100).toFixed(1))
+    : null;
+  const monthlyStudentGrowth = activeStudentsBeforeMonth
+    ? Number(
+        ((activeStudentsCreatedThisMonth / activeStudentsBeforeMonth) * 100).toFixed(1)
+      )
+    : null;
+
+  let totalRevenue = 0;
+  let receivedRevenue = 0;
+  let pendingRevenue = 0;
+  let overdueRevenue = 0;
+  let monthlyRevenue = 0;
+
+  for (const payment of payments) {
+    const amount = Number(payment.amount);
+
+    totalRevenue += amount;
+
+    if (payment.status === "PAID") {
+      receivedRevenue += amount;
+    }
+
+    if (payment.status === "PENDING") {
+      pendingRevenue += amount;
+    }
+
+    if (payment.status === "OVERDUE") {
+      overdueRevenue += amount;
+    }
+  }
+
+  for (const payment of monthlyPayments) {
+    monthlyRevenue += Number(payment.amount);
+  }
+
+  const delinquentStudents =
+    new Set(
+      overdueStudents.map(
+        (student) => student.studentId
+      )
+    ).size;
+
+    const monthNames = [
+  "Jan",
+  "Fev",
+  "Mar",
+  "Abr",
+  "Mai",
+  "Jun",
+  "Jul",
+  "Ago",
+  "Set",
+  "Out",
+  "Nov",
+  "Dez",
+];
+
+const paidPayments = await prisma.payment.findMany({
+  where: {
+    status: "PAID",
+    paidAt: {
+      not: null,
+    },
+  },
+});
+
+const revenueMap = new Map<string, number>();
+
+for (const payment of paidPayments) {
+  if (!payment.paidAt) continue;
+
+  const month =
+    monthNames[payment.paidAt.getMonth()];
+
+  const amount = Number(payment.amount);
+
+  revenueMap.set(
+    month,
+    (revenueMap.get(month) || 0) +
+      amount
+  );
+}
+
+const monthlyRevenueHistory =
+  monthNames.map((month) => ({
+    month,
+    revenue:
+      revenueMap.get(month) || 0,
+  }));
+
+  return {
+  totalRevenue,
+  receivedRevenue,
+  pendingRevenue,
+  overdueRevenue,
+  monthlyRevenue,
+  activeStudents,
+  delinquentStudents,
+  recentStudents,
+  recentAssessments,
+  recentPayments,
+  retentionRate,
+  newEnrollmentsThisMonth,
+  cancellationsThisMonth,
+  monthlyStudentGrowth,
+  monthlyRevenueHistory,
+};
+}

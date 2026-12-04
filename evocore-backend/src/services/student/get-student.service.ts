@@ -1,0 +1,93 @@
+import { AppError } from "../../errors/AppError";
+import { prisma } from "../../lib/prisma";
+
+export async function getStudentService(id: string) {
+  const student = await prisma.student.findUnique({
+    where: {
+      id,
+    },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          active: true,
+        },
+      },
+      enrollments: {
+        include: {
+          plan: true,
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      },
+      payments: {
+        include: {
+          enrollment: {
+            include: {
+              plan: true,
+            },
+          },
+        },
+        orderBy: {
+          dueDate: "desc",
+        },
+      },
+      assessments: {
+        include: {
+          measurements: true,
+          photos: true,
+          instructor: {
+            include: {
+              user: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      },
+      workouts: {
+        include: {
+          exercises: {
+            select: {
+              id: true,
+              exerciseName: true,
+              sets: true,
+              repetitions: true,
+              restSeconds: true,
+            },
+          },
+          instructor: {
+            include: {
+              user: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+        orderBy: {
+          createdAt: "desc",
+        },
+      },
+    },
+  });
+
+  if (!student) {
+    throw new AppError(
+  "Aluno não encontrado.",
+  404
+);
+}
+
+  return student;
+}

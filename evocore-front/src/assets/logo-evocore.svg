@@ -1,0 +1,52 @@
+<svg
+  width="512"
+  height="512"
+  viewBox="0 0 512 512"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <defs>
+    <linearGradient id="evocoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#22C55E" />
+    </linearGradient>
+  </defs>
+
+  <!-- Hexágono -->
+  <polygon
+    points="256,40 420,136 420,328 256,424 92,328 92,136"
+    fill="#020617"
+    stroke="url(#evocoreGradient)"
+    stroke-width="18"
+  />
+
+  <!-- E futurista -->
+  <path
+    d="M180 160
+       H340
+       V190
+       H220
+       V240
+       H320
+       V270
+       H220
+       V320
+       H340
+       V352
+       H180
+       Z"
+    fill="url(#evocoreGradient)"
+  />
+
+  <!-- seta de evolução -->
+  <path
+    d="M305 135
+       L380 135
+       L380 210
+       L350 180
+       L270 260
+       L245 235
+       L325 155
+       Z"
+    fill="#22C55E"
+  />
+</svg>
