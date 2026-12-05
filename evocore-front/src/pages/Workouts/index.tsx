@@ -4,10 +4,17 @@ import { useInstructors } from "../../hooks/useInstructors";
 import { useStudents } from "../../hooks/useStudents";
 import { api } from "../../services/api";
 import { getErrorMessage, showError, showSuccess } from "../../utils/toast";
+import {
+  isWorkoutCategory,
+  workoutCategories,
+  workoutCategoryLabels,
+  type WorkoutCategory,
+} from "../../constants/workout-categories";
 
 type WorkoutRecord = {
   id: string;
   name: string;
+  category: WorkoutCategory;
   notes?: string | null;
   createdAt?: string;
   studentId: string;
@@ -34,6 +41,7 @@ export default function Workouts() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [name, setName] = useState("");
+  const [category, setCategory] = useState<WorkoutCategory>("STRENGTH");
   const [notes, setNotes] = useState("");
   const [studentId, setStudentId] = useState("");
   const [instructorId, setInstructorId] = useState("");
@@ -83,6 +91,7 @@ export default function Workouts() {
     try {
       const response = await api.post<{ data: WorkoutRecord }>("/workouts", {
         name: name.trim(),
+        category,
         notes: notes.trim() || undefined,
         studentId,
         instructorId,
@@ -100,6 +109,7 @@ export default function Workouts() {
         ...current,
       ]);
       setName("");
+      setCategory("STRENGTH");
       setNotes("");
       showSuccess("Treino criado com sucesso.");
     } catch (err) {
@@ -163,6 +173,25 @@ export default function Workouts() {
             onChange={(event) => setName(event.target.value)}
             className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white"
           />
+        </label>
+        <label className="text-sm text-slate-300">
+          Modalidade
+          <select
+            required
+            value={category}
+            onChange={(event) => {
+              if (isWorkoutCategory(event.target.value)) {
+                setCategory(event.target.value);
+              }
+            }}
+            className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white"
+          >
+            {workoutCategories.map((workoutCategory) => (
+              <option key={workoutCategory.value} value={workoutCategory.value}>
+                {workoutCategory.label}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="text-sm text-slate-300">
           Aluno
@@ -239,7 +268,12 @@ export default function Workouts() {
                 key={workout.id}
                 className="rounded-2xl border border-slate-800 bg-slate-950 p-5"
               >
-                <h3 className="text-lg font-semibold">{workout.name}</h3>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className="text-lg font-semibold">{workout.name}</h3>
+                  <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-300">
+                    {workoutCategoryLabels[workout.category]}
+                  </span>
+                </div>
                 <p className="mt-3 text-sm text-slate-400">
                   Aluno: {workout.student?.user?.name || workout.studentId}
                 </p>

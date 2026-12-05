@@ -30,6 +30,7 @@ describe("WorkoutService", () => {
     mocks.createWorkout.mockResolvedValue({
       id: "workout-1",
       name: "Força",
+      category: "STRENGTH",
     });
     mocks.createAuditLog.mockResolvedValue({ id: "audit-1" });
     mocks.transaction.mockImplementation(async (callback) =>
@@ -37,7 +38,7 @@ describe("WorkoutService", () => {
     );
   });
 
-  it("creates a workout and records its actor in the same transaction", async () => {
+  it("defaults legacy workout requests to strength and records the category", async () => {
     const result = await new WorkoutService().create(
       {
         studentId: "student-1",
@@ -52,6 +53,7 @@ describe("WorkoutService", () => {
         studentId: "student-1",
         instructorId: "instructor-1",
         name: "Força",
+        category: "STRENGTH",
       },
       expect.objectContaining({ auditLog: expect.any(Object) })
     );
@@ -64,9 +66,46 @@ describe("WorkoutService", () => {
         metadata: {
           studentId: "student-1",
           instructorId: "instructor-1",
+          category: "STRENGTH",
         },
       },
     });
     expect(result.id).toBe("workout-1");
+  });
+
+  it("accepts a selected workout category", async () => {
+    await new WorkoutService().create(
+      {
+        studentId: "student-1",
+        instructorId: "instructor-1",
+        name: "Treino Hyrox",
+        category: "HYROX",
+      },
+      "actor-1"
+    );
+
+    expect(mocks.createWorkout).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "HYROX" }),
+      expect.any(Object)
+    );
+  });
+
+  it("rejects unsupported workout categories", async () => {
+    await expect(
+      new WorkoutService().create(
+        {
+          studentId: "student-1",
+          instructorId: "instructor-1",
+          name: "Treino inválido",
+          category: "SWIMMING",
+        },
+        "actor-1"
+      )
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      code: "INVALID_WORKOUT_CATEGORY",
+    });
+
+    expect(mocks.createWorkout).not.toHaveBeenCalled();
   });
 });

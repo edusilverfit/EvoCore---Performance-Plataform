@@ -11,6 +11,10 @@ import {
 } from "recharts";
 import EditStudentModal from "../../components/EditStudentModal";
 import Sidebar from "../../components/sidebar";
+import {
+  workoutCategoryLabels,
+  type WorkoutCategory,
+} from "../../constants/workout-categories";
 import type { StudentOption } from "../../hooks/useStudents";
 import { api } from "../../services/api";
 
@@ -39,6 +43,7 @@ type Assessment = {
 type Workout = {
   id: string;
   name: string;
+  category: WorkoutCategory;
   notes?: string | null;
   createdAt: string;
   instructor?: { user?: { name?: string } };
@@ -508,7 +513,12 @@ export default function StudentProfile() {
                     <article key={workout.id} className="rounded-2xl border border-slate-800 bg-slate-950 p-5">
                       <div className="flex flex-wrap justify-between gap-2">
                         <h2 className="text-lg font-semibold">{workout.name}</h2>
-                        <span className="text-sm text-slate-400">{formatDate(workout.createdAt)}</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-300">
+                            {workoutCategoryLabels[workout.category]}
+                          </span>
+                          <span className="text-sm text-slate-400">{formatDate(workout.createdAt)}</span>
+                        </div>
                       </div>
                       <p className="mt-1 text-sm text-slate-400">Instrutor: {workout.instructor?.user?.name || "—"}</p>
                       {workout.notes && <p className="mt-3 text-sm text-slate-300">{workout.notes}</p>}

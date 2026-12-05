@@ -1,5 +1,5 @@
 import { prisma } from "../lib/prisma";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, WorkoutCategory } from "@prisma/client";
 
 export class WorkoutRepository {
 
@@ -7,6 +7,7 @@ export class WorkoutRepository {
     studentId: string;
     instructorId: string;
     name: string;
+    category: WorkoutCategory;
     notes?: string;
   }, transaction?: Prisma.TransactionClient) {
     const client = transaction ?? prisma;

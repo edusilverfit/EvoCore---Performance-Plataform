@@ -1,0 +1,4 @@
+CREATE TYPE "WorkoutCategory" AS ENUM ('STRENGTH', 'RUNNING', 'CROSSFIT', 'HYROX');
+
+ALTER TABLE "workouts"
+ADD COLUMN "category" "WorkoutCategory" NOT NULL DEFAULT 'STRENGTH';

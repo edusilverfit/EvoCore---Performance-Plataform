@@ -38,6 +38,13 @@ enum NotificationType {
   ASSESSMENT_COMPLETED
 }
 
+enum WorkoutCategory {
+  STRENGTH
+  RUNNING
+  CROSSFIT
+  HYROX
+}
+
 enum AuditAction {
   STUDENT_CREATED
   STUDENT_UPDATED
@@ -227,6 +234,8 @@ model Workout {
   instructorId String
 
   name String
+
+  category WorkoutCategory @default(STRENGTH)
 
   notes String?
 
