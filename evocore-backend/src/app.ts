@@ -35,6 +35,16 @@ app.use(
 
 
 app.use(express.json());
+
+app.get("/health", (_, res) => {
+  res.status(200).json({
+    status: "ok",
+    service: "evocore-api",
+    timestamp: new Date().toISOString(),
+  });
+});
+
+
 app.use("/auth", authRoutes);
 app.use("/students", studentRoutes);
 app.use("/api/instructors", instructorRoutes);
@@ -58,5 +68,6 @@ app.use((_req, _res, next) => {
     next(new AppError("Endpoint não encontrado.", 404, "ROUTE_NOT_FOUND"));
 });
 app.use(errorMiddleware);
+
 
 export { app };
