@@ -1,4 +1,10 @@
 {
+  "name": "evocore-backend",
+  "private": true,
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "prisma:generate": "prisma generate"
+  },
   "dependencies": {
      "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
