@@ -6,8 +6,9 @@
     "prisma:generate": "prisma generate"
   },
   "dependencies": {
-     "@prisma/adapter-pg": "^7.10.1",
+   "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "axios": "^1.12.0",
     "bcrypt": "^6.0.0",
     "chartjs-node-canvas": "^5.0.0",
     "cloudinary": "^2.11.0",
@@ -21,7 +22,7 @@
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "prisma": "^7.10.1",
-    "zod": "^4.6.7",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "zod": "^4.6.7"
   }
 }
