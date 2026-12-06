@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -n backend,frontend -c blue,green \"npm run dev:backend\" \"npm run dev:front\"",
-    "dev:backend": "cd evocore-backend && tsx watch src/server.ts",
-    "start:backend": "cd evocore-backend && tsx src/server.ts",
+    "start": "cd evocore-backend && tsx src/server.ts",
     "dev:front": "cd evocore-front && vite",
     "build": "npm run build:front",
     "build:front": "cd evocore-front && tsc -b && vite build",
