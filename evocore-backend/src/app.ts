@@ -27,11 +27,6 @@ const app = express();
 
 app.use(requestIdMiddleware);
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "https://evocore-performance-plataform-evocore-git-6229a2-eduardo-akere.vercel.app"
-];
-
 app.use(
   cors({
     origin: true,
