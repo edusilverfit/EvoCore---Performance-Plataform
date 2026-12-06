@@ -1,6 +1,7 @@
 import Logo from "../../components/Logo";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { api } from "../../services/api";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -24,71 +25,35 @@ export default function Login() {
     setError("");
     setLoading(true);
 
-    const controller = new AbortController();
-    const timeout = window.setTimeout(
-      () => controller.abort(),
-      15000
-    );
 
     try {
-      const response = await fetch(
-        "http://localhost:3000/auth/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            email,
-            password
-          }),
-          signal: controller.signal
-        }
-      );
+  const response = await api.post("/auth/login", {
+    email,
+    password,
+  });
+    const data = response.data;
 
-      const data = await response.json();
+  if (!data.token) {
+    throw new Error("Resposta inválida do servidor");
+  }
 
-      if (!response.ok) {
-        throw new Error(
-          data.message ||
-          "Erro ao fazer login"
-        );
-      }
+  localStorage.setItem("token", data.token);
 
-      if (!data.token) {
-        throw new Error(
-          "Resposta inválida do servidor"
-        );
-      }
+  localStorage.setItem(
+    "user",
+    JSON.stringify(data.user)
+  );
 
-      localStorage.setItem(
-        "token",
-        data.token
-      );
-
-      localStorage.setItem(
-        "user",
-        JSON.stringify(data.user)
-      );
-
-      navigate("/dashboard");
-    } catch (err) {
-      if (err instanceof DOMException &&
-        err.name === "AbortError") {
-        setError(
-          "O servidor demorou demais para responder."
-        );
-      } else {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Erro ao fazer login"
-        );
-      }
-    } finally {
-      window.clearTimeout(timeout);
-      setLoading(false);
-    }
+  navigate("/dashboard");
+} catch (err) {
+  setError(
+    err instanceof Error
+      ? err.message
+      : "Erro ao fazer login"
+  );
+} finally {
+  setLoading(false);
+}
   }
 
   return (
