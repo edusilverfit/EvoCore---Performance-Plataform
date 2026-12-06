@@ -27,10 +27,13 @@ const app = express();
 
 app.use(requestIdMiddleware);
 app.use(
-    cors({
-        origin: "http://localhost:5174",
-        credentials: true,
-    })
+  cors({
+    origin: [
+      "http://localhost:5173",
+      "https://https://evocore-performance-plataform-evoco.vercel.app/",
+    ],
+    credentials: true,
+  })
 );
 
 
