@@ -34,13 +34,7 @@ const allowedOrigins = [
 
 app.use(
   cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-
-      callback(new Error("Origin não permitida"));
-    },
+    origin: true,
     credentials: true,
   })
 );
