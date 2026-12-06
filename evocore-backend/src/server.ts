@@ -2,7 +2,7 @@ import "dotenv/config";
 import { app } from "./app";
 import { startBackupScheduler } from "./services/backup/backup-scheduler";
 
-const PORT = 3000
+const PORT = Number(process.env.PORT) || 3000;
 
 app.listen(PORT, () => {
   console.log(
