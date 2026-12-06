@@ -4,7 +4,7 @@ export async function getFinancialDashboard() {
   const token = localStorage.getItem("token");
 
   const response = await axios.get(
-    "http://localhost:3000/api/dashboard/financial",
+    "http://evocore-backend.up.railway.app/api/dashboard/financial",
     {
       headers: {
         Authorization: `Bearer ${token}`,

@@ -1,7 +1,7 @@
 import axios from "axios";
 
 export const api = axios.create({
-  baseURL: "http://localhost:3000",
+  baseURL: "http://evocore-backend.up.railway.app",
 });
 
 api.interceptors.request.use(
@@ -11,12 +11,10 @@ api.interceptors.request.use(
       localStorage.getItem("token");
 
     if (token) {
-
       config.headers.Authorization =
         `Bearer ${token}`;
     }
 
     return config;
   }
-  
 );
