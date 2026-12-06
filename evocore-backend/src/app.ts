@@ -26,12 +26,21 @@ import { aiRoutes } from "./ai/routes/ai.routes";
 const app = express();
 
 app.use(requestIdMiddleware);
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://evocore-performance-plataform-evocore-git-6229a2-eduardo-akere.vercel.app"
+];
+
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "https://https://evocore-performance-plataform-evoco.vercel.app/",
-    ],
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      callback(new Error("Origin não permitida"));
+    },
     credentials: true,
   })
 );
