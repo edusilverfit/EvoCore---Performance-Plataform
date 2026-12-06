@@ -41,6 +41,9 @@ export default mergeConfig(
     },
     test: {
       environment: "jsdom",
+
+      pool: "vmThreads",
+      
       include: ["src/**/*.{test,spec}.{ts,tsx}"],
       setupFiles: ["./src/test/setup.ts"],
       clearMocks: true,
