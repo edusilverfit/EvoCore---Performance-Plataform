@@ -32,12 +32,8 @@ app.use((req, _res, next) => {
 
 app.use(requestIdMiddleware);
 
-app.use(
-  cors({
-    origin: true,
-    credentials: true,
-  })
-);
+app.use(cors());
+app.options("*", cors());
 
 
 
