@@ -68,7 +68,7 @@ export default defineConfig({
 })
 ```
 
-List every origin your browser app runs on in `allowedOrigins`, for example `http://localhost:3000` for the SSR frameworks.
+List every origin your browser app runs on in `allowedOrigins`, for example `http://evocore-backend.up.railway.app` for the SSR frameworks.
 
 Install the config package, link the directory to your Neon project and deploy the config:
 
