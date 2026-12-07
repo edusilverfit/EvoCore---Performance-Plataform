@@ -25,6 +25,11 @@ import { aiRoutes } from "./ai/routes/ai.routes";
 
 const app = express();
 
+app.use((req, _res, next) => {
+  console.log("REQUEST:", req.method, req.path, req.headers.origin);
+  next();
+});
+
 app.use(requestIdMiddleware);
 
 app.use(
