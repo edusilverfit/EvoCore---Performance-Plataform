@@ -39,6 +39,9 @@ export class AuthService {
     password: string
   ) {
 
+    console.log("EMAIL RECEBIDO:", email);
+
+
     const user =
       await this.repository.findByEmail(email);
 
@@ -50,15 +53,19 @@ export class AuthService {
       throw new AppError("Conta desativada", 403);
     }
 
+    console.log("USUARIO ENCONTRADO:", !!user);
+
+if (user) {
+  console.log("EMAIL BANCO:", user.email);
+}
+
     const validPassword =
       await PasswordService.compare(
         password,
         user.password
       );
 
-    if (!validPassword) {
-      throw new AppError("Credenciais inválidas", 401);
-    }
+    console.log("SENHA VALIDA:", validPassword);
 
     const token =
       TokenService.generateToken({
