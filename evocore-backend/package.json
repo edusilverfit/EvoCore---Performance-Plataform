@@ -1,5 +1,6 @@
 {
   "name": "evocore-backend",
+  "type": "module",
   "private": true,
   "scripts": {
     "start": "tsx src/server.ts",

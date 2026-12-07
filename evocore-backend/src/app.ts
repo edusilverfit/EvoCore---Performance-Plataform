@@ -25,14 +25,16 @@ import { aiRoutes } from "./ai/routes/ai.routes";
 
 const app = express();
 
-app.use(requestIdMiddleware);
-
 app.use(
   cors({
     origin: true,
     credentials: true,
   })
 );
+
+app.use(requestIdMiddleware);
+
+
 
 
 app.use(express.json());
