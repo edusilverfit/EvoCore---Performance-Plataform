@@ -39,7 +39,7 @@ export class AuthService {
     password: string
   ) {
 
-    console.log("EMAIL RECEBIDO:", email);
+    
 
 
     const user =
@@ -53,10 +53,10 @@ export class AuthService {
       throw new AppError("Conta desativada", 403);
     }
 
-    console.log("USUARIO ENCONTRADO:", !!user);
+   
 
 if (user) {
-  console.log("EMAIL BANCO:", user.email);
+  
 }
 
     const validPassword =
@@ -65,7 +65,7 @@ if (user) {
         user.password
       );
 
-    console.log("SENHA VALIDA:", validPassword);
+    
 
     const token =
       TokenService.generateToken({
