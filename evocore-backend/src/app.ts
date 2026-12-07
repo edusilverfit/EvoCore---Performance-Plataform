@@ -27,31 +27,12 @@ const app = express();
 
 app.use(requestIdMiddleware);
 
-const allowedOrigins = [
-  "http://localhost:5173",
-];
-
 app.use(
   cors({
+    origin: true,
     credentials: true,
-    origin(origin, callback) {
-      if (!origin) {
-        return callback(null, true);
-      }
-
-      if (
-        allowedOrigins.includes(origin) ||
-        origin.endsWith(".vercel.app")
-      ) {
-        return callback(null, true);
-      }
-
-      return callback(null, false);
-    },
   })
 );
-
-
 
 
 
