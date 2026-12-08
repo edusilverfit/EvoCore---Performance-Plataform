@@ -2,8 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Login from "./login";
 
-const { navigateMock } = vi.hoisted(() => ({
+
+const { navigateMock, postMock } = vi.hoisted(() => ({
   navigateMock: vi.fn(),
+  postMock: vi.fn(),
 }));
 
 vi.mock("react-router-dom", () => ({
@@ -14,17 +16,19 @@ vi.mock("../../components/Logo", () => ({
   default: () => <div aria-label="Evocore" />,
 }));
 
-describe("Login", () => {
-  let fetchMock: ReturnType<typeof vi.fn>;
+vi.mock("../../services/api", () => ({
+  api: {
+    post: postMock,
+  },
+}));
 
+describe("Login", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     localStorage.clear();
-    fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     localStorage.clear();
   });
 
@@ -32,9 +36,11 @@ describe("Login", () => {
     fireEvent.change(screen.getByPlaceholderText("Email"), {
       target: { value: "admin@evocore.test" },
     });
+
     fireEvent.change(screen.getByPlaceholderText("Senha"), {
       target: { value: "password123" },
     });
+
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
   }
 
@@ -45,25 +51,38 @@ describe("Login", () => {
       email: "admin@evocore.test",
       role: "ADMIN",
     };
-    fetchMock.mockResolvedValue({
-      ok: true,
-      json: async () => ({ token: "signed-token", user }),
+
+    postMock.mockResolvedValue({
+      data: {
+        token: "signed-token",
+        user,
+      },
     });
 
     render(<Login />);
     submitCredentials();
 
     await waitFor(() => {
+      expect(postMock).toHaveBeenCalledWith("/auth/login", {
+        email: "admin@evocore.test",
+        password: "password123",
+      });
+
       expect(navigateMock).toHaveBeenCalledWith("/dashboard");
     });
+
     expect(localStorage.getItem("token")).toBe("signed-token");
+
     expect(JSON.parse(localStorage.getItem("user") ?? "null")).toEqual(user);
   });
 
   it("shows the server message when credentials are rejected", async () => {
-    fetchMock.mockResolvedValue({
-      ok: false,
-      json: async () => ({ message: "Credenciais inválidas" }),
+    postMock.mockRejectedValue({
+      response: {
+        data: {
+          message: "Credenciais inválidas",
+        },
+      },
     });
 
     render(<Login />);
@@ -72,6 +91,7 @@ describe("Login", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Credenciais inválidas"
     );
+
     expect(navigateMock).not.toHaveBeenCalled();
     expect(localStorage.getItem("token")).toBeNull();
   });

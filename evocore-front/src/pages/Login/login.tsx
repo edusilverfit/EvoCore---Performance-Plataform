@@ -47,13 +47,23 @@ export default function Login() {
   );
 
   navigate("/dashboard");
-} catch (err) {
+}  catch (err) {
+  const error = err as {
+    response?: {
+      data?: {
+        message?: string;
+      };
+    };
+  };
+
   setError(
-    err instanceof Error
+    error?.response?.data?.message ||
+    (err instanceof Error
       ? err.message
-      : "Erro ao fazer login"
+      : "Erro ao fazer login")
   );
-} finally {
+}
+ finally {
   setLoading(false);
 }
   }
