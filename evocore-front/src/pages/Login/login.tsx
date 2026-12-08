@@ -25,7 +25,7 @@ export default function Login() {
     setError("");
     setLoading(true);
     console.log("LOGIN SUBMIT");
-    console.log("ANTES DO POST");
+    
 
 
     try {
