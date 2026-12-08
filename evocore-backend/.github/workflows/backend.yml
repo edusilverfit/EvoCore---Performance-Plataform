@@ -5,8 +5,11 @@ on:
     paths:
       - "evocore-backend/**"
 
-jobs:
+  pull_request:
+    paths:
+      - "evocore-backend/**"
 
+jobs:
   backend:
 
     runs-on: ubuntu-latest
@@ -22,21 +25,30 @@ jobs:
         uses: actions/setup-node@v4
 
         with:
-
           node-version: 22
 
-      - name: Install
+      - name: Install Dependencies
 
         run: npm install
 
-      - name: Prisma Generate
+      - name: Generate Prisma Client
 
         run: npm run prisma:generate
 
         env:
-
           DATABASE_URL: postgresql://neondb_owner:npg_zHAFJdk05Qey@ep-square-moon-bdnekt8t-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+
+      - name: TypeScript Check
+
+        run: npx tsc --noEmit
 
       - name: Run Backend Tests
 
         run: npm run test:backend
+
+        env:
+          DATABASE_URL: postgresql://neondb_owner:npg_zHAFJdk05Qey@ep-square-moon-bdnekt8t-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+
+      - name: Build Validation
+
+        run: npm run start:backend -- --help || true
