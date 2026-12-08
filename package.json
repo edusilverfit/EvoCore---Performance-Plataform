@@ -7,7 +7,7 @@
     "start": "cd evocore-backend && tsx src/server.ts",
     "lint": "cd evocore-front && oxlint",
     "test": "npm run test:backend",
-    "test:backend": "cd evocore-backend && vitest run --config vitest.config.ts",
+    "test:backend": "cd evocore-backend && npx vitest run --config vitest.config.ts",
     "backup:run": "cd evocore-backend && tsx src/services/backup/run-backup.ts",
     "backup:decrypt": "cd evocore-backend && tsx src/services/backup/decrypt-backup.ts",
     "prisma:generate": "cd evocore-backend && prisma generate",

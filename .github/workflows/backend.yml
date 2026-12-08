@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - "evocore-backend/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/**"
 
 jobs:
   backend:
@@ -15,25 +18,21 @@ jobs:
 
       - name: Setup Node
         uses: actions/setup-node@v4
-
         with:
           node-version: 22
 
-      - name: Install Dependencies
+      - name: Install Backend Dependencies
         run: npm install
+        working-directory: evocore-backend
 
       - name: Generate Prisma Client
-
         run: npm run prisma:generate
-
+        working-directory: evocore-backend
         env:
-
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
       - name: Run Backend Tests
-
-        run: npm run test:backend
-
+        run: npx vitest run --config vitest.config.ts
+        working-directory: evocore-backend
         env:
-
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
