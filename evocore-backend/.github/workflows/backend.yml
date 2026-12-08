@@ -36,7 +36,7 @@ jobs:
         run: npm run prisma:generate
 
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: ${ secrets.DATABASE_URL }
 
       - name: TypeScript Check
 
@@ -47,7 +47,7 @@ jobs:
         run: npm run test:backend
 
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DATABASE_URL: ${ secrets.DATABASE_URL }
 
       - name: Build Validation
 
