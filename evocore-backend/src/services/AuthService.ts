@@ -4,9 +4,7 @@ import { TokenService } from "./TokenService";
 import { AppError } from "../errors/AppError";
 
 export class AuthService {
-
-  private repository =
-    new UserRepository();
+  private repository = new UserRepository();
 
   async register(data: {
     name: string;
@@ -14,36 +12,28 @@ export class AuthService {
     password: string;
     role: "ADMIN" | "INSTRUCTOR";
   }) {
-
-    const existingUser =
-      await this.repository.findByEmail(data.email);
+    const existingUser = await this.repository.findByEmail(data.email);
 
     if (existingUser) {
-      throw new AppError("E-mail já cadastrado.", 409, "EMAIL_ALREADY_EXISTS");
+      throw new AppError(
+        "E-mail já cadastrado.",
+        409,
+        "EMAIL_ALREADY_EXISTS"
+      );
     }
 
-    const hashedPassword =
-      await PasswordService.hash(data.password);
+    const hashedPassword = await PasswordService.hash(data.password);
 
-    const user =
-      await this.repository.create({
-        ...data,
-        password: hashedPassword
-      });
+    const user = await this.repository.create({
+      ...data,
+      password: hashedPassword,
+    });
 
     return user;
   }
 
-  async login(
-    email: string,
-    password: string
-  ) {
-
-    
-
-
-    const user =
-      await this.repository.findByEmail(email);
+  async login(email: string, password: string) {
+    const user = await this.repository.findByEmail(email);
 
     if (!user) {
       throw new AppError("Credenciais inválidas", 401);
@@ -53,34 +43,28 @@ export class AuthService {
       throw new AppError("Conta desativada", 403);
     }
 
-   
+    const validPassword = await PasswordService.compare(
+      password,
+      user.password
+    );
 
-if (user) {
-  
-}
+    if (!validPassword) {
+      throw new AppError("Credenciais inválidas", 401);
+    }
 
-    const validPassword =
-      await PasswordService.compare(
-        password,
-        user.password
-      );
-
-    
-
-    const token =
-      TokenService.generateToken({
-        id: user.id,
-        role: user.role
-      });
+    const token = TokenService.generateToken({
+      id: user.id,
+      role: user.role,
+    });
 
     return {
       user: {
         id: user.id,
         name: user.name,
         email: user.email,
-        role: user.role
+        role: user.role,
       },
-      token
+      token,
     };
   }
 }

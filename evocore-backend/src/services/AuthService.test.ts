@@ -40,6 +40,7 @@ describe("AuthService", () => {
   };
 
   beforeEach(() => {
+    vi.clearAllMocks();
     mocks.findByEmail.mockResolvedValue(activeUser);
     mocks.createUser.mockResolvedValue(activeUser);
     mocks.hashPassword.mockResolvedValue("hashed-password");
