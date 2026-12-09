@@ -490,4 +490,111 @@ describe("Reports", () => {
 
     await screen.findByRole("status");
   });
+
+
+
+it("should revoke the object URL after downloading the PDF", async () => {
+  render(<Reports />);
+
+  await waitFor(() => {
+    expect(screen.getByLabelText("Aluno")).toHaveValue("student-1");
+  });
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Baixar relatório PDF" })
+  );
+
+  await screen.findByRole("status");
+
+  expect(URL.createObjectURL).toHaveBeenCalled();
+  expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+  await waitFor(
+    () => {
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:mock-pdf");
+    },
+    { timeout: 2000 }
+  );
+});
+
+it("should clear the success message when changing the selected student", async () => {
+  render(<Reports />);
+
+  await waitFor(() => {
+    expect(screen.getByLabelText("Aluno")).toHaveValue("student-1");
+  });
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Baixar relatório PDF" })
+  );
+
+  expect(await screen.findByRole("status")).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText("Aluno"), {
+    target: { value: "student-2" },
+  });
+
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+it("should clear the error message when changing the selected student", async () => {
+  vi.mocked(api.get).mockRejectedValueOnce(
+    new Error("Falha ao gerar relatório.")
+  );
+
+  render(<Reports />);
+
+  await waitFor(() => {
+    expect(screen.getByLabelText("Aluno")).toHaveValue("student-1");
+  });
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Baixar relatório PDF" })
+  );
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Falha ao gerar relatório."
+  );
+
+  fireEvent.change(screen.getByLabelText("Aluno"), {
+    target: { value: "student-2" },
+  });
+
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("should disable the download button while students are loading", () => {
+  mockStudentsHook({
+    students: [],
+    loading: true,
+  });
+
+  render(<Reports />);
+
+  expect(
+    screen.getByRole("button", { name: "Baixar relatório PDF" })
+  ).toBeDisabled();
+});
+
+it("should automatically select the first active student when students finish loading", async () => {
+  mockStudentsHook({
+    students: [],
+    loading: true,
+  });
+
+  const { rerender } = render(<Reports />);
+
+  expect(screen.getByLabelText("Aluno")).toHaveValue("");
+
+  mockStudentsHook({
+    students: mockStudents,
+    loading: false,
+  });
+
+  rerender(<Reports />);
+
+  await waitFor(() => {
+    expect(screen.getByLabelText("Aluno")).toHaveValue("student-1");
+  });
+});
 });

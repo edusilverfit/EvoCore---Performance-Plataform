@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  act
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
@@ -14,6 +15,7 @@ import {
   showError,
   showSuccess,
 } from "../../utils/toast";
+
 
 const { navigateMock } = vi.hoisted(() => ({
   navigateMock: vi.fn(),
@@ -688,4 +690,51 @@ describe("NotificationCenter", () => {
       );
     });
   });
+
+  it("não deve atualizar o estado quando o componente for desmontado durante o carregamento", async () => {
+  let resolveRequest!: (value: unknown) => void;
+
+  vi.mocked(api.get).mockReturnValue(
+    new Promise((resolve) => {
+      resolveRequest = resolve;
+    }) as never
+  );
+
+  const { unmount } = renderComponent();
+
+  unmount();
+
+  await act(async () => {
+    resolveRequest({
+      data: {
+        data: {
+          notifications,
+          unreadCount: 2,
+        },
+      },
+    });
+  });
+
+  expect(api.get).toHaveBeenCalledWith("/notifications");
+});
+
+it("não deve atualizar o estado quando ocorrer um erro após a desmontagem", async () => {
+  let rejectRequest!: (error: unknown) => void;
+
+  vi.mocked(api.get).mockReturnValue(
+    new Promise((_, reject) => {
+      rejectRequest = reject;
+    }) as never
+  );
+
+  const { unmount } = renderComponent();
+
+  unmount();
+
+  await act(async () => {
+    rejectRequest(new Error("Erro após desmontagem"));
+  });
+
+  expect(showError).not.toHaveBeenCalled();
+});
 });

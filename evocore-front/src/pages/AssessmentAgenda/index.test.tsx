@@ -1316,4 +1316,84 @@ describe("AssessmentAgenda", () => {
       screen.queryByText("Avaliação física inicial")
     ).not.toBeInTheDocument();
   });
+
+  it("deve exibir erro quando a tentativa de recarregar a agenda falhar", async () => {
+  vi.mocked(api.get)
+    .mockRejectedValueOnce(new Error("Erro inicial"))
+    .mockRejectedValueOnce(new Error("Erro na segunda tentativa"));
+
+  renderComponent();
+
+  expect(
+    await screen.findByText(
+      "Não foi possível carregar a agenda."
+    )
+  ).toBeInTheDocument();
+
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Tentar novamente",
+    })
+  );
+
+  await waitFor(() => {
+    expect(api.get).toHaveBeenCalledTimes(2);
+  });
+
+  expect(
+    await screen.findByText(
+      "Não foi possível carregar a agenda."
+    )
+  ).toBeInTheDocument();
+
+  expect(showError).toHaveBeenCalledTimes(2);
+});
+
+it("deve impedir o agendamento quando não houver alunos disponíveis", async () => {
+  configureHooks({
+    students: [],
+  });
+
+  renderComponent();
+
+  const form = screen
+    .getByRole("heading", {
+      name: "Agendar avaliação",
+    })
+    .closest("form")!;
+
+  fireEvent.submit(form);
+
+  expect(showError).toHaveBeenCalledWith(
+    "Selecione um aluno e um instrutor."
+  );
+
+  expect(api.post).not.toHaveBeenCalled();
+
+  await waitForAppointments();
+});
+
+it("deve impedir o agendamento quando não houver instrutores disponíveis", async () => {
+  configureHooks({
+    instructors: [],
+  });
+
+  renderComponent();
+
+  const form = screen
+    .getByRole("heading", {
+      name: "Agendar avaliação",
+    })
+    .closest("form")!;
+
+  fireEvent.submit(form);
+
+  expect(showError).toHaveBeenCalledWith(
+    "Selecione um aluno e um instrutor."
+  );
+
+  expect(api.post).not.toHaveBeenCalled();
+
+  await waitForAppointments();
+});
 });
