@@ -11,13 +11,9 @@ import StudentProfile from "./index";
 import { api } from "../../services/api";
 import { workoutCategoryLabels } from "../../constants/workout-categories";
 
-const { editModalMock, closeModalMock, successModalMock } = vi.hoisted(
-  () => ({
+const { editModalMock } = vi.hoisted(() => ({
     editModalMock: vi.fn(),
-    closeModalMock: vi.fn(),
-    successModalMock: vi.fn(),
-  })
-);
+  }));
 
 vi.mock("../../services/api", () => ({
   api: {
@@ -226,7 +222,7 @@ const profile = {
   ],
 };
 
-function mockProfile(data = profile) {
+function mockProfile(data: unknown = profile) {
   vi.mocked(api.get).mockResolvedValue({
     data: {
       data,

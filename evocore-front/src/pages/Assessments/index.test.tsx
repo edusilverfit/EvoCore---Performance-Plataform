@@ -173,8 +173,26 @@ function configureHooks({
   } as never);
 }
 
+type MockAssessment = {
+  id: string;
+  createdAt: string;
+  weight?: number | string | null;
+  height?: number | string | null;
+  bmi?: number | string | null;
+  bodyFatPercentage?: number | string | null;
+  muscleMass?: number | string | null;
+  observations?: string | null;
+  photos?: {
+    id: string;
+    frontPhotoUrl?: string | null;
+    leftSidePhotoUrl?: string | null;
+    rightSidePhotoUrl?: string | null;
+    backPhotoUrl?: string | null;
+  } | null;
+};
+
 function mockAssessments(
-  records: typeof assessments = assessments
+  records: MockAssessment[] = assessments
 ) {
   vi.mocked(api.get).mockResolvedValue({
     data: {

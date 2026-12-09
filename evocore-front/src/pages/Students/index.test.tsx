@@ -12,7 +12,6 @@ import {
   fireEvent,
   waitFor,
 } from "@testing-library/react";
-import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 
 import Students from "./index";
