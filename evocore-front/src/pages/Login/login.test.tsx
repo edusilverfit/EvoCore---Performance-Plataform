@@ -95,4 +95,122 @@ describe("Login", () => {
     expect(navigateMock).not.toHaveBeenCalled();
     expect(localStorage.getItem("token")).toBeNull();
   });
+
+  it("shows an error when the server response does not contain a token", async () => {
+  postMock.mockResolvedValue({
+    data: {
+      user: { name: "Admin" },
+    },
+  });
+
+  render(<Login />);
+  submitCredentials();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Resposta inválida do servidor"
+  );
+
+  expect(navigateMock).not.toHaveBeenCalled();
+  expect(localStorage.getItem("token")).toBeNull();
+});
+
+it("shows the Error message when the login request fails", async () => {
+  postMock.mockRejectedValue(new Error("Falha na conexão"));
+
+  render(<Login />);
+  submitCredentials();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Falha na conexão"
+  );
+
+  expect(navigateMock).not.toHaveBeenCalled();
+});
+
+it("disables the form and displays a loading message while logging in", async () => {
+  let resolveLogin!: (value: unknown) => void;
+
+  postMock.mockReturnValue(
+    new Promise((resolve) => {
+      resolveLogin = resolve;
+    })
+  );
+
+  render(<Login />);
+  submitCredentials();
+
+  expect(screen.getByRole("button", { name: "Entrando..." })).toBeDisabled();
+  expect(screen.getByPlaceholderText("Email")).toBeDisabled();
+  expect(screen.getByPlaceholderText("Senha")).toBeDisabled();
+
+  resolveLogin({
+    data: {
+      token: "signed-token",
+      user: { name: "Admin" },
+    },
+  });
+
+  await waitFor(() => {
+    expect(navigateMock).toHaveBeenCalledWith("/dashboard");
+  });
+});
+
+it("clears the previous error when submitting the form again", async () => {
+  postMock
+    .mockRejectedValueOnce(new Error("Falha na conexão"))
+    .mockResolvedValueOnce({
+      data: {
+        token: "signed-token",
+        user: { name: "Admin" },
+      },
+    });
+
+  render(<Login />);
+
+  submitCredentials();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Falha na conexão"
+  );
+
+  submitCredentials();
+
+  await waitFor(() => {
+    expect(navigateMock).toHaveBeenCalledWith("/dashboard");
+  });
+
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+it("uses the Error message when the server message is empty", async () => {
+  const error = Object.assign(new Error("Falha interna"), {
+    response: {
+      data: {
+        message: "",
+      },
+    },
+  });
+
+  postMock.mockRejectedValue(error);
+
+  render(<Login />);
+  submitCredentials();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Falha interna"
+  );
+});
+
+it("shows the default error message when the rejection is null", async () => {
+  postMock.mockRejectedValue(null);
+
+  render(<Login />);
+  submitCredentials();
+
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Erro ao fazer login"
+  );
+
+  expect(navigateMock).not.toHaveBeenCalled();
+});
 });

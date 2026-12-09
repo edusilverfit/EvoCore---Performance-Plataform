@@ -19,6 +19,16 @@ export default mergeConfig(
           inline: true,
         },
       },
+
+      coverage: {
+        provider: "v8",
+        reporter: ["text", "html", "json-summary"],
+        include: ["src/**/*.{ts,tsx}"],
+        exclude: [
+          "src/**/*.{test,spec}.{ts,tsx}",
+          "src/test/**",
+        ],
+      },
     },
   })
 );

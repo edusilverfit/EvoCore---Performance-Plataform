@@ -1,0 +1,170 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { AppRoutes } from "./index";
+import type { ReactNode } from "react";
+
+vi.mock("../pages/Login/login", () => ({
+  default: () => <div>Login Page</div>,
+}));
+
+vi.mock("../pages/Dashboard", () => ({
+  default: () => <div>Dashboard Page</div>,
+}));
+
+vi.mock("../pages/Students", () => ({
+  default: () => <div>Students Page</div>,
+}));
+
+vi.mock("../pages/StudentProfile", () => ({
+  default: () => <div>Student Profile Page</div>,
+}));
+
+vi.mock("../pages/Workouts", () => ({
+  default: () => <div>Workouts Page</div>,
+}));
+
+vi.mock("../pages/Assessments", () => ({
+  default: () => <div>Assessments Page</div>,
+}));
+
+vi.mock("../pages/EvolutionComparasion", () => ({
+  default: () => <div>Evolution Page</div>,
+}));
+
+vi.mock("../pages/Reports", () => ({
+  default: () => <div>Reports Page</div>,
+}));
+
+vi.mock("../pages/Settings", () => ({
+  default: () => <div>Settings Page</div>,
+}));
+
+vi.mock("../pages/AssessmentAgenda", () => ({
+  default: () => <div>Assessment Agenda Page</div>,
+}));
+
+vi.mock("../pages/NotificationCenter", () => ({
+  default: () => <div>Notification Center Page</div>,
+}));
+
+vi.mock("../pages/AIChat", () => ({
+  default: () => <div>AI Chat Page</div>,
+}));
+
+vi.mock("./ProtectedRoute", () => ({
+  ProtectedRoute: ({
+    children,
+    allowedRoles,
+  }: {
+    children: ReactNode;
+    allowedRoles: string[];
+  }) => (
+    <div
+      data-testid="protected-route"
+      data-roles={allowedRoles.join(",")}
+    >
+      {children}
+    </div>
+  ),
+}));
+
+function renderAtRoute(path: string) {
+  window.history.pushState({}, "", path);
+  return render(<AppRoutes />);
+}
+
+describe("AppRoutes", () => {
+  beforeEach(() => {
+    window.history.pushState({}, "", "/");
+  });
+
+  it("should render Login at the root route", () => {
+    renderAtRoute("/");
+
+    expect(screen.getByText("Login Page")).toBeInTheDocument();
+  });
+
+  it("should render Login at /login", () => {
+    renderAtRoute("/login");
+
+    expect(screen.getByText("Login Page")).toBeInTheDocument();
+  });
+
+  it("should render Dashboard at /dashboard", () => {
+    renderAtRoute("/dashboard");
+
+    expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
+    expect(screen.getByTestId("protected-route"))
+      .toHaveAttribute("data-roles", "ADMIN");
+  });
+
+  it("should render Students at /students", () => {
+    renderAtRoute("/students");
+
+    expect(screen.getByText("Students Page")).toBeInTheDocument();
+  });
+
+  it("should render Student Profile at /students/:id", () => {
+    renderAtRoute("/students/123");
+
+    expect(screen.getByText("Student Profile Page")).toBeInTheDocument();
+  });
+
+  it("should render Workouts with ADMIN and INSTRUCTOR permissions", () => {
+    renderAtRoute("/workouts");
+
+    expect(screen.getByText("Workouts Page")).toBeInTheDocument();
+    expect(screen.getByTestId("protected-route"))
+      .toHaveAttribute("data-roles", "ADMIN,INSTRUCTOR");
+  });
+
+  it("should render Assessments at /assessments", () => {
+    renderAtRoute("/assessments");
+
+    expect(screen.getByText("Assessments Page")).toBeInTheDocument();
+  });
+
+  it("should render Assessment Agenda at /assessment-agenda", () => {
+    renderAtRoute("/assessment-agenda");
+
+    expect(screen.getByText("Assessment Agenda Page")).toBeInTheDocument();
+  });
+
+  it("should render Notifications at /notifications", () => {
+    renderAtRoute("/notifications");
+
+    expect(screen.getByText("Notification Center Page")).toBeInTheDocument();
+    expect(screen.getByTestId("protected-route"))
+      .toHaveAttribute("data-roles", "ADMIN,INSTRUCTOR,STUDENT");
+  });
+
+  it("should render Evolution at /evolution", () => {
+    renderAtRoute("/evolution");
+
+    expect(screen.getByText("Evolution Page")).toBeInTheDocument();
+  });
+
+  it("should render Reports at /reports", () => {
+    renderAtRoute("/reports");
+
+    expect(screen.getByText("Reports Page")).toBeInTheDocument();
+  });
+
+  it("should render AI Chat at /ai", () => {
+    renderAtRoute("/ai");
+
+    expect(screen.getByText("AI Chat Page")).toBeInTheDocument();
+  });
+
+  it("should render Settings at /settings", () => {
+    renderAtRoute("/settings");
+
+    expect(screen.getByText("Settings Page")).toBeInTheDocument();
+  });
+
+  it("should redirect unknown routes to Login", async () => {
+    renderAtRoute("/rota-inexistente");
+
+    expect(await screen.findByText("Login Page")).toBeInTheDocument();
+  });
+});
