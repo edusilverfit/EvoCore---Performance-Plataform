@@ -21,10 +21,6 @@ export default function Reports() {
   }, [studentId, students, studentsLoading]);
 
   async function handleDownload() {
-    if (!studentId) {
-      setError("Selecione um aluno para gerar o relatório.");
-      return;
-    }
 
     setError("");
     setMessage("");

@@ -367,57 +367,57 @@ describe("EditStudentModal", () => {
   });
 
   it("should render empty name and email when user information is missing", () => {
-  const studentWithoutUser = {
-    ...student,
-    user: undefined,
-  } as StudentOption;
+    const studentWithoutUser = {
+      ...student,
+      user: undefined,
+    } as StudentOption;
 
-  render(
-    <EditStudentModal
-      student={studentWithoutUser}
-      onClose={onClose}
-      onSuccess={onSuccess}
-    />
-  );
+    render(
+      <EditStudentModal
+        student={studentWithoutUser}
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />
+    );
 
-  expect(screen.getByLabelText("Nome")).toHaveValue("");
-  expect(screen.getByLabelText("E-mail")).toHaveValue("");
-});
-
-it("should not close the modal when pressing Escape while loading", async () => {
-  let resolveRequest!: (value: unknown) => void;
-
-  vi.mocked(api.put).mockImplementation(
-    () =>
-      new Promise((resolve) => {
-        resolveRequest = resolve;
-      })
-  );
-
-  render(
-    <EditStudentModal
-      student={student}
-      onClose={onClose}
-      onSuccess={onSuccess}
-    />
-  );
-
-  fireEvent.click(
-    screen.getByRole("button", { name: "Salvar alterações" })
-  );
-
-  expect(
-    await screen.findByRole("button", { name: "Salvando..." })
-  ).toBeDisabled();
-
-  fireEvent.keyDown(window, { key: "Escape" });
-
-  expect(onClose).not.toHaveBeenCalled();
-
-  resolveRequest({});
-
-  await waitFor(() => {
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Nome")).toHaveValue("");
+    expect(screen.getByLabelText("E-mail")).toHaveValue("");
   });
-});
+
+  it("should not close the modal when pressing Escape while loading", async () => {
+    let resolveRequest!: (value: unknown) => void;
+
+    vi.mocked(api.put).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveRequest = resolve;
+        })
+    );
+
+    render(
+      <EditStudentModal
+        student={student}
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Salvar alterações" })
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Salvando..." })
+    ).toBeDisabled();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(onClose).not.toHaveBeenCalled();
+
+    resolveRequest({});
+
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
 });

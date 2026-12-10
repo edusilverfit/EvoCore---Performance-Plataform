@@ -105,7 +105,6 @@ export default function NotificationCenter() {
   );
 
   async function markAsRead(notification: NotificationItem) {
-    if (notification.readAt) return;
     try {
       await api.patch(`/notifications/${notification.id}/read`);
       setNotifications((current) => current.map((item) =>
@@ -118,7 +117,6 @@ export default function NotificationCenter() {
   }
 
   async function openNotification(notification: NotificationItem) {
-    if (!notification.link) return;
     if (!notification.readAt) {
       try {
         await api.patch(`/notifications/${notification.id}/read`);

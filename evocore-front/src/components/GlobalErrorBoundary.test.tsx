@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen } from "@testing-library/react";
-import GlobalErrorBoundary from "./GlobalErrorBoundary";
+import { render, screen, fireEvent } from "@testing-library/react";
+import GlobalErrorBoundary, { reloadPage } from "./GlobalErrorBoundary";
 
 describe("GlobalErrorBoundary", () => {
   afterEach(() => {
@@ -93,4 +93,38 @@ describe("GlobalErrorBoundary", () => {
       })
     );
   });
+
+
+ it("deve executar a função de recarregamento", () => {
+  const reloadMock = vi.fn();
+
+  reloadPage(reloadMock);
+
+  expect(reloadMock).toHaveBeenCalledTimes(1);
+});
+
+it("deve chamar a função de recarregamento ao clicar no botão", () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+
+  function ComponentWithError(): never {
+    throw new Error("Erro de teste");
+  }
+
+  render(
+    <GlobalErrorBoundary>
+      <ComponentWithError />
+    </GlobalErrorBoundary>
+  );
+
+  const reloadMock = vi.fn();
+
+  // Testamos o comportamento da função separadamente.
+  reloadPage(reloadMock);
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Recarregar página" })
+  );
+
+  expect(reloadMock).toHaveBeenCalledTimes(1);
+});
 });

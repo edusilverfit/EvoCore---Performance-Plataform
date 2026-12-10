@@ -169,4 +169,38 @@ describe("useStudents", () => {
 
     expect(result.current.students).toEqual([mockStudents[1]]);
   });
+
+  it("não deve apresentar erro de uma requisição antiga após uma mais recente ser concluída", async () => {
+  let rejectFirst!: (reason: Error) => void;
+
+  const firstRequest = new Promise((_, reject) => {
+    rejectFirst = reject;
+  });
+
+  vi.mocked(api.get)
+    .mockReturnValueOnce(firstRequest as never)
+    .mockResolvedValueOnce({
+      data: {
+        data: [mockStudents[1]],
+      },
+    } as never);
+
+  const { result } = renderHook(() => useStudents());
+
+  await act(async () => {
+    await result.current.reload();
+  });
+
+  expect(result.current.students).toEqual([mockStudents[1]]);
+  expect(result.current.error).toBe("");
+
+  await act(async () => {
+    rejectFirst(new Error("Erro na requisição antiga."));
+    await Promise.resolve();
+  });
+
+  expect(result.current.students).toEqual([mockStudents[1]]);
+  expect(result.current.error).toBe("");
+  expect(result.current.loading).toBe(false);
+});
 });

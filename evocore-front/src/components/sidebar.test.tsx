@@ -4,6 +4,7 @@ import {
   screen,
   waitFor,
   fireEvent,
+  act,
 } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
@@ -305,4 +306,34 @@ describe("Sidebar", () => {
     expect(localStorage.getItem("user")).toBeNull();
     expect(screen.getByTestId("location")).toHaveTextContent("/");
   });
+
+  it("não deve atualizar o estado quando a requisição falhar após a desmontagem", async () => {
+  let rejectRequest!: (reason: unknown) => void;
+
+  vi.mocked(api.get).mockReturnValueOnce(
+    new Promise((_, reject) => {
+      rejectRequest = reject;
+    }) as never
+  );
+
+  setUser("ADMIN");
+
+  const { unmount } = renderSidebar();
+
+  expect(api.get).toHaveBeenCalledWith(
+    "/notifications/unread-count"
+  );
+
+  unmount();
+
+  await act(async () => {
+    rejectRequest(new Error("Erro após desmontagem"));
+  });
+
+  expect(
+    screen.queryByLabelText(
+      "Não foi possível carregar notificações"
+    )
+  ).not.toBeInTheDocument();
+});
 });

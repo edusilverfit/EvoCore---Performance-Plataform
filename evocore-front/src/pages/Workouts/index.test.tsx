@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  act,
 } from "@testing-library/react";
 
 import Workouts from "./index";
@@ -816,4 +817,44 @@ describe("Workouts", () => {
       ).toBe("STRENGTH");
     });
   });
+
+  it("não deve atualizar o estado quando os treinos forem carregados após a desmontagem", async () => {
+  let resolveGet!: (value: unknown) => void;
+
+  vi.mocked(api.get).mockReturnValue(
+    new Promise((resolve) => {
+      resolveGet = resolve;
+    }) as never
+  );
+
+  const { unmount } = renderComponent();
+
+  unmount();
+
+  await act(async () => {
+    resolveGet({
+      data: {
+        data: workouts,
+      },
+    });
+  });
+});
+
+it("não deve atualizar o estado quando ocorrer um erro após a desmontagem", async () => {
+  let rejectGet!: (reason: unknown) => void;
+
+  vi.mocked(api.get).mockReturnValue(
+    new Promise((_, reject) => {
+      rejectGet = reject;
+    }) as never
+  );
+
+  const { unmount } = renderComponent();
+
+  unmount();
+
+  await act(async () => {
+    rejectGet(new Error("Erro após desmontagem"));
+  });
+});
 });

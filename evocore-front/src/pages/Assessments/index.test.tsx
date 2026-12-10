@@ -274,7 +274,120 @@ describe("Assessments", () => {
     );
 
     vi.spyOn(window, "confirm").mockReturnValue(true);
+
   });
+
+  it("deve ignorar a resposta de uma requisição anterior após trocar o aluno", async () => {
+  let resolveFirstRequest!: (value: {
+    data: { data: typeof assessments };
+  }) => void;
+
+  const firstRequest = new Promise<{
+    data: { data: typeof assessments };
+  }>((resolve) => {
+    resolveFirstRequest = resolve;
+  });
+
+  vi.mocked(api.get)
+  .mockImplementationOnce(() => firstRequest)
+  .mockResolvedValueOnce({
+    data: {
+      data: [],
+    },
+  });
+
+  renderComponent();
+
+  await waitFor(() => {
+    expect(api.get).toHaveBeenCalledWith(
+      "/assessments/student/student-1"
+    );
+  });
+
+  fireEvent.change(screen.getByLabelText("Aluno"), {
+    target: {
+      value: "student-3",
+    },
+  });
+
+  await waitFor(() => {
+    expect(api.get).toHaveBeenCalledWith(
+      "/assessments/student/student-3"
+    );
+  });
+
+  resolveFirstRequest({
+    data: {
+      data: assessments,
+    },
+  });
+
+ await waitFor(() => {
+  expect(
+    screen.getByText(
+      "Selecione um aluno para consultar ou registre uma avaliação."
+    )
+  ).toBeInTheDocument();
+});
+
+expect(screen.queryByText("Erro na requisição antiga")).not.toBeInTheDocument();
+});
+
+it("deve ignorar erros de requisições anteriores após trocar o aluno", async () => {
+  let rejectFirstRequest!: (reason?: unknown) => void;
+
+  const firstRequest = new Promise((_, reject) => {
+    rejectFirstRequest = reject;
+  });
+
+  vi.mocked(api.get)
+  .mockImplementationOnce(() => firstRequest)
+  .mockResolvedValueOnce({
+    data: {
+      data: [],
+    },
+  });
+
+  renderComponent();
+
+  await waitFor(() => {
+    expect(api.get).toHaveBeenCalledWith(
+      "/assessments/student/student-1"
+    );
+  });
+
+  fireEvent.change(screen.getByLabelText("Aluno"), {
+    target: {
+      value: "student-3",
+    },
+  });
+
+  await waitFor(() => {
+    expect(api.get).toHaveBeenCalledWith(
+      "/assessments/student/student-3"
+    );
+  });
+
+  rejectFirstRequest(new Error("Erro na requisição antiga"));
+
+  await waitFor(() => {
+  expect(
+    screen.getByText(
+      "Selecione um aluno para consultar ou registre uma avaliação."
+    )
+  ).toBeInTheDocument();
+});
+
+expect(
+  screen.queryByText("Erro na requisição antiga")
+).not.toBeInTheDocument();
+
+  expect(
+    screen.queryByText("Erro na requisição antiga")
+  ).not.toBeInTheDocument();
+});
+
+  
 
   // ---------------------------------------------------
   // RENDERIZAÇÃO
@@ -384,6 +497,36 @@ describe("Assessments", () => {
     expect(
       (screen.getByLabelText("Aluno") as HTMLSelectElement).value
     ).toBe("student-1");
+  });
+
+  it("deve carregar as avaliações ao trocar o aluno selecionado", async () => {
+    renderComponent();
+
+    // Aguarda o carregamento inicial
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith(
+        "/assessments/student/student-1"
+      );
+    });
+
+    // Seleciona outro aluno ativo
+    fireEvent.change(screen.getByLabelText("Aluno"), {
+      target: {
+        value: "student-3",
+      },
+    });
+
+    // Verifica se o aluno foi atualizado
+    expect(
+      (screen.getByLabelText("Aluno") as HTMLSelectElement).value
+    ).toBe("student-3");
+
+    // Verifica se a API buscou as avaliações do novo aluno
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledWith(
+        "/assessments/student/student-3"
+      );
+    });
   });
 
   it("deve exibir somente alunos ativos", () => {
@@ -541,7 +684,7 @@ describe("Assessments", () => {
 
   it("deve exibir mensagem de carregamento", () => {
     vi.mocked(api.get).mockReturnValue(
-      new Promise(() => {}) as never
+      new Promise(() => { }) as never
     );
 
     renderComponent();
@@ -769,7 +912,7 @@ describe("Assessments", () => {
       expect(
         screen.getByLabelText("Peso (kg")
       ).toBeInTheDocument();
-    }).catch(() => {});
+    }).catch(() => { });
 
     await waitFor(() => {
       expect(
@@ -1228,10 +1371,10 @@ describe("Assessments", () => {
     );
 
     expect(
-        await screen.findByText(
-            "A avaliação foi salva, mas as fotos não foram enviadas: Falha no upload"
-        )
-        ).toBeInTheDocument();
+      await screen.findByText(
+        "A avaliação foi salva, mas as fotos não foram enviadas: Falha no upload"
+      )
+    ).toBeInTheDocument();
 
     expect(showError).toHaveBeenCalledWith(
       "Falha no upload"
@@ -1402,9 +1545,9 @@ describe("Assessments", () => {
     );
 
     expect(
-        await screen.findByText(
-    "A avaliação foi salva, mas as fotos não foram enviadas: Não foi possível enviar as fotos."
-    )
+      await screen.findByText(
+        "A avaliação foi salva, mas as fotos não foram enviadas: Não foi possível enviar as fotos."
+      )
     ).toBeInTheDocument();
   });
 
@@ -1451,6 +1594,22 @@ describe("Assessments", () => {
       screen.getByLabelText("Aluno")
     ).toBeDisabled();
   });
+
+  it("deve ignorar a alteração quando nenhum arquivo for selecionado", () => {
+  renderComponent();
+
+  fireEvent.change(screen.getByLabelText("Frente"), {
+    target: {
+      files: [],
+    },
+  });
+
+  expect(showError).not.toHaveBeenCalled();
+
+  expect(
+    screen.queryByText(/frente\.jpg/)
+  ).not.toBeInTheDocument();
+});
 
   // ---------------------------------------------------
   // FOTOS EXISTENTES NO HISTÓRICO

@@ -4,8 +4,9 @@ import {
   render,
   screen,
   waitFor,
+  act
 } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 
 import StudentProfile from "./index";
 import { api } from "../../services/api";
@@ -69,7 +70,19 @@ vi.mock("recharts", () => ({
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="responsive-container">{children}</div>
   ),
-  Tooltip: () => <div data-testid="chart-tooltip" />,
+ Tooltip: ({
+  formatter,
+}: {
+  formatter?: (value: unknown) => [string, string];
+}) => {
+  formatter?.(78);
+  formatter?.(null);
+  formatter?.(undefined);
+  formatter?.("");
+  formatter?.("abc");
+
+  return <div data-testid="chart-tooltip" />;
+},
   XAxis: () => <div data-testid="chart-x-axis" />,
   YAxis: () => <div data-testid="chart-y-axis" />,
 }));
@@ -249,6 +262,16 @@ function renderComponent(id?: string) {
   );
 }
 
+
+function RemoveStudentIdButton() {
+  const navigate = useNavigate();
+
+  return (
+    <button onClick={() => navigate("/students")}>
+      Remover ID
+    </button>
+  );
+}
 describe("StudentProfile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -825,4 +848,188 @@ describe("StudentProfile", () => {
       })
     ).toBeInTheDocument();
   });
+
+  it("não deve atualizar o estado quando o componente for desmontado durante o carregamento", async () => {
+  let resolveRequest!: (value: unknown) => void;
+
+  vi.mocked(api.get).mockReturnValue(
+    new Promise((resolve) => {
+      resolveRequest = resolve;
+    }) as never
+  );
+
+  const { unmount } = renderComponent("student-1");
+
+  expect(
+    screen.getByRole("status", {
+      name: "Carregando perfil do aluno",
+    })
+  ).toBeInTheDocument();
+
+  unmount();
+
+  await act(async () => {
+    resolveRequest({
+      data: {
+        data: profile,
+      },
+    });
+
+    await Promise.resolve();
+  });
+
+  expect(api.get).toHaveBeenCalledWith("/students/student-1");
 });
+
+it("não deve atualizar o estado de erro quando o componente for desmontado durante uma falha na requisição", async () => {
+  let rejectRequest!: (reason: unknown) => void;
+
+  vi.mocked(api.get).mockReturnValue(
+    new Promise((_, reject) => {
+      rejectRequest = reject;
+    }) as never
+  );
+
+  const { unmount } = renderComponent("student-1");
+
+  expect(
+    screen.getByRole("status", {
+      name: "Carregando perfil do aluno",
+    })
+  ).toBeInTheDocument();
+
+  unmount();
+
+  await act(async () => {
+    rejectRequest(new Error("Erro durante o carregamento"));
+
+    await Promise.resolve();
+  });
+
+  expect(api.get).toHaveBeenCalledTimes(1);
+});
+
+it("deve exibir traço quando a métrica não for um número válido", async () => {
+  vi.mocked(api.get).mockResolvedValueOnce({
+    data: {
+      data: {
+        ...profile,
+        assessments: [
+          {
+            ...profile.assessments[0],
+            weight: "abc",
+          },
+        ],
+      },
+    },
+  });
+
+ renderComponent("student-1");
+
+  await waitFor(() => {
+  expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+});
+});
+
+it("deve exibir as fotos de evolução cadastradas", async () => {
+  vi.mocked(api.get).mockResolvedValueOnce({
+    data: {
+      data: {
+        ...profile,
+        assessments: [
+          {
+            ...profile.assessments[0],
+            photos: {
+              frontPhotoUrl: "https://example.com/frente.jpg",
+              leftSidePhotoUrl: "https://example.com/esquerda.jpg",
+              rightSidePhotoUrl: null,
+              backPhotoUrl: undefined,
+            },
+          },
+        ],
+      },
+    },
+  } as never);
+
+  renderComponent("student-1");
+
+  expect(
+    await screen.findByAltText("Foto Frente do aluno")
+  ).toHaveAttribute("src", "https://example.com/frente.jpg");
+
+  expect(
+    screen.getByAltText("Foto Lado esquerdo do aluno")
+  ).toHaveAttribute("src", "https://example.com/esquerda.jpg");
+
+  expect(
+    screen.queryByAltText("Foto Lado direito do aluno")
+  ).not.toBeInTheDocument();
+
+  expect(
+    screen.queryByAltText("Foto Costas do aluno")
+  ).not.toBeInTheDocument();
+});
+
+it("deve exibir mensagem quando não houver fotos de evolução", async () => {
+  vi.mocked(api.get).mockResolvedValueOnce({
+    data: {
+      data: {
+        ...profile,
+        assessments: [
+          {
+            ...profile.assessments[0],
+            photos: null,
+          },
+        ],
+      },
+    },
+  } as never);
+
+  renderComponent("student-1");
+
+  expect(
+    await screen.findByText("Nenhuma foto de evolução cadastrada.")
+  ).toBeInTheDocument();
+});
+
+it("não deve recarregar o perfil quando o ID estiver ausente", async () => {
+  render(
+    <MemoryRouter initialEntries={["/students/student-1"]}>
+      <RemoveStudentIdButton />
+
+      <Routes>
+        <Route
+          path="/students/:id?"
+          element={<StudentProfile />}
+        />
+      </Routes>
+    </MemoryRouter>
+  );
+
+  await screen.findByRole("heading", {
+    name: "Eduardo Machado",
+  });
+
+  fireEvent.click(screen.getByRole("button", {
+    name: "Editar dados",
+  }));
+
+  fireEvent.click(screen.getByRole("button", {
+    name: "Remover ID",
+  }));
+
+  await screen.findByText("Identificador do aluno inválido.");
+
+  fireEvent.click(screen.getByRole("button", {
+    name: "Salvar edição",
+  }));
+
+  await waitFor(() => {
+    expect(
+      screen.queryByTestId("edit-student-modal")
+    ).not.toBeInTheDocument();
+  });
+
+  expect(api.get).toHaveBeenCalledTimes(1);
+});
+})

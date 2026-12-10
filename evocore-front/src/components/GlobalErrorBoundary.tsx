@@ -8,6 +8,9 @@ type State = {
   hasError: boolean;
 };
 
+export const reloadPage = (
+  reload: () => void = () => window.location.reload()) => { reload(); };
+
 export default class GlobalErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false };
 
@@ -35,7 +38,7 @@ export default class GlobalErrorBoundary extends Component<Props, State> {
           </p>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => reloadPage()}
             className="rounded-lg bg-sky-500 px-5 py-3 font-semibold text-slate-950 transition hover:bg-sky-400"
           >
             Recarregar página

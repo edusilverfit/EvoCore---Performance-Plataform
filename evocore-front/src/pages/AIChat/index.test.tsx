@@ -559,4 +559,21 @@ it("não deve permitir envios duplicados durante uma requisição", () => {
 
   expect(mockPost).toHaveBeenCalledTimes(1);
 });
+
+it("deve rolar automaticamente para o final das mensagens", () => {
+  const scrollIntoView = vi.fn();
+
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: scrollIntoView,
+  });
+
+  render(<AIChat />);
+
+  expect(scrollIntoView).toHaveBeenCalledWith({
+    behavior: "smooth",
+  });
+
+  delete (HTMLElement.prototype as any).scrollIntoView;
+});
 });

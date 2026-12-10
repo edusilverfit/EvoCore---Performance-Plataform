@@ -597,4 +597,82 @@ it("should automatically select the first active student when students finish lo
     expect(screen.getByLabelText("Aluno")).toHaveValue("student-1");
   });
 });
+
+it("should use the default name when the student has no name", async () => {
+  mockStudentsHook({
+    students: [
+      {
+        id: "student-1",
+        active: true,
+        user: {
+          name: "",
+          email: "aluno@email.com",
+        },
+      },
+    ],
+  });
+
+  const appendChildSpy = vi.spyOn(document.body, "appendChild");
+
+  render(<Reports />);
+
+  await waitFor(() => {
+    expect(screen.getByLabelText("Aluno")).toHaveValue("student-1");
+  });
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Baixar relatório PDF" })
+  );
+
+  await screen.findByRole("status");
+
+  const anchor = appendChildSpy.mock.calls
+    .map(([element]) => element)
+    .find(
+      (element): element is HTMLAnchorElement =>
+        element instanceof HTMLAnchorElement
+    );
+
+  expect(anchor?.download).toBe("relatorio-aluno.pdf");
+});
+
+it("should use the default file name when normalization produces an empty string", async () => {
+  mockStudentsHook({
+    students: [
+      {
+        id: "student-1",
+        active: true,
+        user: {
+          name: "!!!",
+          email: "aluno@email.com",
+        },
+      },
+    ],
+  });
+
+  const appendChildSpy = vi.spyOn(document.body, "appendChild");
+
+  render(<Reports />);
+
+  await waitFor(() => {
+    expect(screen.getByLabelText("Aluno")).toHaveValue("student-1");
+  });
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "Baixar relatório PDF" })
+  );
+
+  await screen.findByRole("status");
+
+  const anchor = appendChildSpy.mock.calls
+    .map(([element]) => element)
+    .find(
+      (element): element is HTMLAnchorElement =>
+        element instanceof HTMLAnchorElement
+    );
+
+  expect(anchor?.download).toBe("relatorio-aluno.pdf");
+});
+
+
 });

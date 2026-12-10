@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, act } from "@testing-library/react";
 
 import AssessmentAgenda from "./index";
 import { api } from "../../services/api";
@@ -1395,5 +1395,62 @@ it("deve impedir o agendamento quando não houver instrutores disponíveis", asy
   expect(api.post).not.toHaveBeenCalled();
 
   await waitForAppointments();
+});
+
+it("deve exibir erro quando a resposta da API não possuir a propriedade data", async () => {
+  vi.mocked(api.get).mockResolvedValueOnce({} as never);
+
+  renderComponent();
+
+  expect(
+    await screen.findByText(
+      "Não foi possível carregar a agenda."
+    )
+  ).toBeInTheDocument();
+
+  expect(showError).toHaveBeenCalledWith(
+    "Não foi possível carregar a agenda."
+  );
+});
+
+it("deve exibir erro quando response.data for null", async () => {
+  vi.mocked(api.get).mockResolvedValueOnce({
+    data: null,
+  } as never);
+
+  renderComponent();
+
+  expect(
+    await screen.findByText(
+      "Não foi possível carregar a agenda."
+    )
+  ).toBeInTheDocument();
+
+  expect(showError).toHaveBeenCalledWith(
+    "Não foi possível carregar a agenda."
+  );
+});
+
+it("deve ignorar erro da API quando o componente for desmontado", async () => {
+  let rejectGet!: (error: Error) => void;
+
+  vi.mocked(api.get).mockReturnValueOnce(
+    new Promise((_, reject) => {
+      rejectGet = reject;
+    }) as never
+  );
+
+  const { unmount } = renderComponent();
+
+  await waitForAppointments();
+
+  unmount();
+
+  await act(async () => {
+    rejectGet(new Error("Erro após desmontagem"));
+    await Promise.resolve();
+  });
+
+  expect(showError).not.toHaveBeenCalled();
 });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { renderHook, waitFor, act } from "@testing-library/react";
 import { useInstructors } from "./useInstructors";
 import { api } from "../services/api";
 
@@ -122,4 +122,28 @@ describe("useInstructors", () => {
       expect(api.get).toHaveBeenCalledTimes(1);
     });
   });
+
+  it("não deve atualizar o estado quando a requisição falhar após a desmontagem", async () => {
+  let rejectRequest!: (reason: unknown) => void;
+
+  vi.mocked(api.get).mockReturnValueOnce(
+    new Promise((_, reject) => {
+      rejectRequest = reject;
+    }) as never
+  );
+
+  const { result, unmount } = renderHook(() => useInstructors());
+
+  expect(result.current.loading).toBe(true);
+
+  unmount();
+
+  await act(async () => {
+    rejectRequest(new Error("Erro após desmontagem"));
+  });
+
+  expect(result.current.loading).toBe(true);
+  expect(result.current.error).toBe("");
+  expect(result.current.instructors).toEqual([]);
+});
 });

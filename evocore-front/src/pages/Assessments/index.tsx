@@ -539,11 +539,14 @@ export default function Assessments() {
                       { label: "Lado direito", url: assessment.photos.rightSidePhotoUrl },
                       { label: "Costas", url: assessment.photos.backPhotoUrl },
                     ]
-                      .filter((photo) => photo.url)
+                      .filter(
+                        (photo): photo is { label: string; url: string } =>
+                          Boolean(photo.url)
+                      )
                       .map((photo) => (
                         <figure key={photo.label}>
                           <img
-                            src={photo.url ?? undefined}
+                            src={photo.url}
                             alt={`Foto de evolução: ${photo.label.toLowerCase()}`}
                             loading="lazy"
                             className="aspect-square w-full rounded-lg object-cover"
