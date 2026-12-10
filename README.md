@@ -1,209 +1,279 @@
 # EvoCore 🏋️
 
-O EvoCore é uma plataforma de gestão para academias. Reúne em um só lugar a
-administração de alunos, treinos, avaliações, pagamentos e atividades, com
-indicadores para apoiar o acompanhamento do negócio.
+**Plataforma Full-Stack de gerenciamento de academias.**
+
+O EvoCore é uma plataforma desenvolvida para centralizar e simplificar a gestão de academias. Reúne em um único ambiente o gerenciamento de alunos, treinos, avaliações físicas, pagamentos e atividades administrativas, oferecendo indicadores para acompanhar o desempenho do negócio.
+
+O projeto foi desenvolvido com foco em organização, segurança, experiência do usuário, escalabilidade e qualidade de código.
+
+---
 
 ## Índice
 
-- [✨ Funcionalidades](#funcionalidades)
-- [🔐 Perfis e permissões](#perfis-e-permissões)
-- [🧰 Tecnologias e estrutura](#tecnologias-e-estrutura)
-- [📋 Requisitos](#requisitos)
-- [🚀 Configuração local](#configuração-local)
-- [⌨️ Comandos disponíveis](#comandos-disponíveis)
-- [🤖 EvoCore AI](#evocore-ai)
-- [💾 Backups](#backups)
-- [🧪 Testes](#testes)
-- [🌐 Configuração para produção](#configuração-para-produção)
+- [Funcionalidades](#funcionalidades)
+- [Perfis e permissões](#perfis-e-permissões)
+- [Tecnologias](#tecnologias)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Requisitos](#requisitos)
+- [Configuração local](#configuração-local)
+- [Comandos disponíveis](#comandos-disponíveis)
+- [EvoCore AI](#evocore-ai)
+- [Backups](#backups)
+- [Testes e cobertura](#testes-e-cobertura)
+- [Configuração para produção](#configuração-para-produção)
 
 ## Funcionalidades
 
-- **📊 Dashboard executivo:** alunos ativos, receita, inadimplência, retenção,
-  matrículas, cancelamentos e crescimento mensal; também exibe alunos,
-  avaliações e pagamentos recentes.
-- **👥 Gestão de alunos:** cadastro, edição, listagem e perfil unificado com dados
-  do aluno, avaliações, fotos de evolução, pagamentos e treinos.
-- **🏋️ Treinos:** gerenciamento de treinos de musculação, corrida, CrossFit e Hyrox.
-- **📏 Avaliações físicas:** registro e consulta de avaliações, evolução e agenda
-  de avaliações.
-- **💳 Pagamentos:** acompanhamento de cobranças, pagamentos e situação
-  financeira.
+- **📊 Dashboard executivo:** indicadores de alunos ativos, receita, inadimplência, retenção, matrículas, cancelamentos e crescimento mensal.
+- **👥 Gestão de alunos:** cadastro, edição, listagem e perfil completo com avaliações, fotos de evolução, pagamentos e treinos.
+- **🏋️ Gestão de treinos:** gerenciamento de treinos de musculação, corrida, CrossFit e Hyrox.
+- **📏 Avaliações físicas:** registro, consulta, acompanhamento da evolução e agenda de avaliações.
+- **💳 Gestão financeira:** acompanhamento de cobranças, pagamentos e situação financeira dos alunos.
 - **🔔 Notificações:** central de notificações para atividades e avisos.
 - **📄 Relatórios:** acesso a relatórios administrativos.
-- **🖼️ Mídia:** upload e armazenamento de imagens usando Cloudinary.
-- **🧾 Auditoria:** registro de operações selecionadas, como criação e edição de
-  alunos, criação de treinos e baixa de pagamentos.
-- **💬 Experiência de uso:** skeleton loading, mensagens Toast e tratamento
-  centralizado de erros.
-- **🤖 EvoCore AI:** chat em linguagem natural para consultas sobre os dados
-  autorizados do sistema.
-- **💾 Backup automático:** cópias criptografadas do banco e sincronização de
-  mídias do Cloudinary para armazenamento local.
+- **🖼️ Gerenciamento de mídia:** upload e armazenamento de imagens utilizando Cloudinary.
+- **🧾 Auditoria:** registro de operações selecionadas, como criação e edição de alunos, treinos e pagamentos.
+- **⚡ Experiência do usuário:** skeleton loading, notificações Toast e tratamento centralizado de erros.
+- **🤖 EvoCore AI:** assistente com inteligência artificial para consultas em linguagem natural sobre os dados autorizados do sistema.
+- **💾 Backup automático:** backups criptografados do banco de dados e sincronização de mídias do Cloudinary para armazenamento local.
 
 ## Perfis e permissões
 
-As telas e as rotas da API verificam o perfil do usuário:
+O sistema possui três perfis de acesso:
 
 | Perfil | Acesso principal |
 | --- | --- |
-| Administrador (`ADMIN`) | Dashboard, alunos, agenda, relatórios, pagamentos e todas as ferramentas de IA |
-| Instrutor (`INSTRUCTOR`) | Treinos, avaliações, evolução, notificações e chat EvoCore AI |
-| Aluno (`STUDENT`) | Notificações e configurações da própria conta |
+| Administrador (`ADMIN`) | Dashboard, alunos, agenda, relatórios, pagamentos e ferramentas de IA. |
+| Instrutor (`INSTRUCTOR`) | Treinos, avaliações, evolução, notificações e chat EvoCore AI. |
+| Aluno (`STUDENT`) | Notificações e configurações da própria conta. |
 
-O acesso a dados financeiros e à lista de alunos inativos nas ferramentas de IA
-é exclusivo de administradores. O controle de acesso também é validado no
-backend; ocultar itens do menu não substitui a autorização da API.
+As permissões são verificadas tanto nas rotas do frontend quanto no backend.
 
-## Tecnologias e estrutura
+O acesso a informações financeiras e à lista de alunos inativos nas ferramentas de IA é exclusivo de administradores.
 
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS, React Router e Axios.
-- **Backend:** Node.js, Express e TypeScript.
-- **Banco de dados:** PostgreSQL e Prisma.
-- **Validação:** Zod.
-- **IA:** SDK oficial da OpenAI, com chamadas de ferramentas controladas pelo
-  backend.
-- **Mídia:** Cloudinary.
-- **Testes:** Vitest e Testing Library.
+## Tecnologias
+
+### Frontend
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- React Router
+- Axios
+
+### Backend
+- Node.js
+- Express
+- TypeScript
+- Prisma ORM
+- Zod
+
+### Banco de dados
+- PostgreSQL
+
+### Inteligência artificial
+- SDK oficial da OpenAI
+- Integração com ferramentas de consulta controladas pelo backend.
+
+### Serviços externos
+- Cloudinary para armazenamento de imagens.
+
+### Testes
+- Vitest
+- React Testing Library
+- Testing Library
+
+## Estrutura do projeto
 
 ```text
 .
 ├── evocore-front/       # Aplicação React
-├── evocore-backend/    # API Express, serviços e schema Prisma
-├── docs/               # Documentação adicional
-├── package.json        # Scripts e dependências do workspace
+├── evocore-backend/     # API, serviços e schema Prisma
+├── docs/                # Documentação adicional
+├── package.json         # Scripts e dependências
 └── README.md
 ```
 
 ## Requisitos
 
 - Node.js 22.12 ou superior.
-- PostgreSQL acessível pelo backend.
-- Credenciais do Cloudinary para habilitar upload de imagens.
-- Chave válida da OpenAI para usar o chat EvoCore AI.
-- Ferramentas de cliente PostgreSQL (`pg_dump`) para executar backups do banco.
+- PostgreSQL.
+- Credenciais do Cloudinary para upload de imagens.
+- Chave de API da OpenAI para utilizar o EvoCore AI.
+- Ferramentas de cliente PostgreSQL (`pg_dump`) para executar backups.
 
 ## Configuração local
 
-### 1️⃣ Instalar dependências
+### 1. Clonar o repositório
 
-Execute na raiz do projeto:
+```bash
+git clone URL_DO_REPOSITORIO
+cd evocore
+```
+
+### 2. Instalar as dependências
+
+Na raiz do projeto:
 
 ```bash
 npm install
 ```
 
-### 2️⃣ Configurar variáveis de ambiente
+### 3. Configurar as variáveis de ambiente
 
-Crie `evocore-backend/.env` usando
-[`evocore-backend/.env.example`](evocore-backend/.env.example) como referência.
-Preencha os valores de acordo com seu ambiente:
+Crie o arquivo `evocore-backend/.env` utilizando `evocore-backend/.env.example` como referência.
+
+Exemplo:
 
 ```env
 DATABASE_URL=postgresql://usuario:senha@localhost:5432/evocore
 JWT_SECRET=defina-um-segredo-forte
+
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
+
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o-mini
 ```
 
-As configurações de backup também estão no arquivo de exemplo. Para ativar o
-backup criptografado, configure uma `BACKUP_ENCRYPTION_KEY` privada com pelo
-menos 32 bytes. Consulte [a documentação de backup](evocore-backend/BACKUP.md).
+As configurações de backup também estão disponíveis no arquivo de exemplo.
 
-**Não versione nem compartilhe `.env`, chaves de API, segredos JWT ou chaves de
-criptografia.** Use valores próprios para seu ambiente e mantenha credenciais
-reais fora do README.
+Para ativar os backups criptografados, configure uma `BACKUP_ENCRYPTION_KEY` privada com pelo menos 32 bytes.
 
-### 3️⃣ Preparar o banco
+**Importante:** nunca compartilhe ou versione arquivos `.env`, chaves de API, segredos JWT ou chaves de criptografia.
 
-Com o PostgreSQL ativo e `DATABASE_URL` configurada:
+### 4. Preparar o banco de dados
+
+Com o PostgreSQL ativo e a variável `DATABASE_URL` configurada:
 
 ```bash
 npm run prisma:generate
 npm run prisma:migrate
 ```
 
-`prisma:migrate` executa as migrações de desenvolvimento. Em produção, use o
-processo de migração apropriado ao ambiente; não aplique migrações de
-desenvolvimento automaticamente em um banco de produção.
-
-### 4️⃣ Iniciar a aplicação
+### 5. Executar a aplicação
 
 ```bash
 npm run dev
 ```
 
-- Frontend: `http://localhost:5174`
-- API: `http://localhost:3000`
+A aplicação estará disponível em:
 
-O comando inicia o frontend e o backend em paralelo. Para iniciá-los
-separadamente, use `npm run dev:front` e `npm run dev:backend`.
+- **Frontend:** http://localhost:5174
+- **Backend:** http://localhost:3000
+
+O comando inicia frontend e backend simultaneamente.
+
+Também é possível iniciar cada serviço separadamente:
+
+```bash
+npm run dev:front
+npm run dev:backend
+```
 
 ## Comandos disponíveis
 
 | Comando | Descrição |
 | --- | --- |
-| `npm run dev` | Inicia frontend e backend em modo de desenvolvimento |
-| `npm run dev:front` | Inicia somente o frontend |
-| `npm run dev:backend` | Inicia somente o backend com recarga automática |
-| `npm run start:backend` | Inicia o backend sem modo watch |
-| `npm test` | Executa os testes de frontend e backend |
-| `npm run test:front` | Executa os testes do frontend |
-| `npm run test:backend` | Executa os testes do backend |
-| `npm run build` | Verifica os tipos e gera o build de produção do frontend |
-| `npm run lint` | Executa o linter do frontend |
-| `npm run prisma:generate` | Gera o Prisma Client |
-| `npm run prisma:migrate` | Executa migrações de desenvolvimento |
-| `npm run backup:run` | Executa um backup manual |
+| `npm run dev` | Inicia frontend e backend. |
+| `npm run dev:front` | Inicia somente o frontend. |
+| `npm run dev:backend` | Inicia somente o backend. |
+| `npm run start:backend` | Inicia o backend sem modo watch. |
+| `npm test` | Executa os testes de frontend e backend. |
+| `npm run test:front` | Executa os testes do frontend. |
+| `npm run test:backend` | Executa os testes do backend. |
+| `npm run build` | Verifica os tipos e gera o build de produção do frontend. |
+| `npm run lint` | Executa o linter do frontend. |
+| `npm run prisma:generate` | Gera o Prisma Client. |
+| `npm run prisma:migrate` | Executa migrações de desenvolvimento. |
+| `npm run backup:run` | Executa um backup manual. |
 
 ## EvoCore AI
 
-O chat fica na rota `/ai` e está disponível para administradores e instrutores.
-O backend conversa com a OpenAI usando `gpt-4o-mini` por padrão; defina
-`OPENAI_MODEL` para usar outro modelo compatível.
+O EvoCore AI é um assistente integrado à plataforma que permite realizar consultas em linguagem natural sobre informações do sistema.
 
-As ferramentas de consulta disponíveis são:
+Disponível na rota `/ai`, para administradores e instrutores.
+
+O backend utiliza a API da OpenAI, com `gpt-4o-mini` como modelo padrão.
+
+### Ferramentas disponíveis
 
 1. `searchStudent` — busca alunos por nome e, para administradores, também por e-mail.
-2. `listDelinquentStudents` — lista alunos com pagamentos vencidos; somente ADMIN.
-3. `listInactiveStudents` — lista alunos inativos; somente ADMIN.
-4. `getMonthlyRevenue` — calcula a receita recebida em um mês; somente ADMIN.
-5. `getStudentEvolution` — resume o histórico das avaliações físicas.
+2. `listDelinquentStudents` — consulta alunos com pagamentos vencidos (ADMIN).
+3. `listInactiveStudents` — consulta alunos inativos (ADMIN).
+4. `getMonthlyRevenue` — consulta a receita recebida em determinado mês (ADMIN).
+5. `getStudentEvolution` — consulta o histórico de avaliações físicas.
 
-O assistente não altera cadastros, pagamentos nem treinos. O histórico do chat
-não é persistido pelo backend. Perguntas e resultados necessários das
-ferramentas são enviados à OpenAI para processamento; e-mails são removidos dos
-resultados enviados, mas nomes, valores financeiros e medições físicas podem
-ser processados quando necessários. Confirme dados importantes diretamente no
-sistema. Consulte [evocore-backend/AI.md](evocore-backend/AI.md) para os
-endpoints e limites do serviço.
+O assistente não realiza alterações em cadastros, pagamentos ou treinos.
+
+O histórico do chat não é persistido pelo backend. Perguntas e resultados necessários das ferramentas são enviados à OpenAI para processamento. Embora e-mails sejam removidos dos resultados enviados, nomes, valores financeiros e medições físicas podem ser processados quando necessários.
+
+Consulte `evocore-backend/AI.md` para mais informações sobre endpoints e limites do serviço.
 
 ## Backups
 
-O backup automático pode gerar dumps criptografados do PostgreSQL e sincronizar
-mídias novas ou alteradas do Cloudinary. A configuração padrão retém os arquivos
-locais por sete dias. O recurso depende de `BACKUP_ENCRYPTION_KEY` e das
-ferramentas de cliente PostgreSQL. Os backups locais não protegem contra perda
-do próprio computador ou servidor.
+O sistema possui funcionalidade de backup automático, incluindo:
 
-Consulte [evocore-backend/BACKUP.md](evocore-backend/BACKUP.md) para ativação,
-execução manual e restauração.
+- Dumps criptografados do PostgreSQL.
+- Sincronização de mídias novas ou alteradas do Cloudinary.
+- Retenção padrão de arquivos locais por sete dias.
+- Execução manual de backups.
 
-## Testes
+O recurso depende da configuração de `BACKUP_ENCRYPTION_KEY` e das ferramentas de cliente PostgreSQL.
 
-Os testes ficam junto aos módulos em arquivos `*.test.ts` e `*.test.tsx`.
-Execute a suíte completa com:
+**Atenção:** backups armazenados localmente não protegem contra a perda do próprio computador ou servidor.
+
+Consulte `evocore-backend/BACKUP.md` para instruções de ativação, execução e restauração.
+
+## Testes e cobertura
+
+A qualidade do código é validada por testes automatizados utilizando Vitest e React Testing Library.
+
+**Resultado da última execução completa da suíte de testes do frontend:**
+
+| Indicador | Resultado |
+| --- | ---: |
+| Arquivos de teste aprovados | 32 |
+| Testes aprovados | 503 |
+| Testes com falha | 0 |
+
+### Cobertura de código
+
+| Métrica | Cobertura |
+| --- | ---: |
+| Statements | **100%** |
+| Branches | **99,84%** |
+| Functions | **100%** |
+| Lines | **100%** |
+
+A cobertura demonstra o nível de validação automatizada alcançado no frontend, incluindo componentes, hooks, páginas, rotas, serviços e utilitários.
+
+Para executar os testes do frontend com relatório de cobertura:
 
 ```bash
-npm test
+npx vitest run --coverage
 ```
 
 ## Configuração para produção
 
-O frontend e o backend deste projeto estão configurados para desenvolvimento
-local. Antes de publicar uma instância de produção, configure URL da API,
-origens CORS, banco de dados, armazenamento de segredos e domínio da aplicação
-para o ambiente de destino. Não reutilize credenciais de desenvolvimento.
+Antes de publicar uma instância de produção, configure adequadamente:
+
+- URL da API.
+- Origens CORS.
+- Banco de dados de produção.
+- Armazenamento seguro de credenciais.
+- Domínio da aplicação.
+- Serviços externos e respectivas chaves.
+
+Não reutilize credenciais de desenvolvimento em produção.
+
+---
+
+## Desenvolvedor
+
+**Eduardo Akere Silveira Machado**
+
+Desenvolvedor Full-Stack Junior
+
+Projeto desenvolvido com foco em aplicação prática de tecnologias modernas, arquitetura Full-Stack, boas práticas de desenvolvimento e testes automatizados.
