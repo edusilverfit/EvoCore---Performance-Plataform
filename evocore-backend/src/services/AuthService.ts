@@ -33,7 +33,9 @@ export class AuthService {
   }
 
   async login(email: string, password: string) {
-    const user = await this.repository.findByEmail(email);
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = await this.repository.findByEmail(normalizedEmail);
 
     if (!user) {
       throw new AppError("Credenciais inválidas", 401);

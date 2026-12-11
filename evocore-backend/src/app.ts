@@ -22,6 +22,11 @@ import { AppError } from "./errors/AppError";
 import { evolutionRoutes } from "./routes/evolution.routes";
 import { reportRoutes } from "./routes/report.routes";
 import { aiRoutes } from "./ai/routes/ai.routes";
+import { instructorRegistrationRequestRoutes } from "./routes/instructor-registration-request.routes";
+import { instructorInvitationRoutes } from "./routes/instructor-invitation.routes";
+
+
+
 
 const app = express();
 
@@ -72,10 +77,13 @@ app.use("/upload", uploadRoutes);
 app.use("/evolution", evolutionRoutes);
 app.use("/reports", reportRoutes);
 app.use("/ai", aiRoutes);
-app.use((_req, _res, next) => {
-    next(new AppError("Endpoint não encontrado.", 404, "ROUTE_NOT_FOUND"));
+app.use("/api/instructor-registration-requests", instructorRegistrationRequestRoutes);
+app.use("/api/instructor-invitations", instructorInvitationRoutes);
+
+app.use((_req, _res, next) => {next(new AppError("Endpoint não encontrado.", 404, "ROUTE_NOT_FOUND"));
 });
 app.use(errorMiddleware);
+
 
 
 export { app };

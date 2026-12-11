@@ -1,0 +1,64 @@
+import { prisma } from "../lib/prisma";
+import { AppError } from "../errors/AppError";
+
+interface RejectInstructorRequestDTO {
+  requestId: string;
+  reviewedById: string;
+}
+
+export async function rejectInstructorRegistrationRequest(
+  data: RejectInstructorRequestDTO
+) {
+  const request = await prisma.instructorRegistrationRequest.findUnique({
+    where: { id: data.requestId },
+    select: { id: true, status: true },
+  });
+
+  if (!request) {
+    throw new AppError(
+      "Solicitação não encontrada.",
+      404,
+      "REQUEST_NOT_FOUND"
+    );
+  }
+
+  if (request.status !== "PENDING") {
+    throw new AppError(
+      "Esta solicitação já foi analisada.",
+      409,
+      "REQUEST_ALREADY_REVIEWED"
+    );
+  }
+
+  const result = await prisma.instructorRegistrationRequest.updateMany({
+    where: {
+      id: data.requestId,
+      status: "PENDING",
+    },
+    data: {
+      status: "REJECTED",
+      reviewedAt: new Date(),
+      reviewedById: data.reviewedById,
+    },
+  });
+
+  if (result.count !== 1) {
+    throw new AppError(
+      "Esta solicitação já foi analisada.",
+      409,
+      "REQUEST_ALREADY_REVIEWED"
+    );
+  }
+
+  return prisma.instructorRegistrationRequest.findUnique({
+    where: { id: data.requestId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      specialty: true,
+      status: true,
+      reviewedAt: true,
+    },
+  });
+}

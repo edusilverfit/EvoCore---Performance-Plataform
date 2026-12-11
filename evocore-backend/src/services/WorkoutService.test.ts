@@ -5,6 +5,9 @@ const mocks = vi.hoisted(() => ({
   findStudent: vi.fn(),
   findInstructor: vi.fn(),
   createWorkout: vi.fn(),
+  findAllWorkout: vi.fn(),
+  findByIdWorkout: vi.fn(),
+  deleteWorkout: vi.fn(),
   createAuditLog: vi.fn(),
   transaction: vi.fn(),
 }));
@@ -20,43 +23,56 @@ vi.mock("../lib/prisma", () => ({
 vi.mock("../repositories/WorkoutRepository", () => ({
   WorkoutRepository: class {
     create = mocks.createWorkout;
+    findAll = mocks.findAllWorkout;
+    findById = mocks.findByIdWorkout;
+    delete = mocks.deleteWorkout;
   },
 }));
 
 describe("WorkoutService", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+
     mocks.findStudent.mockResolvedValue({ id: "student-1" });
     mocks.findInstructor.mockResolvedValue({ id: "instructor-1" });
+
     mocks.createWorkout.mockResolvedValue({
       id: "workout-1",
       name: "Força",
       category: "STRENGTH",
     });
+
+    mocks.findAllWorkout.mockResolvedValue([]);
+    mocks.findByIdWorkout.mockResolvedValue({ id: "workout-1" });
+    mocks.deleteWorkout.mockResolvedValue({ id: "workout-1" });
+
     mocks.createAuditLog.mockResolvedValue({ id: "audit-1" });
+
     mocks.transaction.mockImplementation(async (callback) =>
       callback({ auditLog: { create: mocks.createAuditLog } })
     );
   });
 
+  const validData = {
+    studentId: "student-1",
+    instructorId: "instructor-1",
+    name: "Treino de força",
+  };
+
   it("defaults legacy workout requests to strength and records the category", async () => {
     const result = await new WorkoutService().create(
-      {
-        studentId: "student-1",
-        instructorId: "instructor-1",
-        name: "Força",
-      },
+      validData,
       "actor-1"
     );
 
     expect(mocks.createWorkout).toHaveBeenCalledWith(
       {
-        studentId: "student-1",
-        instructorId: "instructor-1",
-        name: "Força",
+        ...validData,
         category: "STRENGTH",
       },
       expect.objectContaining({ auditLog: expect.any(Object) })
     );
+
     expect(mocks.createAuditLog).toHaveBeenCalledWith({
       data: {
         actorId: "actor-1",
@@ -70,33 +86,33 @@ describe("WorkoutService", () => {
         },
       },
     });
+
     expect(result.id).toBe("workout-1");
   });
 
-  it("accepts a selected workout category", async () => {
-    await new WorkoutService().create(
-      {
-        studentId: "student-1",
-        instructorId: "instructor-1",
-        name: "Treino Hyrox",
-        category: "HYROX",
-      },
-      "actor-1"
-    );
+  it.each(["STRENGTH", "RUNNING", "CROSSFIT", "HYROX"])(
+    "accepts the workout category %s",
+    async (category) => {
+      await new WorkoutService().create(
+        {
+          ...validData,
+          category,
+        },
+        "actor-1"
+      );
 
-    expect(mocks.createWorkout).toHaveBeenCalledWith(
-      expect.objectContaining({ category: "HYROX" }),
-      expect.any(Object)
-    );
-  });
+      expect(mocks.createWorkout).toHaveBeenCalledWith(
+        expect.objectContaining({ category }),
+        expect.any(Object)
+      );
+    }
+  );
 
   it("rejects unsupported workout categories", async () => {
     await expect(
       new WorkoutService().create(
         {
-          studentId: "student-1",
-          instructorId: "instructor-1",
-          name: "Treino inválido",
+          ...validData,
           category: "SWIMMING",
         },
         "actor-1"
@@ -107,5 +123,105 @@ describe("WorkoutService", () => {
     });
 
     expect(mocks.createWorkout).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty workout name", async () => {
+    await expect(
+      new WorkoutService().create(
+        {
+          ...validData,
+          name: "   ",
+        },
+        "actor-1"
+      )
+    ).rejects.toThrow("Nome do treino é obrigatório");
+  });
+
+  it("rejects a missing workout name", async () => {
+    await expect(
+      new WorkoutService().create(
+        {
+          ...validData,
+          name: undefined as unknown as string,
+        },
+        "actor-1"
+      )
+    ).rejects.toThrow("Nome do treino é obrigatório");
+  });
+
+  it("rejects a missing student ID", async () => {
+    await expect(
+      new WorkoutService().create(
+        {
+          ...validData,
+          studentId: "",
+        },
+        "actor-1"
+      )
+    ).rejects.toThrow("Aluno obrigatório");
+  });
+
+  it("rejects a missing instructor ID", async () => {
+    await expect(
+      new WorkoutService().create(
+        {
+          ...validData,
+          instructorId: "",
+        },
+        "actor-1"
+      )
+    ).rejects.toThrow("Instrutor obrigatório");
+  });
+
+  it("rejects when the student does not exist", async () => {
+    mocks.findStudent.mockResolvedValue(null);
+
+    await expect(
+      new WorkoutService().create(validData, "actor-1")
+    ).rejects.toThrow("Aluno não encontrado");
+
+    expect(mocks.findInstructor).not.toHaveBeenCalled();
+  });
+
+  it("rejects when the instructor does not exist", async () => {
+    mocks.findInstructor.mockResolvedValue(null);
+
+    await expect(
+      new WorkoutService().create(validData, "actor-1")
+    ).rejects.toThrow("Instrutor não encontrado");
+
+    expect(mocks.createWorkout).not.toHaveBeenCalled();
+  });
+
+  it("returns all workouts", async () => {
+    const workouts = [
+      { id: "workout-1", name: "Força" },
+      { id: "workout-2", name: "Corrida" },
+    ];
+
+    mocks.findAllWorkout.mockResolvedValue(workouts);
+
+    const result = await new WorkoutService().findAll();
+
+    expect(result).toEqual(workouts);
+    expect(mocks.findAllWorkout).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns a workout by ID", async () => {
+    const workout = { id: "workout-1", name: "Força" };
+
+    mocks.findByIdWorkout.mockResolvedValue(workout);
+
+    const result = await new WorkoutService().findById("workout-1");
+
+    expect(result).toEqual(workout);
+    expect(mocks.findByIdWorkout).toHaveBeenCalledWith("workout-1");
+  });
+
+  it("deletes a workout by ID", async () => {
+    const result = await new WorkoutService().delete("workout-1");
+
+    expect(mocks.deleteWorkout).toHaveBeenCalledWith("workout-1");
+    expect(result).toEqual({ id: "workout-1" });
   });
 });

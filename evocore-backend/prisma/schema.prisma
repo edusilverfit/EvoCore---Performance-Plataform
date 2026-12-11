@@ -6,6 +6,261 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id                         String                          @id @default(uuid())
+  name                       String
+  email                      String                          @unique
+  password                   String
+  role                       Role
+  createdAt                  DateTime                        @default(now())
+  updatedAt                  DateTime                        @updatedAt
+  active                     Boolean                         @default(true)
+  auditLogs                  AuditLog[]
+  instructor                 Instructor?
+  notifications              Notification[]
+  student                    Student?
+  gyms                       Gym[]                           @relation("GymToUser")
+  instructorRequestsReviewed InstructorRegistrationRequest[] @relation("InstructorRequestReviewedBy")
+  instructorInvitation       InstructorInvitation?
+
+  @@map("users")
+}
+
+model AuditLog {
+  id         String          @id @default(uuid())
+  action     AuditAction
+  entityType AuditEntityType
+  entityId   String
+  actorId    String?
+  metadata   Json?
+  createdAt  DateTime        @default(now())
+  actor      User?           @relation(fields: [actorId], references: [id])
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId, createdAt])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+model Student {
+  id           String                  @id @default(uuid())
+  userId       String                  @unique
+  phone        String?
+  birthDate    DateTime?
+  address      String?
+  active       Boolean                 @default(true)
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  appointments AssessmentAppointment[]
+  attendance   Attendance[]
+  enrollments  Enrollment[]
+  payments     Payment[]
+  assessments  PhysicalAssessment[]
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workouts     Workout[]
+
+  @@map("students")
+}
+
+model Instructor {
+  id           String                  @id @default(uuid())
+  userId       String                  @unique
+  specialty    String?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  appointments AssessmentAppointment[]
+  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessments  PhysicalAssessment[]
+  workouts     Workout[]
+
+  @@map("instructors")
+}
+
+model MembershipPlan {
+  id             String       @id @default(uuid())
+  name           String
+  price          Decimal      @db.Decimal(10, 2)
+  durationMonths Int
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  enrollments    Enrollment[]
+
+  @@map("membership_plans")
+}
+
+model Enrollment {
+  id        String           @id @default(uuid())
+  studentId String
+  planId    String
+  startDate DateTime
+  endDate   DateTime
+  status    EnrollmentStatus
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  plan      MembershipPlan   @relation(fields: [planId], references: [id])
+  student   Student          @relation(fields: [studentId], references: [id])
+  payments  Payment[]
+
+  @@index([studentId])
+  @@index([planId])
+  @@map("enrollments")
+}
+
+model Payment {
+  id           String        @id @default(uuid())
+  studentId    String
+  enrollmentId String?
+  amount       Decimal       @db.Decimal(10, 2)
+  dueDate      DateTime
+  paidAt       DateTime?
+  status       PaymentStatus @default(PENDING)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  enrollment   Enrollment?   @relation(fields: [enrollmentId], references: [id])
+  student      Student       @relation(fields: [studentId], references: [id])
+
+  @@index([studentId])
+  @@index([status])
+  @@map("payments")
+}
+
+model Attendance {
+  id        String   @id @default(uuid())
+  studentId String
+  checkInAt DateTime @default(now())
+  student   Student  @relation(fields: [studentId], references: [id])
+
+  @@index([studentId])
+  @@index([checkInAt])
+  @@map("attendance")
+}
+
+model Workout {
+  id           String          @id @default(uuid())
+  studentId    String
+  instructorId String
+  name         String
+  category     WorkoutCategory @default(STRENGTH)
+  notes        String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  exercises    Exercise[]
+  instructor   Instructor      @relation(fields: [instructorId], references: [id])
+  student      Student         @relation(fields: [studentId], references: [id])
+
+  @@index([studentId])
+  @@map("workouts")
+}
+
+model Exercise {
+  id             String   @id @default(uuid())
+  workoutId      String
+  exerciseName   String
+  sets           Int
+  repetitions    Int
+  restSeconds    Int
+  weight         Decimal?
+  executionNotes String?
+  exerciseOrder  Int
+  workout        Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+
+  @@map("exercises")
+}
+
+model PhysicalAssessment {
+  id                String           @id @default(uuid())
+  studentId         String
+  instructorId      String
+  weight            Decimal?         @db.Decimal(5, 2)
+  height            Decimal?         @db.Decimal(4, 2)
+  bodyFatPercentage Decimal?         @db.Decimal(5, 2)
+  muscleMass        Decimal?         @db.Decimal(6, 2)
+  bmi               Decimal?         @db.Decimal(5, 2)
+  observations      String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  measurements      BodyMeasurement?
+  instructor        Instructor       @relation(fields: [instructorId], references: [id])
+  student           Student          @relation(fields: [studentId], references: [id])
+  photos            ProgressPhoto?
+
+  @@map("physical_assessments")
+}
+
+model AssessmentAppointment {
+  id              String                      @id @default(uuid())
+  studentId       String
+  instructorId    String
+  scheduledAt     DateTime
+  durationMinutes Int                         @default(60)
+  notes           String?
+  status          AssessmentAppointmentStatus @default(SCHEDULED)
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+  instructor      Instructor                  @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  student         Student                     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([scheduledAt, status])
+  @@index([studentId])
+  @@index([instructorId])
+  @@map("assessment_appointments")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  sourceKey String
+  type      NotificationType
+  title     String
+  message   String
+  link      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, sourceKey])
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model BodyMeasurement {
+  id           String             @id @default(uuid())
+  assessmentId String             @unique
+  chest        Decimal?           @db.Decimal(5, 2)
+  waist        Decimal?           @db.Decimal(5, 2)
+  abdomen      Decimal?           @db.Decimal(5, 2)
+  leftArm      Decimal?           @db.Decimal(5, 2)
+  rightArm     Decimal?           @db.Decimal(5, 2)
+  leftThigh    Decimal?           @db.Decimal(5, 2)
+  rightThigh   Decimal?           @db.Decimal(5, 2)
+  leftCalf     Decimal?           @db.Decimal(5, 2)
+  rightCalf    Decimal?           @db.Decimal(5, 2)
+  assessment   PhysicalAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@map("body_measurements")
+}
+
+model ProgressPhoto {
+  id                String             @id @default(uuid())
+  assessmentId      String             @unique
+  frontPhotoUrl     String?
+  leftSidePhotoUrl  String?
+  rightSidePhotoUrl String?
+  backPhotoUrl      String?
+  notes             String?
+  createdAt         DateTime           @default(now())
+  assessment        PhysicalAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@map("progress_photos")
+}
+
+model Gym {
+  id    String @id @default(uuid())
+  name  String
+  users User[] @relation("GymToUser")
+}
+
 enum Role {
   ADMIN
   INSTRUCTOR
@@ -58,344 +313,43 @@ enum AuditEntityType {
   PAYMENT
 }
 
-model User {
-  id       String @id @default(uuid())
-  name     String
-  email    String @unique
-  password String
-  role     Role
-
-  student       Student?
-  instructor    Instructor?
-  gyms          Gym[]
-  notifications Notification[]
-  auditLogs     AuditLog[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  active    Boolean  @default(true)
-
-  @@map("users")
+enum InstructorRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
 
-model AuditLog {
-  id         String          @id @default(uuid())
-  action     AuditAction
-  entityType AuditEntityType
-  entityId   String
-  actorId    String?
-  metadata   Json?
-  createdAt  DateTime        @default(now())
-
-  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
-
-  @@index([actorId, createdAt])
-  @@index([entityType, entityId, createdAt])
-  @@index([action, createdAt])
-  @@map("audit_logs")
-}
-
-model Student {
-  id     String @id @default(uuid())
-  userId String @unique
-
-  phone     String?
-  birthDate DateTime?
-
-  address String?
-
-  active Boolean @default(true)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  enrollments Enrollment[]
-  payments    Payment[]
-  attendance  Attendance[]
-  workouts    Workout[]
-
-  assessments  PhysicalAssessment[]
-  appointments AssessmentAppointment[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("students")
-}
-
-model Instructor {
-  id     String @id @default(uuid())
-  userId String @unique
-
+model InstructorRegistrationRequest {
+  id        String  @id @default(uuid())
+  name      String
+  email     String
   specialty String?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status InstructorRequestStatus @default(PENDING)
 
-  workouts     Workout[]
-  assessments  PhysicalAssessment[]
-  appointments AssessmentAppointment[]
+  reviewedAt   DateTime?
+  reviewedById String?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("instructors")
-}
-
-model MembershipPlan {
-  id String @id @default(uuid())
-
-  name String
-
-  price Decimal @db.Decimal(10, 2)
-
-  durationMonths Int
-
-  active Boolean @default(true)
-
-  enrollments Enrollment[]
+  reviewedBy User? @relation("InstructorRequestReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@map("membership_plans")
+  @@index([email, status])
+  @@index([status, createdAt])
+  @@map("instructor_registration_requests")
 }
 
-model Enrollment {
-  id String @id @default(uuid())
-
-  studentId String
-  planId    String
-
-  startDate DateTime
-  endDate   DateTime
-
-  status EnrollmentStatus
-
-  student Student @relation(fields: [studentId], references: [id])
-
-  plan MembershipPlan @relation(fields: [planId], references: [id])
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  payments Payment[]
-
-  @@index([studentId])
-  @@index([planId])
-  @@map("enrollments")
-}
-
-model Payment {
-  id String @id @default(uuid())
-
-  studentId String
-
-  enrollmentId String?
-
-  amount Decimal @db.Decimal(10, 2)
-
-  dueDate DateTime
-
-  paidAt DateTime?
-
-  status PaymentStatus @default(PENDING)
-
-  student Student @relation(fields: [studentId], references: [id])
-
-  enrollment Enrollment? @relation(fields: [enrollmentId], references: [id])
-
-  createdAt DateTime @default(now())
-
-  updatedAt DateTime @updatedAt
-
-  @@index([studentId])
-  @@index([status])
-  @@map("payments")
-}
-
-model Attendance {
-  id String @id @default(uuid())
-
-  studentId String
-
-  checkInAt DateTime @default(now())
-
-  student Student @relation(fields: [studentId], references: [id])
-
-  @@index([studentId])
-  @@index([checkInAt])
-  @@map("attendance")
-}
-
-model Workout {
-  id String @id @default(uuid())
-
-  studentId String
-
-  instructorId String
-
-  name String
-
-  category WorkoutCategory @default(STRENGTH)
-
-  notes String?
-
-  student Student @relation(fields: [studentId], references: [id])
-
-  instructor Instructor @relation(fields: [instructorId], references: [id])
-
-  exercises Exercise[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([studentId])
-  @@map("workouts")
-}
-
-model Exercise {
-  id String @id @default(uuid())
-
-  workoutId String
-
-  exerciseName String
-
-  sets Int
-
-  repetitions Int
-
-  restSeconds Int
-
-  workout Workout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
-
-  weight         Decimal?
-  executionNotes String?
-  exerciseOrder  Int
-
-  @@map("exercises")
-}
-
-model PhysicalAssessment {
-  id String @id @default(uuid())
-
-  studentId String
-
-  instructorId String
-
-  weight Decimal? @db.Decimal(5, 2)
-
-  height Decimal? @db.Decimal(4, 2)
-
-  bodyFatPercentage Decimal? @db.Decimal(5, 2)
-
-  muscleMass Decimal? @db.Decimal(6, 2)
-
-  bmi Decimal? @db.Decimal(5, 2)
-
-  observations String?
-
-  student Student @relation(fields: [studentId], references: [id])
-
-  instructor Instructor @relation(fields: [instructorId], references: [id])
-
-  measurements BodyMeasurement?
-
-  photos ProgressPhoto?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("physical_assessments")
-}
-
-model AssessmentAppointment {
-  id              String                      @id @default(uuid())
-  studentId       String
-  instructorId    String
-  scheduledAt     DateTime
-  durationMinutes Int                         @default(60)
-  notes           String?
-  status          AssessmentAppointmentStatus @default(SCHEDULED)
-
-  student    Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  instructor Instructor @relation(fields: [instructorId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([scheduledAt, status])
-  @@index([studentId])
-  @@index([instructorId])
-  @@map("assessment_appointments")
-}
-
-model Notification {
-  id        String           @id @default(uuid())
-  userId    String
-  sourceKey String
-  type      NotificationType
-  title     String
-  message   String
-  link      String?
-  readAt    DateTime?
-  createdAt DateTime         @default(now())
+model InstructorInvitation {
+  id        String    @id @default(uuid())
+  userId    String    @unique
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, sourceKey])
-  @@index([userId, readAt, createdAt])
-  @@map("notifications")
-}
-
-model BodyMeasurement {
-  id String @id @default(uuid())
-
-  assessmentId String @unique
-
-  chest Decimal? @db.Decimal(5, 2)
-
-  waist Decimal? @db.Decimal(5, 2)
-
-  abdomen Decimal? @db.Decimal(5, 2)
-
-  leftArm  Decimal? @db.Decimal(5, 2)
-  rightArm Decimal? @db.Decimal(5, 2)
-
-  leftThigh  Decimal? @db.Decimal(5, 2)
-  rightThigh Decimal? @db.Decimal(5, 2)
-
-  leftCalf  Decimal? @db.Decimal(5, 2)
-  rightCalf Decimal? @db.Decimal(5, 2)
-
-  assessment PhysicalAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-
-  @@map("body_measurements")
-}
-
-model ProgressPhoto {
-  id String @id @default(uuid())
-
-  assessmentId String @unique
-
-  frontPhotoUrl String?
-
-  leftSidePhotoUrl String?
-
-  rightSidePhotoUrl String?
-
-  backPhotoUrl String?
-
-  notes String?
-
-  assessment PhysicalAssessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-
-  @@map("progress_photos")
-}
-
-model Gym {
-  id   String @id @default(uuid())
-  name String
-
-  users User[]
+  @@index([expiresAt])
+  @@map("instructor_invitations")
 }

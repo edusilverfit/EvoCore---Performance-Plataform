@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage generated="1797001068798" clover="3.2.0">
+  <project timestamp="1797001068798" name="All files">
+    <metrics statements="68" coveredstatements="66" conditionals="44" coveredconditionals="40" methods="9" coveredmethods="8" elements="121" coveredelements="114" complexity="0" loc="68" ncloc="68" packages="3" files="3" classes="3"/>
+    <package name="ai.prompts">
+      <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
+      <file name="assistant.prompt.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\ai\prompts\assistant.prompt.ts">
+        <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
+        <line num="1" count="1" type="stmt"/>
+      </file>
+    </package>
+    <package name="ai.services">
+      <metrics statements="60" coveredstatements="60" conditionals="38" coveredconditionals="38" methods="7" coveredmethods="7"/>
+      <file name="ai-chat.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\ai\services\ai-chat.service.ts">
+        <metrics statements="60" coveredstatements="60" conditionals="38" coveredconditionals="38" methods="7" coveredmethods="7"/>
+        <line num="10" count="1" type="stmt"/>
+        <line num="11" count="1" type="stmt"/>
+        <line num="12" count="1" type="stmt"/>
+        <line num="13" count="1" type="stmt"/>
+        <line num="14" count="1" type="stmt"/>
+        <line num="16" count="1" type="stmt"/>
+        <line num="29" count="18" type="stmt"/>
+        <line num="45" count="16" type="stmt"/>
+        <line num="53" count="53" type="cond" truecount="2" falsecount="0"/>
+        <line num="54" count="52" type="cond" truecount="2" falsecount="0"/>
+        <line num="55" count="40" type="cond" truecount="4" falsecount="0"/>
+        <line num="56" count="14" type="stmt"/>
+        <line num="58" count="41" type="cond" truecount="2" falsecount="0"/>
+        <line num="64" count="26" type="stmt"/>
+        <line num="68" count="13" type="stmt"/>
+        <line num="69" count="13" type="cond" truecount="4" falsecount="0"/>
+        <line num="70" count="1" type="stmt"/>
+        <line num="76" count="12" type="stmt"/>
+        <line num="80" count="18" type="stmt"/>
+        <line num="83" count="18" type="stmt"/>
+        <line num="84" count="18" type="stmt"/>
+        <line num="85" count="18" type="cond" truecount="2" falsecount="0"/>
+        <line num="86" count="1" type="stmt"/>
+        <line num="93" count="16" type="stmt"/>
+        <line num="98" count="16" type="cond" truecount="2" falsecount="0"/>
+        <line num="99" count="18" type="stmt"/>
+        <line num="100" count="18" type="stmt"/>
+        <line num="108" count="18" type="stmt"/>
+        <line num="112" count="18" type="stmt"/>
+        <line num="114" count="18" type="stmt"/>
+        <line num="116" count="24" type="stmt"/>
+        <line num="117" count="24" type="stmt"/>
+        <line num="128" count="4" type="cond" truecount="2" falsecount="0"/>
+        <line num="129" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="130" count="1" type="stmt"/>
+        <line num="136" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="137" count="1" type="stmt"/>
+        <line num="143" count="1" type="stmt"/>
+        <line num="149" count="1" type="stmt"/>
+        <line num="152" count="20" type="stmt"/>
+        <line num="153" count="24" type="cond" truecount="2" falsecount="0"/>
+        <line num="154" count="1" type="stmt"/>
+        <line num="161" count="19" type="cond" truecount="2" falsecount="0"/>
+        <line num="162" count="24" type="cond" truecount="2" falsecount="0"/>
+        <line num="163" count="7" type="stmt"/>
+        <line num="164" count="7" type="cond" truecount="2" falsecount="0"/>
+        <line num="165" count="1" type="stmt"/>
+        <line num="171" count="6" type="stmt"/>
+        <line num="174" count="12" type="stmt"/>
+        <line num="175" count="12" type="cond" truecount="2" falsecount="0"/>
+        <line num="176" count="1" type="stmt"/>
+        <line num="183" count="11" type="stmt"/>
+        <line num="184" count="11" type="stmt"/>
+        <line num="185" count="15" type="cond" truecount="2" falsecount="0"/>
+        <line num="188" count="14" type="stmt"/>
+        <line num="189" count="14" type="stmt"/>
+        <line num="191" count="1" type="stmt"/>
+        <line num="198" count="13" type="stmt"/>
+        <line num="203" count="13" type="stmt"/>
+        <line num="211" count="1" type="stmt"/>
+      </file>
+    </package>
+    <package name="errors">
+      <metrics statements="7" coveredstatements="5" conditionals="6" coveredconditionals="2" methods="2" coveredmethods="1"/>
+      <file name="AppError.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\errors\AppError.ts">
+        <metrics statements="7" coveredstatements="5" conditionals="6" coveredconditionals="2" methods="2" coveredmethods="1"/>
+        <line num="10" count="10" type="stmt"/>
+        <line num="11" count="10" type="stmt"/>
+        <line num="12" count="10" type="stmt"/>
+        <line num="13" count="10" type="stmt"/>
+        <line num="14" count="10" type="stmt"/>
+        <line num="18" count="0" type="stmt"/>
+        <line num="28" count="0" type="cond" truecount="0" falsecount="2"/>
+      </file>
+    </package>
+  </project>
+</coverage>

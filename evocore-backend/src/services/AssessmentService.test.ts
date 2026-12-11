@@ -5,6 +5,9 @@ const mocks = vi.hoisted(() => ({
   findStudent: vi.fn(),
   findInstructor: vi.fn(),
   createAssessment: vi.fn(),
+  findAssessmentById: vi.fn(),
+  findAssessmentsByStudent: vi.fn(),
+  deleteAssessment: vi.fn(),
 }));
 
 vi.mock("../lib/prisma", () => ({
@@ -17,29 +20,60 @@ vi.mock("../lib/prisma", () => ({
 vi.mock("../repositories/AssessmentRepository", () => ({
   AssessmentRepository: class {
     create = mocks.createAssessment;
+    findById = mocks.findAssessmentById;
+    findByStudent = mocks.findAssessmentsByStudent;
+    delete = mocks.deleteAssessment;
   },
 }));
 
 describe("AssessmentService", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+
     mocks.findStudent.mockResolvedValue({ id: "student-1" });
     mocks.findInstructor.mockResolvedValue({ id: "instructor-1" });
+
     mocks.createAssessment.mockImplementation(async (assessment) => assessment);
+    mocks.findAssessmentById.mockResolvedValue({ id: "assessment-1" });
+    mocks.findAssessmentsByStudent.mockResolvedValue([]);
+    mocks.deleteAssessment.mockResolvedValue({ id: "assessment-1" });
   });
 
-  it("validates measurement values before querying records", async () => {
-    const service = new AssessmentService();
-
+  it("rejects when studentId is missing", async () => {
     await expect(
-      service.create({
+      new AssessmentService().create({
+        instructorId: "instructor-1",
+      })
+    ).rejects.toThrow("studentId é obrigatório");
+
+    expect(mocks.findStudent).not.toHaveBeenCalled();
+  });
+
+  it("rejects when instructorId is missing", async () => {
+    await expect(
+      new AssessmentService().create({
+        studentId: "student-1",
+      })
+    ).rejects.toThrow("instructorId é obrigatório");
+
+    expect(mocks.findStudent).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid weight", async () => {
+    await expect(
+      new AssessmentService().create({
         studentId: "student-1",
         instructorId: "instructor-1",
         weight: 0,
       })
     ).rejects.toThrow("Peso inválido");
 
+    expect(mocks.findStudent).not.toHaveBeenCalled();
+  });
+
+  it("rejects invalid height", async () => {
     await expect(
-      service.create({
+      new AssessmentService().create({
         studentId: "student-1",
         instructorId: "instructor-1",
         height: -1,
@@ -64,7 +98,37 @@ describe("AssessmentService", () => {
       height: 1.8,
       bmi: 24.69,
     });
+
     expect(result.bmi).toBe(24.69);
+  });
+
+  it("sets BMI to null when weight is missing", async () => {
+    const result = await new AssessmentService().create({
+      studentId: "student-1",
+      instructorId: "instructor-1",
+      height: 1.8,
+    });
+
+    expect(result.bmi).toBeNull();
+  });
+
+  it("sets BMI to null when height is missing", async () => {
+    const result = await new AssessmentService().create({
+      studentId: "student-1",
+      instructorId: "instructor-1",
+      weight: 80,
+    });
+
+    expect(result.bmi).toBeNull();
+  });
+
+  it("sets BMI to null when weight and height are missing", async () => {
+    const result = await new AssessmentService().create({
+      studentId: "student-1",
+      instructorId: "instructor-1",
+    });
+
+    expect(result.bmi).toBeNull();
   });
 
   it("returns not-found when the student does not exist", async () => {
@@ -75,7 +139,52 @@ describe("AssessmentService", () => {
         studentId: "missing-student",
         instructorId: "instructor-1",
       })
-    ).rejects.toMatchObject({ statusCode: 404, message: "Aluno não encontrado" });
+    ).rejects.toMatchObject({
+      statusCode: 404,
+      message: "Aluno não encontrado",
+    });
+
     expect(mocks.findInstructor).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found when the instructor does not exist", async () => {
+    mocks.findInstructor.mockResolvedValue(null);
+
+    await expect(
+      new AssessmentService().create({
+        studentId: "student-1",
+        instructorId: "missing-instructor",
+      })
+    ).rejects.toMatchObject({
+      statusCode: 404,
+      message: "Instrutor não encontrado",
+    });
+
+    expect(mocks.createAssessment).not.toHaveBeenCalled();
+  });
+
+  it("finds an assessment by ID", async () => {
+    const result = await new AssessmentService().findById("assessment-1");
+
+    expect(mocks.findAssessmentById).toHaveBeenCalledWith("assessment-1");
+    expect(result).toEqual({ id: "assessment-1" });
+  });
+
+  it("finds assessments by student ID", async () => {
+    const assessments = [{ id: "assessment-1" }];
+
+    mocks.findAssessmentsByStudent.mockResolvedValue(assessments);
+
+    const result = await new AssessmentService().findByStudent("student-1");
+
+    expect(mocks.findAssessmentsByStudent).toHaveBeenCalledWith("student-1");
+    expect(result).toEqual(assessments);
+  });
+
+  it("deletes an assessment by ID", async () => {
+    const result = await new AssessmentService().delete("assessment-1");
+
+    expect(mocks.deleteAssessment).toHaveBeenCalledWith("assessment-1");
+    expect(result).toEqual({ id: "assessment-1" });
   });
 });
