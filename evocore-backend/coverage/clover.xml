@@ -1,12 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1797001068798" clover="3.2.0">
-  <project timestamp="1797001068798" name="All files">
-    <metrics statements="68" coveredstatements="66" conditionals="44" coveredconditionals="40" methods="9" coveredmethods="8" elements="121" coveredelements="114" complexity="0" loc="68" ncloc="68" packages="3" files="3" classes="3"/>
+<coverage generated="1797002032065" clover="3.2.0">
+  <project timestamp="1797002032065" name="All files">
+    <metrics statements="628" coveredstatements="623" conditionals="384" coveredconditionals="360" methods="112" coveredmethods="109" elements="1124" coveredelements="1092" complexity="0" loc="628" ncloc="628" packages="13" files="32" classes="32"/>
+    <package name="ai">
+      <metrics statements="44" coveredstatements="44" conditionals="25" coveredconditionals="25" methods="11" coveredmethods="11"/>
+      <file name="ai.controller.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\ai\ai.controller.ts">
+        <metrics statements="17" coveredstatements="17" conditionals="0" coveredconditionals="0" methods="3" coveredmethods="3"/>
+        <line num="7" count="1" type="stmt"/>
+        <line num="10" count="1" type="stmt"/>
+        <line num="11" count="1" type="stmt"/>
+        <line num="13" count="1" type="stmt"/>
+        <line num="14" count="1" type="stmt"/>
+        <line num="15" count="1" type="stmt"/>
+        <line num="17" count="1" type="stmt"/>
+        <line num="23" count="1" type="stmt"/>
+        <line num="27" count="1" type="stmt"/>
+        <line num="28" count="1" type="stmt"/>
+        <line num="29" count="1" type="stmt"/>
+        <line num="35" count="1" type="stmt"/>
+        <line num="41" count="1" type="stmt"/>
+        <line num="42" count="1" type="stmt"/>
+        <line num="43" count="1" type="stmt"/>
+        <line num="44" count="1" type="stmt"/>
+        <line num="46" count="1" type="stmt"/>
+      </file>
+      <file name="ai.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\ai\ai.service.ts">
+        <metrics statements="27" coveredstatements="27" conditionals="25" coveredconditionals="25" methods="8" coveredmethods="8"/>
+        <line num="14" count="1" type="stmt"/>
+        <line num="21" count="1" type="stmt"/>
+        <line num="22" count="1" type="stmt"/>
+        <line num="26" count="1" type="stmt"/>
+        <line num="34" count="1" type="stmt"/>
+        <line num="83" count="27" type="cond" truecount="2" falsecount="0"/>
+        <line num="87" count="23" type="stmt"/>
+        <line num="92" count="5" type="cond" truecount="2" falsecount="0"/>
+        <line num="94" count="3" type="stmt"/>
+        <line num="96" count="17" type="stmt"/>
+        <line num="98" count="12" type="stmt"/>
+        <line num="105" count="23" type="cond" truecount="2" falsecount="0"/>
+        <line num="106" count="1" type="stmt"/>
+        <line num="109" count="22" type="cond" truecount="2" falsecount="0"/>
+        <line num="111" count="23" type="stmt"/>
+        <line num="113" count="2" type="stmt"/>
+        <line num="116" count="20" type="cond" truecount="5" falsecount="0"/>
+        <line num="118" count="6" type="cond" truecount="2" falsecount="0"/>
+        <line num="119" count="6" type="stmt"/>
+        <line num="122" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="123" count="3" type="stmt"/>
+        <line num="125" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="126" count="3" type="stmt"/>
+        <line num="128" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="129" count="3" type="stmt"/>
+        <line num="132" count="5" type="cond" truecount="2" falsecount="0"/>
+        <line num="133" count="5" type="stmt"/>
+      </file>
+    </package>
     <package name="ai.prompts">
       <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
       <file name="assistant.prompt.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\ai\prompts\assistant.prompt.ts">
         <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
         <line num="1" count="1" type="stmt"/>
+      </file>
+    </package>
+    <package name="ai.routes">
+      <metrics statements="6" coveredstatements="6" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
+      <file name="ai.routes.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\ai\routes\ai.routes.ts">
+        <metrics statements="6" coveredstatements="6" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
+        <line num="6" count="1" type="stmt"/>
+        <line num="7" count="1" type="stmt"/>
+        <line num="9" count="1" type="stmt"/>
+        <line num="10" count="1" type="stmt"/>
+        <line num="11" count="1" type="stmt"/>
+        <line num="12" count="1" type="stmt"/>
       </file>
     </package>
     <package name="ai.services">
@@ -75,17 +140,629 @@
         <line num="211" count="1" type="stmt"/>
       </file>
     </package>
+    <package name="ai.tools">
+      <metrics statements="46" coveredstatements="45" conditionals="52" coveredconditionals="44" methods="13" coveredmethods="12"/>
+      <file name="evolution.tool.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\ai\tools\evolution.tool.ts">
+        <metrics statements="12" coveredstatements="12" conditionals="30" coveredconditionals="27" methods="4" coveredmethods="4"/>
+        <line num="5" count="12" type="cond" truecount="2" falsecount="0"/>
+        <line num="6" count="8" type="stmt"/>
+        <line num="7" count="8" type="cond" truecount="1" falsecount="1"/>
+        <line num="11" count="8" type="stmt"/>
+        <line num="22" count="3" type="stmt"/>
+        <line num="30" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="31" count="1" type="stmt"/>
+        <line num="34" count="2" type="stmt"/>
+        <line num="46" count="3" type="stmt"/>
+        <line num="53" count="2" type="stmt"/>
+        <line num="54" count="2" type="stmt"/>
+        <line num="56" count="2" type="stmt"/>
+      </file>
+      <file name="financial.tool.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\ai\tools\financial.tool.ts">
+        <metrics statements="12" coveredstatements="12" conditionals="7" coveredconditionals="4" methods="1" coveredmethods="1"/>
+        <line num="4" count="2" type="stmt"/>
+        <line num="5" count="2" type="stmt"/>
+        <line num="7" count="2" type="stmt"/>
+        <line num="17" count="2" type="stmt"/>
+        <line num="18" count="2" type="stmt"/>
+        <line num="19" count="2" type="cond" truecount="1" falsecount="1"/>
+        <line num="20" count="2" type="cond" truecount="1" falsecount="1"/>
+        <line num="21" count="2" type="stmt"/>
+        <line num="22" count="2" type="stmt"/>
+        <line num="24" count="2" type="stmt"/>
+        <line num="36" count="1" type="cond" truecount="1" falsecount="1"/>
+        <line num="38" count="2" type="stmt"/>
+      </file>
+      <file name="student.tool.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\ai\tools\student.tool.ts">
+        <metrics statements="22" coveredstatements="21" conditionals="15" coveredconditionals="13" methods="8" coveredmethods="7"/>
+        <line num="11" count="2" type="stmt"/>
+        <line num="12" count="2" type="stmt"/>
+        <line num="17" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="18" count="1" type="stmt"/>
+        <line num="49" count="1" type="stmt"/>
+        <line num="57" count="1" type="stmt"/>
+        <line num="79" count="1" type="stmt"/>
+        <line num="86" count="1" type="stmt"/>
+        <line num="109" count="1" type="stmt"/>
+        <line num="121" count="1" type="stmt"/>
+        <line num="122" count="2" type="stmt"/>
+        <line num="123" count="2" type="stmt"/>
+        <line num="125" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="126" count="1" type="stmt"/>
+        <line num="127" count="1" type="stmt"/>
+        <line num="128" count="1" type="stmt"/>
+        <line num="131" count="1" type="stmt"/>
+        <line num="141" count="1" type="stmt"/>
+        <line num="142" count="1" type="stmt"/>
+        <line num="146" count="0" type="stmt"/>
+        <line num="150" count="1" type="stmt"/>
+        <line num="173" count="1" type="stmt"/>
+      </file>
+    </package>
     <package name="errors">
-      <metrics statements="7" coveredstatements="5" conditionals="6" coveredconditionals="2" methods="2" coveredmethods="1"/>
+      <metrics statements="7" coveredstatements="7" conditionals="6" coveredconditionals="3" methods="2" coveredmethods="2"/>
       <file name="AppError.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\errors\AppError.ts">
-        <metrics statements="7" coveredstatements="5" conditionals="6" coveredconditionals="2" methods="2" coveredmethods="1"/>
-        <line num="10" count="10" type="stmt"/>
-        <line num="11" count="10" type="stmt"/>
-        <line num="12" count="10" type="stmt"/>
-        <line num="13" count="10" type="stmt"/>
-        <line num="14" count="10" type="stmt"/>
-        <line num="18" count="0" type="stmt"/>
-        <line num="28" count="0" type="cond" truecount="0" falsecount="2"/>
+        <metrics statements="7" coveredstatements="7" conditionals="6" coveredconditionals="3" methods="2" coveredmethods="2"/>
+        <line num="10" count="57" type="stmt"/>
+        <line num="11" count="57" type="stmt"/>
+        <line num="12" count="57" type="stmt"/>
+        <line num="13" count="57" type="stmt"/>
+        <line num="14" count="57" type="stmt"/>
+        <line num="18" count="7" type="stmt"/>
+        <line num="28" count="7" type="cond" truecount="1" falsecount="1"/>
+      </file>
+    </package>
+    <package name="lib">
+      <metrics statements="5" coveredstatements="4" conditionals="2" coveredconditionals="1" methods="0" coveredmethods="0"/>
+      <file name="prisma.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\lib\prisma.ts">
+        <metrics statements="5" coveredstatements="4" conditionals="2" coveredconditionals="1" methods="0" coveredmethods="0"/>
+        <line num="6" count="1" type="stmt"/>
+        <line num="8" count="1" type="cond" truecount="1" falsecount="1"/>
+        <line num="9" count="0" type="stmt"/>
+        <line num="12" count="1" type="stmt"/>
+        <line num="14" count="1" type="stmt"/>
+      </file>
+    </package>
+    <package name="middlewares">
+      <metrics statements="57" coveredstatements="57" conditionals="51" coveredconditionals="49" methods="6" coveredmethods="6"/>
+      <file name="auth.middleware.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\middlewares\auth.middleware.ts">
+        <metrics statements="16" coveredstatements="16" conditionals="13" coveredconditionals="13" methods="1" coveredmethods="1"/>
+        <line num="24" count="14" type="stmt"/>
+        <line num="26" count="14" type="cond" truecount="2" falsecount="0"/>
+        <line num="27" count="2" type="stmt"/>
+        <line num="30" count="12" type="stmt"/>
+        <line num="31" count="12" type="cond" truecount="4" falsecount="0"/>
+        <line num="32" count="2" type="stmt"/>
+        <line num="35" count="10" type="stmt"/>
+        <line num="36" count="10" type="cond" truecount="2" falsecount="0"/>
+        <line num="37" count="1" type="stmt"/>
+        <line num="46" count="9" type="stmt"/>
+        <line num="48" count="9" type="stmt"/>
+        <line num="53" count="9" type="cond" truecount="2" falsecount="0"/>
+        <line num="58" count="2" type="stmt"/>
+        <line num="61" count="5" type="stmt"/>
+        <line num="66" count="5" type="stmt"/>
+        <line num="68" count="2" type="stmt"/>
+      </file>
+      <file name="authorize.middleware.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\middlewares\authorize.middleware.ts">
+        <metrics statements="7" coveredstatements="7" conditionals="4" coveredconditionals="4" methods="2" coveredmethods="2"/>
+        <line num="5" count="6" type="stmt"/>
+        <line num="11" count="9" type="stmt"/>
+        <line num="13" count="9" type="cond" truecount="2" falsecount="0"/>
+        <line num="14" count="1" type="stmt"/>
+        <line num="17" count="8" type="cond" truecount="2" falsecount="0"/>
+        <line num="18" count="3" type="stmt"/>
+        <line num="21" count="5" type="stmt"/>
+      </file>
+      <file name="error.middleware.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\middlewares\error.middleware.ts">
+        <metrics statements="30" coveredstatements="30" conditionals="34" coveredconditionals="32" methods="2" coveredmethods="2"/>
+        <line num="15" count="14" type="cond" truecount="2" falsecount="0"/>
+        <line num="16" count="3" type="stmt"/>
+        <line num="23" count="11" type="cond" truecount="2" falsecount="0"/>
+        <line num="24" count="1" type="stmt"/>
+        <line num="32" count="10" type="cond" truecount="2" falsecount="0"/>
+        <line num="33" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="34" count="1" type="stmt"/>
+        <line num="41" count="1" type="stmt"/>
+        <line num="48" count="8" type="cond" truecount="2" falsecount="0"/>
+        <line num="49" count="4" type="cond" truecount="2" falsecount="0"/>
+        <line num="50" count="1" type="stmt"/>
+        <line num="57" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="58" count="1" type="stmt"/>
+        <line num="65" count="2" type="cond" truecount="3" falsecount="1"/>
+        <line num="66" count="2" type="stmt"/>
+        <line num="74" count="4" type="cond" truecount="4" falsecount="0"/>
+        <line num="75" count="1" type="stmt"/>
+        <line num="82" count="3" type="stmt"/>
+        <line num="83" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="84" count="1" type="stmt"/>
+        <line num="91" count="2" type="stmt"/>
+        <line num="104" count="15" type="cond" truecount="2" falsecount="0"/>
+        <line num="105" count="1" type="stmt"/>
+        <line num="108" count="14" type="stmt"/>
+        <line num="109" count="14" type="cond" truecount="2" falsecount="0"/>
+        <line num="110" count="15" type="stmt"/>
+        <line num="118" count="15" type="cond" truecount="2" falsecount="0"/>
+        <line num="119" count="2" type="stmt"/>
+        <line num="127" count="12" type="stmt"/>
+        <line num="130" count="14" type="stmt"/>
+      </file>
+      <file name="request-id.middleware.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\middlewares\request-id.middleware.ts">
+        <metrics statements="4" coveredstatements="4" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
+        <line num="9" count="5" type="stmt"/>
+        <line num="10" count="5" type="stmt"/>
+        <line num="11" count="5" type="stmt"/>
+        <line num="12" count="5" type="stmt"/>
+      </file>
+    </package>
+    <package name="services">
+      <metrics statements="130" coveredstatements="130" conditionals="76" coveredconditionals="76" methods="21" coveredmethods="21"/>
+      <file name="AssessmentService.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\AssessmentService.ts">
+        <metrics statements="22" coveredstatements="22" conditionals="22" coveredconditionals="22" methods="4" coveredmethods="4"/>
+        <line num="9" count="13" type="stmt"/>
+        <line num="12" count="10" type="cond" truecount="2" falsecount="0"/>
+        <line num="13" count="1" type="stmt"/>
+        <line num="16" count="9" type="cond" truecount="2" falsecount="0"/>
+        <line num="17" count="1" type="stmt"/>
+        <line num="20" count="8" type="cond" truecount="4" falsecount="0"/>
+        <line num="21" count="1" type="stmt"/>
+        <line num="24" count="7" type="cond" truecount="4" falsecount="0"/>
+        <line num="25" count="1" type="stmt"/>
+        <line num="29" count="6" type="stmt"/>
+        <line num="35" count="6" type="cond" truecount="2" falsecount="0"/>
+        <line num="36" count="1" type="stmt"/>
+        <line num="43" count="5" type="stmt"/>
+        <line num="49" count="5" type="cond" truecount="2" falsecount="0"/>
+        <line num="50" count="1" type="stmt"/>
+        <line num="56" count="4" type="stmt"/>
+        <line num="58" count="4" type="cond" truecount="4" falsecount="0"/>
+        <line num="60" count="1" type="stmt"/>
+        <line num="68" count="4" type="stmt"/>
+        <line num="77" count="1" type="stmt"/>
+        <line num="81" count="1" type="stmt"/>
+        <line num="87" count="1" type="stmt"/>
+      </file>
+      <file name="AuthService.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\AuthService.ts">
+        <metrics statements="18" coveredstatements="18" conditionals="8" coveredconditionals="8" methods="2" coveredmethods="2"/>
+        <line num="7" count="6" type="stmt"/>
+        <line num="15" count="2" type="stmt"/>
+        <line num="17" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="18" count="1" type="stmt"/>
+        <line num="25" count="1" type="stmt"/>
+        <line num="27" count="1" type="stmt"/>
+        <line num="32" count="1" type="stmt"/>
+        <line num="36" count="4" type="stmt"/>
+        <line num="38" count="4" type="stmt"/>
+        <line num="40" count="4" type="cond" truecount="2" falsecount="0"/>
+        <line num="41" count="1" type="stmt"/>
+        <line num="44" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="45" count="1" type="stmt"/>
+        <line num="48" count="2" type="stmt"/>
+        <line num="53" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="54" count="1" type="stmt"/>
+        <line num="57" count="1" type="stmt"/>
+        <line num="62" count="1" type="stmt"/>
+      </file>
+      <file name="WorkoutService.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\WorkoutService.ts">
+        <metrics statements="26" coveredstatements="26" conditionals="14" coveredconditionals="14" methods="7" coveredmethods="7"/>
+        <line num="6" count="1" type="stmt"/>
+        <line num="14" count="21" type="stmt"/>
+        <line num="20" count="15" type="stmt"/>
+        <line num="29" count="12" type="cond" truecount="2" falsecount="0"/>
+        <line num="30" count="12" type="cond" truecount="2" falsecount="0"/>
+        <line num="31" count="1" type="stmt"/>
+        <line num="38" count="11" type="cond" truecount="2" falsecount="0"/>
+        <line num="39" count="2" type="stmt"/>
+        <line num="42" count="9" type="cond" truecount="2" falsecount="0"/>
+        <line num="43" count="1" type="stmt"/>
+        <line num="46" count="8" type="cond" truecount="2" falsecount="0"/>
+        <line num="47" count="1" type="stmt"/>
+        <line num="51" count="7" type="stmt"/>
+        <line num="57" count="7" type="cond" truecount="2" falsecount="0"/>
+        <line num="58" count="1" type="stmt"/>
+        <line num="64" count="6" type="stmt"/>
+        <line num="70" count="6" type="cond" truecount="2" falsecount="0"/>
+        <line num="71" count="1" type="stmt"/>
+        <line num="76" count="5" type="stmt"/>
+        <line num="81" count="5" type="stmt"/>
+        <line num="82" count="5" type="stmt"/>
+        <line num="84" count="5" type="stmt"/>
+        <line num="98" count="5" type="stmt"/>
+        <line num="103" count="1" type="stmt"/>
+        <line num="107" count="1" type="stmt"/>
+        <line num="111" count="1" type="stmt"/>
+      </file>
+      <file name="accept-instructor-invitation.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\accept-instructor-invitation.service.ts">
+        <metrics statements="14" coveredstatements="14" conditionals="6" coveredconditionals="6" methods="2" coveredmethods="2"/>
+        <line num="15" count="5" type="stmt"/>
+        <line num="19" count="5" type="stmt"/>
+        <line num="21" count="5" type="stmt"/>
+        <line num="34" count="5" type="cond" truecount="2" falsecount="0"/>
+        <line num="35" count="1" type="stmt"/>
+        <line num="42" count="4" type="cond" truecount="2" falsecount="0"/>
+        <line num="43" count="1" type="stmt"/>
+        <line num="50" count="3" type="stmt"/>
+        <line num="52" count="3" type="stmt"/>
+        <line num="53" count="3" type="stmt"/>
+        <line num="66" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="67" count="1" type="stmt"/>
+        <line num="74" count="1" type="stmt"/>
+        <line num="91" count="1" type="stmt"/>
+      </file>
+      <file name="approve-instructor-registration-request.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\approve-instructor-registration-request.service.ts">
+        <metrics statements="18" coveredstatements="18" conditionals="6" coveredconditionals="6" methods="2" coveredmethods="2"/>
+        <line num="14" count="4" type="stmt"/>
+        <line num="20" count="4" type="cond" truecount="2" falsecount="0"/>
+        <line num="21" count="1" type="stmt"/>
+        <line num="28" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="29" count="1" type="stmt"/>
+        <line num="36" count="2" type="stmt"/>
+        <line num="38" count="2" type="stmt"/>
+        <line num="42" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="43" count="1" type="stmt"/>
+        <line num="50" count="1" type="stmt"/>
+        <line num="52" count="1" type="stmt"/>
+        <line num="56" count="1" type="stmt"/>
+        <line num="58" count="1" type="stmt"/>
+        <line num="59" count="1" type="stmt"/>
+        <line num="76" count="1" type="stmt"/>
+        <line num="83" count="1" type="stmt"/>
+        <line num="91" count="1" type="stmt"/>
+        <line num="102" count="1" type="stmt"/>
+      </file>
+      <file name="instructor-registration-request.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\instructor-registration-request.service.ts">
+        <metrics statements="8" coveredstatements="8" conditionals="4" coveredconditionals="4" methods="1" coveredmethods="1"/>
+        <line num="13" count="4" type="stmt"/>
+        <line num="15" count="4" type="stmt"/>
+        <line num="19" count="4" type="cond" truecount="2" falsecount="0"/>
+        <line num="20" count="1" type="stmt"/>
+        <line num="28" count="3" type="stmt"/>
+        <line num="35" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="36" count="1" type="stmt"/>
+        <line num="43" count="2" type="stmt"/>
+      </file>
+      <file name="list-instructor-registration-requests.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\list-instructor-registration-requests.service.ts">
+        <metrics statements="1" coveredstatements="1" conditionals="0" coveredconditionals="0" methods="1" coveredmethods="1"/>
+        <line num="5" count="4" type="stmt"/>
+      </file>
+      <file name="reject-instructor-registration-request.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\reject-instructor-registration-request.service.ts">
+        <metrics statements="9" coveredstatements="9" conditionals="6" coveredconditionals="6" methods="1" coveredmethods="1"/>
+        <line num="12" count="4" type="stmt"/>
+        <line num="17" count="4" type="cond" truecount="2" falsecount="0"/>
+        <line num="18" count="1" type="stmt"/>
+        <line num="25" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="26" count="1" type="stmt"/>
+        <line num="33" count="2" type="stmt"/>
+        <line num="45" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="46" count="1" type="stmt"/>
+        <line num="53" count="1" type="stmt"/>
+      </file>
+      <file name="resend-instructor-invitation.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\resend-instructor-invitation.service.ts">
+        <metrics statements="14" coveredstatements="14" conditionals="10" coveredconditionals="10" methods="1" coveredmethods="1"/>
+        <line num="13" count="6" type="stmt"/>
+        <line num="19" count="6" type="cond" truecount="4" falsecount="0"/>
+        <line num="20" count="2" type="stmt"/>
+        <line num="27" count="4" type="stmt"/>
+        <line num="29" count="4" type="stmt"/>
+        <line num="35" count="4" type="cond" truecount="4" falsecount="0"/>
+        <line num="36" count="2" type="stmt"/>
+        <line num="43" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="44" count="1" type="stmt"/>
+        <line num="51" count="1" type="stmt"/>
+        <line num="53" count="1" type="stmt"/>
+        <line num="57" count="1" type="stmt"/>
+        <line num="61" count="1" type="stmt"/>
+        <line num="77" count="1" type="stmt"/>
+      </file>
+    </package>
+    <package name="services.backup">
+      <metrics statements="228" coveredstatements="228" conditionals="112" coveredconditionals="107" methods="41" coveredmethods="39"/>
+      <file name="automatic-backup.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\backup\automatic-backup.service.ts">
+        <metrics statements="138" coveredstatements="138" conditionals="93" coveredconditionals="88" methods="27" coveredmethods="25"/>
+        <line num="44" count="37" type="stmt"/>
+        <line num="48" count="26" type="stmt"/>
+        <line num="49" count="26" type="cond" truecount="2" falsecount="0"/>
+        <line num="50" count="24" type="cond" truecount="5" falsecount="0"/>
+        <line num="54" count="1" type="stmt"/>
+        <line num="56" count="23" type="stmt"/>
+        <line num="59" count="2" type="cond" truecount="1" falsecount="1"/>
+        <line num="60" count="2" type="cond" truecount="1" falsecount="1"/>
+        <line num="61" count="2" type="stmt"/>
+        <line num="62" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="63" count="1" type="stmt"/>
+        <line num="66" count="3" type="stmt"/>
+        <line num="67" count="3" type="stmt"/>
+        <line num="69" count="3" type="stmt"/>
+        <line num="71" count="1" type="cond" truecount="1" falsecount="1"/>
+        <line num="75" count="1" type="stmt"/>
+        <line num="79" count="25" type="stmt"/>
+        <line num="80" count="25" type="cond" truecount="2" falsecount="0"/>
+        <line num="81" count="1" type="stmt"/>
+        <line num="85" count="24" type="stmt"/>
+        <line num="86" count="24" type="stmt"/>
+        <line num="88" count="1" type="stmt"/>
+        <line num="91" count="23" type="cond" truecount="2" falsecount="0"/>
+        <line num="95" count="1" type="stmt"/>
+        <line num="98" count="22" type="stmt"/>
+        <line num="99" count="22" type="cond" truecount="5" falsecount="0"/>
+        <line num="100" count="2" type="stmt"/>
+        <line num="103" count="20" type="stmt"/>
+        <line num="122" count="18" type="stmt"/>
+        <line num="123" count="18" type="stmt"/>
+        <line num="124" count="1" type="stmt"/>
+        <line num="128" count="18" type="stmt"/>
+        <line num="129" count="17" type="cond" truecount="2" falsecount="0"/>
+        <line num="130" count="15" type="stmt"/>
+        <line num="131" count="15" type="stmt"/>
+        <line num="134" count="2" type="stmt"/>
+        <line num="135" count="2" type="stmt"/>
+        <line num="148" count="26" type="stmt"/>
+        <line num="158" count="26" type="cond" truecount="4" falsecount="0"/>
+        <line num="159" count="2" type="stmt"/>
+        <line num="160" count="2" type="stmt"/>
+        <line num="163" count="18" type="stmt"/>
+        <line num="164" count="18" type="stmt"/>
+        <line num="165" count="18" type="stmt"/>
+        <line num="166" count="1" type="stmt"/>
+        <line num="169" count="18" type="stmt"/>
+        <line num="171" count="2" type="stmt"/>
+        <line num="173" count="18" type="stmt"/>
+        <line num="174" count="36" type="stmt"/>
+        <line num="177" count="18" type="cond" truecount="2" falsecount="0"/>
+        <line num="178" count="3" type="stmt"/>
+        <line num="179" count="3" type="stmt"/>
+        <line num="180" count="3" type="stmt"/>
+        <line num="185" count="15" type="stmt"/>
+        <line num="188" count="15" type="stmt"/>
+        <line num="189" count="16" type="stmt"/>
+        <line num="197" count="16" type="cond" truecount="2" falsecount="0"/>
+        <line num="198" count="13" type="cond" truecount="2" falsecount="0"/>
+        <line num="204" count="1" type="stmt"/>
+        <line num="207" count="12" type="stmt"/>
+        <line num="210" count="15" type="cond" truecount="4" falsecount="0"/>
+        <line num="211" count="1" type="stmt"/>
+        <line num="213" count="14" type="stmt"/>
+        <line num="216" count="13" type="stmt"/>
+        <line num="220" count="12" type="stmt"/>
+        <line num="223" count="12" type="stmt"/>
+        <line num="231" count="11" type="stmt"/>
+        <line num="232" count="11" type="cond" truecount="4" falsecount="0"/>
+        <line num="233" count="1" type="stmt"/>
+        <line num="236" count="10" type="stmt"/>
+        <line num="237" count="10" type="stmt"/>
+        <line num="239" count="10" type="stmt"/>
+        <line num="240" count="10" type="stmt"/>
+        <line num="241" count="10" type="cond" truecount="2" falsecount="0"/>
+        <line num="242" count="1" type="stmt"/>
+        <line num="245" count="9" type="stmt"/>
+        <line num="246" count="9" type="stmt"/>
+        <line num="250" count="10" type="stmt"/>
+        <line num="257" count="13" type="stmt"/>
+        <line num="258" count="13" type="stmt"/>
+        <line num="260" count="3" type="cond" truecount="2" falsecount="0"/>
+        <line num="261" count="2" type="stmt"/>
+        <line num="266" count="13" type="stmt"/>
+        <line num="268" count="13" type="cond" truecount="2" falsecount="0"/>
+        <line num="269" count="2" type="stmt"/>
+        <line num="279" count="13" type="stmt"/>
+        <line num="280" count="13" type="stmt"/>
+        <line num="282" count="1" type="stmt"/>
+        <line num="285" count="13" type="stmt"/>
+        <line num="289" count="13" type="stmt"/>
+        <line num="291" count="13" type="stmt"/>
+        <line num="292" count="12" type="stmt"/>
+        <line num="293" count="12" type="stmt"/>
+        <line num="294" count="12" type="stmt"/>
+        <line num="298" count="12" type="cond" truecount="4" falsecount="0"/>
+        <line num="299" count="11" type="stmt"/>
+        <line num="300" count="9" type="stmt"/>
+        <line num="303" count="10" type="stmt"/>
+        <line num="311" count="11" type="stmt"/>
+        <line num="315" count="11" type="stmt"/>
+        <line num="316" count="11" type="stmt"/>
+        <line num="317" count="11" type="stmt"/>
+        <line num="319" count="11" type="stmt"/>
+        <line num="326" count="22" type="stmt"/>
+        <line num="328" count="22" type="stmt"/>
+        <line num="329" count="28" type="cond" truecount="2" falsecount="0"/>
+        <line num="330" count="27" type="stmt"/>
+        <line num="331" count="27" type="cond" truecount="2" falsecount="0"/>
+        <line num="332" count="2" type="stmt"/>
+        <line num="341" count="11" type="stmt"/>
+        <line num="342" count="11" type="stmt"/>
+        <line num="344" count="11" type="stmt"/>
+        <line num="345" count="13" type="cond" truecount="4" falsecount="0"/>
+        <line num="346" count="12" type="stmt"/>
+        <line num="349" count="12" type="stmt"/>
+        <line num="352" count="11" type="stmt"/>
+        <line num="353" count="11" type="stmt"/>
+        <line num="354" count="11" type="cond" truecount="2" falsecount="0"/>
+        <line num="359" count="1" type="stmt"/>
+        <line num="366" count="31" type="stmt"/>
+        <line num="367" count="31" type="cond" truecount="1" falsecount="1"/>
+        <line num="368" count="31" type="cond" truecount="4" falsecount="0"/>
+        <line num="369" count="4" type="stmt"/>
+        <line num="372" count="26" type="stmt"/>
+        <line num="376" count="31" type="stmt"/>
+        <line num="377" count="31" type="stmt"/>
+        <line num="378" count="31" type="stmt"/>
+        <line num="379" count="31" type="stmt"/>
+        <line num="385" count="26" type="stmt"/>
+        <line num="386" count="26" type="stmt"/>
+        <line num="390" count="26" type="stmt"/>
+        <line num="392" count="15" type="stmt"/>
+        <line num="393" count="13" type="stmt"/>
+        <line num="401" count="11" type="stmt"/>
+        <line num="402" count="11" type="stmt"/>
+        <line num="403" count="11" type="stmt"/>
+        <line num="404" count="11" type="stmt"/>
+        <line num="406" count="11" type="stmt"/>
+      </file>
+      <file name="backup-crypto.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\backup\backup-crypto.ts">
+        <metrics statements="68" coveredstatements="68" conditionals="14" coveredconditionals="14" methods="7" coveredmethods="7"/>
+        <line num="23" count="2" type="stmt"/>
+        <line num="24" count="2" type="stmt"/>
+        <line num="25" count="2" type="stmt"/>
+        <line num="26" count="2" type="stmt"/>
+        <line num="27" count="2" type="stmt"/>
+        <line num="30" count="34" type="stmt"/>
+        <line num="31" count="34" type="cond" truecount="4" falsecount="0"/>
+        <line num="32" count="3" type="stmt"/>
+        <line num="37" count="31" type="stmt"/>
+        <line num="41" count="40" type="stmt"/>
+        <line num="42" count="40" type="stmt"/>
+        <line num="43" count="40" type="stmt"/>
+        <line num="44" count="40" type="stmt"/>
+        <line num="45" count="40" type="stmt"/>
+        <line num="46" count="40" type="stmt"/>
+        <line num="48" count="40" type="stmt"/>
+        <line num="52" count="14" type="cond" truecount="2" falsecount="0"/>
+        <line num="56" count="2" type="stmt"/>
+        <line num="59" count="12" type="stmt"/>
+        <line num="60" count="12" type="stmt"/>
+        <line num="61" count="12" type="stmt"/>
+        <line num="62" count="12" type="stmt"/>
+        <line num="63" count="12" type="stmt"/>
+        <line num="64" count="12" type="stmt"/>
+        <line num="65" count="12" type="stmt"/>
+        <line num="67" count="12" type="stmt"/>
+        <line num="71" count="19" type="stmt"/>
+        <line num="72" count="19" type="stmt"/>
+        <line num="74" count="19" type="stmt"/>
+        <line num="78" count="10" type="cond" truecount="2" falsecount="0"/>
+        <line num="79" count="1" type="stmt"/>
+        <line num="82" count="9" type="stmt"/>
+        <line num="83" count="9" type="stmt"/>
+        <line num="84" count="9" type="stmt"/>
+        <line num="85" count="9" type="stmt"/>
+        <line num="87" count="9" type="stmt"/>
+        <line num="98" count="21" type="stmt"/>
+        <line num="99" count="21" type="stmt"/>
+        <line num="101" count="21" type="stmt"/>
+        <line num="102" count="21" type="stmt"/>
+        <line num="104" count="21" type="stmt"/>
+        <line num="105" count="21" type="stmt"/>
+        <line num="106" count="20" type="stmt"/>
+        <line num="108" count="1" type="stmt"/>
+        <line num="109" count="1" type="stmt"/>
+        <line num="118" count="6" type="stmt"/>
+        <line num="123" count="6" type="stmt"/>
+        <line num="124" count="6" type="stmt"/>
+        <line num="125" count="6" type="stmt"/>
+        <line num="126" count="6" type="cond" truecount="2" falsecount="0"/>
+        <line num="127" count="1" type="stmt"/>
+        <line num="130" count="5" type="stmt"/>
+        <line num="131" count="5" type="stmt"/>
+        <line num="132" count="5" type="stmt"/>
+        <line num="133" count="5" type="stmt"/>
+        <line num="135" count="6" type="stmt"/>
+        <line num="138" count="5" type="stmt"/>
+        <line num="139" count="5" type="stmt"/>
+        <line num="141" count="5" type="stmt"/>
+        <line num="142" count="5" type="stmt"/>
+        <line num="144" count="4" type="stmt"/>
+        <line num="145" count="4" type="stmt"/>
+        <line num="147" count="4" type="cond" truecount="2" falsecount="0"/>
+        <line num="154" count="6" type="stmt"/>
+        <line num="160" count="3" type="stmt"/>
+        <line num="166" count="2" type="stmt"/>
+        <line num="167" count="2" type="stmt"/>
+        <line num="170" count="2" type="stmt"/>
+      </file>
+      <file name="backup-scheduler.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\backup\backup-scheduler.ts">
+        <metrics statements="22" coveredstatements="22" conditionals="5" coveredconditionals="5" methods="7" coveredmethods="7"/>
+        <line num="4" count="1" type="stmt"/>
+        <line num="8" count="1" type="stmt"/>
+        <line num="10" count="8" type="cond" truecount="2" falsecount="0"/>
+        <line num="11" count="2" type="stmt"/>
+        <line num="14" count="6" type="stmt"/>
+        <line num="15" count="6" type="stmt"/>
+        <line num="17" count="1" type="stmt"/>
+        <line num="18" count="1" type="stmt"/>
+        <line num="21" count="5" type="stmt"/>
+        <line num="22" count="5" type="stmt"/>
+        <line num="23" count="8" type="cond" truecount="2" falsecount="0"/>
+        <line num="24" count="7" type="stmt"/>
+        <line num="26" count="7" type="stmt"/>
+        <line num="27" count="7" type="stmt"/>
+        <line num="28" count="6" type="stmt"/>
+        <line num="30" count="1" type="stmt"/>
+        <line num="32" count="7" type="stmt"/>
+        <line num="36" count="5" type="stmt"/>
+        <line num="37" count="3" type="stmt"/>
+        <line num="39" count="5" type="stmt"/>
+        <line num="40" count="8" type="stmt"/>
+        <line num="42" count="8" type="stmt"/>
+      </file>
+    </package>
+    <package name="services.payment">
+      <metrics statements="19" coveredstatements="16" conditionals="10" coveredconditionals="7" methods="4" coveredmethods="4"/>
+      <file name="cancel-payment.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\payment\cancel-payment.service.ts">
+        <metrics statements="4" coveredstatements="3" conditionals="2" coveredconditionals="1" methods="1" coveredmethods="1"/>
+        <line num="8" count="1" type="stmt"/>
+        <line num="14" count="1" type="cond" truecount="1" falsecount="1"/>
+        <line num="15" count="0" type="stmt"/>
+        <line num="21" count="1" type="stmt"/>
+      </file>
+      <file name="create-payment.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\payment\create-payment.service.ts">
+        <metrics statements="4" coveredstatements="4" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
+        <line num="15" count="2" type="stmt"/>
+        <line num="21" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="22" count="1" type="stmt"/>
+        <line num="28" count="1" type="stmt"/>
+      </file>
+      <file name="pay-payment.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\payment\pay-payment.service.ts">
+        <metrics statements="11" coveredstatements="9" conditionals="6" coveredconditionals="4" methods="2" coveredmethods="2"/>
+        <line num="8" count="2" type="stmt"/>
+        <line num="9" count="2" type="stmt"/>
+        <line num="13" count="2" type="cond" truecount="1" falsecount="1"/>
+        <line num="14" count="0" type="stmt"/>
+        <line num="20" count="2" type="cond" truecount="1" falsecount="1"/>
+        <line num="21" count="0" type="stmt"/>
+        <line num="27" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="28" count="1" type="stmt"/>
+        <line num="34" count="1" type="stmt"/>
+        <line num="42" count="1" type="stmt"/>
+        <line num="55" count="1" type="stmt"/>
+      </file>
+    </package>
+    <package name="services.student">
+      <metrics statements="21" coveredstatements="21" conditionals="10" coveredconditionals="8" methods="6" coveredmethods="6"/>
+      <file name="create-student.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\student\create-student.service.ts">
+        <metrics statements="10" coveredstatements="10" conditionals="4" coveredconditionals="3" methods="3" coveredmethods="3"/>
+        <line num="19" count="2" type="stmt"/>
+        <line num="25" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="26" count="1" type="stmt"/>
+        <line num="29" count="1" type="stmt"/>
+        <line num="34" count="1" type="stmt"/>
+        <line num="35" count="1" type="stmt"/>
+        <line num="50" count="1" type="stmt"/>
+        <line num="61" count="1" type="stmt"/>
+        <line num="68" count="6" type="stmt"/>
+        <line num="73" count="1" type="stmt"/>
+      </file>
+      <file name="update-student.service.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\services\student\update-student.service.ts">
+        <metrics statements="11" coveredstatements="11" conditionals="6" coveredconditionals="5" methods="3" coveredmethods="3"/>
+        <line num="15" count="2" type="stmt"/>
+        <line num="16" count="2" type="stmt"/>
+        <line num="22" count="2" type="cond" truecount="2" falsecount="0"/>
+        <line num="23" count="1" type="stmt"/>
+        <line num="26" count="1" type="stmt"/>
+        <line num="37" count="1" type="cond" truecount="1" falsecount="1"/>
+        <line num="38" count="1" type="stmt"/>
+        <line num="48" count="1" type="stmt"/>
+        <line num="65" count="1" type="stmt"/>
+        <line num="73" count="4" type="cond" truecount="2" falsecount="0"/>
+        <line num="79" count="1" type="stmt"/>
+      </file>
+    </package>
+    <package name="utils">
+      <metrics statements="4" coveredstatements="4" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
+      <file name="get-authenticated-user-id.ts" path="C:\Users\Eduardo\Desktop\projeto Evocore\evocore-backend\src\utils\get-authenticated-user-id.ts">
+        <metrics statements="4" coveredstatements="4" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
+        <line num="5" count="6" type="stmt"/>
+        <line num="6" count="6" type="cond" truecount="2" falsecount="0"/>
+        <line num="7" count="2" type="stmt"/>
+        <line num="14" count="4" type="stmt"/>
       </file>
     </package>
   </project>

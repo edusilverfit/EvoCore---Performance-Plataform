@@ -226,9 +226,31 @@ O recurso depende da configuração de `BACKUP_ENCRYPTION_KEY` e das ferramentas
 
 Consulte `evocore-backend/BACKUP.md` para instruções de ativação, execução e restauração.
 
-## Testes e cobertura
 
-A qualidade do código é validada por testes automatizados utilizando Vitest e React Testing Library.
+## ✅ Testes Automatizados e Cobertura
+
+O EvoCore possui testes automatizados implementados tanto no frontend quanto no backend, com foco na validação das principais funcionalidades da aplicação.
+
+### Frontend
+
+- Vitest
+- React Testing Library
+- Testes de páginas principais
+- Testes de componentes
+- Testes de autenticação e permissões
+- Testes de navegação e fluxo do usuário
+
+### Backend
+
+- Vitest
+- Testes de serviços
+- Testes de autenticação
+- Testes de rotas
+- Testes das ferramentas de IA
+- Testes de integrações
+- Testes do sistema de backup
+
+Atualmente os testes já estão implementados e integrados ao projeto. Alguns cenários ainda estão passando por refinamentos e pequenos ajustes para ampliar a cobertura e garantir maior robustez da aplicação.
 
 **Resultado da última execução completa da suíte de testes do frontend:**
 
@@ -254,6 +276,24 @@ Para executar os testes do frontend com relatório de cobertura:
 ```bash
 npx vitest run --coverage
 ```
+
+
+## Integração Contínua (CI)
+
+
+O projeto conta com um pipeline de Integração Contínua (CI) utilizando GitHub Actions.
+A cada Push ou Pull Request, o pipeline executa automaticamente:
+Instalação das dependências
+Execução dos testes do Frontend
+Execução dos testes do Backend
+Validação da integridade da aplicação
+Verificação de possíveis regressões
+Essa abordagem garante maior confiabilidade nas entregas e ajuda a manter a qualidade do código ao longo da evolução do projeto.
+Tecnologias Utilizadas no CI
+GitHub Actions
+Vitest
+Node.js
+TypeScript
 
 ## Configuração para produção
 
