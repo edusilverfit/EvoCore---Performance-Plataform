@@ -25,6 +25,7 @@ export const routePermissions = {
   workouts: ["ADMIN", "INSTRUCTOR"],
   assessments: ["ADMIN", "INSTRUCTOR"],
   assessmentAgenda: ["ADMIN"],
+  instructorRequests: ["ADMIN"],
   notifications: ["ADMIN", "INSTRUCTOR", "STUDENT"],
   evolution: ["ADMIN", "INSTRUCTOR"],
   reports: ["ADMIN"],

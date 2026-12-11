@@ -1,6 +1,6 @@
 import Logo from "../../components/Logo";
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { api } from "../../services/api";
 
 export default function Login() {
@@ -25,54 +25,54 @@ export default function Login() {
     setError("");
     setLoading(true);
     console.log("LOGIN SUBMIT");
-    
+
 
 
     try {
-  const response = await api.post("/auth/login", {
-    email,
-    password,
-  });
-    const data = response.data;
+      const response = await api.post("/auth/login", {
+        email,
+        password,
+      });
+      const data = response.data;
 
-  if (!data.token) {
-    throw new Error("Resposta inválida do servidor");
-  }
+      if (!data.token) {
+        throw new Error("Resposta inválida do servidor");
+      }
 
-  localStorage.setItem("token", data.token);
+      localStorage.setItem("token", data.token);
 
-  localStorage.setItem(
-    "user",
-    JSON.stringify(data.user)
-  );
+      localStorage.setItem(
+        "user",
+        JSON.stringify(data.user)
+      );
 
-  navigate("/dashboard");
-}  catch (err) {
-  const error = err as {
-    response?: {
-      data?: {
-        message?: string;
+      navigate("/dashboard");
+    } catch (err) {
+      const error = err as {
+        response?: {
+          data?: {
+            message?: string;
+          };
+        };
       };
-    };
-  };
 
-  setError(
-    error?.response?.data?.message ||
-    (err instanceof Error
-      ? err.message
-      : "Erro ao fazer login")
-  );
-}
- finally {
-  setLoading(false);
-}
+      setError(
+        error?.response?.data?.message ||
+        (err instanceof Error
+          ? err.message
+          : "Erro ao fazer login")
+      );
+    }
+    finally {
+      setLoading(false);
+    }
   }
 
   return (
     <div className="min-h-screen bg-slate-950 flex items-center justify-center relative overflow-hidden p-4">
 
       <div
-  className="
+        className="
     w-full
     max-w-md
     bg-slate-900/80
@@ -84,7 +84,7 @@ export default function Login() {
     shadow-2xl
     z-10
   "
->
+      >
 
         <div className="mb-8 flex justify-center">
           <Logo />
@@ -167,6 +167,18 @@ export default function Login() {
 
         </form>
 
+        <div className="relative z-20 mt-6 text-center">
+          <p className="text-sm text-slate-400">
+            É professor e ainda não possui acesso?
+          </p>
+
+          <Link
+            to="/instructor-registration"
+            className="relative z-20 inline-block mt-2 font-semibold text-sky-400 hover:text-sky-300 transition-colors cursor-pointer"
+          >
+            Solicitar cadastro
+          </Link>
+        </div>
         <p className="mt-6 text-center text-sm text-slate-400">
           Criado por{" "}
           <span className="font-medium text-sky-400">
@@ -175,7 +187,8 @@ export default function Login() {
         </p>
 
       </div>
-
     </div>
+
+
   );
 }

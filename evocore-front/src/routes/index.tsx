@@ -18,6 +18,9 @@ import Settings from "../pages/Settings";
 import AssessmentAgenda from "../pages/AssessmentAgenda";
 import NotificationCenter from "../pages/NotificationCenter";
 import AIChat from "../pages/AIChat";
+import AcceptInvitation from "../pages/AcceptInvitation";
+import InstructorRegistration from "../pages/InstructorRegistration";
+import InstructorRequests from "../pages/InstructorRequests";
 
 export function AppRoutes() {
 
@@ -37,8 +40,27 @@ export function AppRoutes() {
         />
 
         <Route
+          path="/accept-invitation"
+          element={<AcceptInvitation />}
+        />
+
+        <Route
+          path="/instructor-registration"
+          element={<InstructorRegistration />}
+        />
+
+        <Route
           path="/dashboard"
           element={<ProtectedRoute allowedRoles={["ADMIN"]}><Dashboard /></ProtectedRoute>}
+        />
+
+        <Route
+          path="/instructor-requests"
+          element={
+            <ProtectedRoute allowedRoles={["ADMIN"]}>
+           <InstructorRequests />
+           </ProtectedRoute>
+          }
         />
 
         <Route

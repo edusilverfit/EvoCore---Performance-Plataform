@@ -11,6 +11,7 @@ import {
   Bell,
   CalendarDays,
   Sparkles,
+  ClipboardList,
 } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../services/api";
@@ -23,6 +24,9 @@ import {
 
 const navigation = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: routePermissions.dashboard },
+  { to: "/instructor-requests", label: "Solicitações de Professores", icon: ClipboardList, roles: routePermissions.instructorRequests,
+    
+  },
   { to: "/students", label: "Alunos", icon: Users, roles: routePermissions.students },
   { to: "/workouts", label: "Treinos", icon: Dumbbell, roles: routePermissions.workouts },
   { to: "/assessments", label: "Avaliações", icon: Activity, roles: routePermissions.assessments },
@@ -54,10 +58,9 @@ export function SidebarNavigation({
           key={to}
           to={to}
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${
-              isActive
-                ? "bg-sky-500 text-slate-950"
-                : "text-slate-400 hover:bg-slate-900 hover:text-white"
+            `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition ${isActive
+              ? "bg-sky-500 text-slate-950"
+              : "text-slate-400 hover:bg-slate-900 hover:text-white"
             }`
           }
         >
