@@ -18,7 +18,7 @@
                 "apt-get install -y --no-install-recommends postgresql-client-18",
                 "mkdir -p /opt/pg18/bin /opt/pg18/lib",
                 "cp /usr/lib/postgresql/18/bin/pg_dump /opt/pg18/bin/pg_dump",
-                "ldd /opt/pg18/bin/pg_dump | awk '/=> \\/.*\\// {print $3} /^\\// {print $1}' | sort -u | while read lib; do cp -L \"$lib\" \"/opt/pg18/lib/$(basename \"$lib\")\"; done"
+                "ldd /opt/pg18/bin/pg_dump | grep -oE \"/[^ ]+\" | sort -u | while read -r lib; do cp -L \"$lib\" \"/opt/pg18/lib/$(basename \"$lib\")\"; done"
             ],
             "deployOutputs": [
                 "/opt/pg18"
