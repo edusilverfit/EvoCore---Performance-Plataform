@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "buildAptPackages": [
+    "...",
+    "curl",
+    "ca-certificates",
+    "gnupg"
+  ],
+  "steps": {
+    "postgresql18": {
+      "commands": [
+        "set -eux",
+        "install -d /usr/share/postgresql-common/pgdg",
+        "curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc",
+        "printf '%s\\n' 'Types: deb' 'URIs: https://apt.postgresql.org/pub/repos/apt' 'Suites: trixie-pgdg' 'Architectures: amd64' 'Components: main' 'Signed-By: /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc' > /etc/apt/sources.list.d/pgdg.sources",
+        "apt-get update",
+        "apt-get install -y --no-install-recommends postgresql-client-18",
+        "mkdir -p /opt/pg18/bin /opt/pg18/lib",
+        "cp /usr/lib/postgresql/18/bin/pg_dump /opt/pg18/bin/pg_dump",
+        "ldd /opt/pg18/bin/pg_dump | awk '/=> \\/.*\\// {print $3} /^\\// {print $1}' | sort -u | while read lib; do cp -L \"$lib\" \"/opt/pg18/lib/$(basename \"$lib\")\"; done"
+      ],
+      "deployOutputs": [
+        "/opt/pg18"
+      ]
+    }
+  },
+  "deploy": {
+    "aptPackages": [
+      "..."
+    ],
+    "paths": [
+      "/opt/pg18/bin"
+    ],
+    "variables": {
+      "LD_LIBRARY_PATH": "/opt/pg18/lib"
+    }
+  }
+}

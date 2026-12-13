@@ -38,6 +38,7 @@
     "@types/multer": "^2.0.0",
     "@types/node": "^26.6.6",
     "@types/pdfkit": "^0.17.7",
+    "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^9.2.1",
     "oxlint": "^1.94.0",
     "ts-node-dev": "^2.0.0",
