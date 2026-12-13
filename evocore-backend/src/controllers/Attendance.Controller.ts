@@ -56,4 +56,37 @@ export class AttendanceController {
       },
     });
   };
+
+  lastSevenDays = async (_req: Request, res: Response) => {
+    const attendances =
+      await this.attendanceService.getLastSevenDays();
+
+    return res.status(200).json({
+      success: true,
+      data: attendances,
+    });
+  };
+
+  qrCheckIn = async (req: Request, res: Response) => {
+    const { token } = req.body ?? {};
+
+    if (typeof token !== "string" || !token.trim()) {
+      throw new AppError(
+        "Token do QR Code é obrigatório.",
+        400,
+        "VALIDATION_ERROR"
+      );
+    }
+
+    const result =
+      await this.attendanceService.checkInWithQrCode(
+        token.trim()
+      );
+
+    return res.status(201).json({
+      success: true,
+      message: "Entrada autorizada com sucesso.",
+      data: result
+    });
+  };
 }

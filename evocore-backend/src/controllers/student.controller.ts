@@ -11,6 +11,11 @@ import {
   updateStudentSchema,
 } from "../validators/student.validator";
 import { getAuthenticatedUserId } from "../utils/get-authenticated-user-id";
+import { regenerateStudentQrService } from "../services/student/regenerate-student-qr.service";
+
+
+
+
 
 export class StudentController {
   static async create(req: Request, res: Response) {
@@ -73,4 +78,20 @@ export class StudentController {
       message: "Aluno desativado com sucesso.",
     });
   }
+
+  static async regenerateQrCode(
+  req: Request<{ id: string }>,
+  res: Response
+) {
+  const result = await regenerateStudentQrService({
+    studentId: req.params.id,
+    actorId: getAuthenticatedUserId(req),
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: "QR Code regenerado com sucesso.",
+    data: result,
+  });
+}
 }

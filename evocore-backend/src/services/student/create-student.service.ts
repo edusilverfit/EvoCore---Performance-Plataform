@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../errors/AppError";
+import { generateStudentQrCode } from "../access/generate-student-qr.service";
 
 interface CreateStudentDTO {
   name: string;
@@ -18,12 +19,16 @@ export async function createStudentService(
 ) {
   const existingUser = await prisma.user.findUnique({
     where: {
-      email: data.email.toLowerCase()
-    }
+      email: data.email.toLowerCase(),
+    },
   });
 
   if (existingUser) {
-    throw new AppError("E-mail já cadastrado.", 409, "EMAIL_ALREADY_EXISTS");
+    throw new AppError(
+      "E-mail já cadastrado.",
+      409,
+      "EMAIL_ALREADY_EXISTS"
+    );
   }
 
   const hashedPassword = await bcrypt.hash(
@@ -31,20 +36,23 @@ export async function createStudentService(
     10
   );
 
+  // Gera o QR Code individual
+  const { tokenHash, qrCode } = await generateStudentQrCode();
+
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: {
         name: data.name,
         email: data.email.toLowerCase(),
         password: hashedPassword,
-        role: "STUDENT"
+        role: "STUDENT",
       },
       select: {
         id: true,
         name: true,
         email: true,
-        role: true
-      }
+        role: true,
+      },
     });
 
     const student = await tx.student.create({
@@ -54,8 +62,9 @@ export async function createStudentService(
         birthDate: data.birthDate
           ? new Date(data.birthDate)
           : undefined,
-        address: data.address
-      }
+        address: data.address,
+        qrCodeTokenHash: tokenHash,
+      },
     });
 
     await tx.auditLog.create({
@@ -65,14 +74,17 @@ export async function createStudentService(
         entityType: "STUDENT",
         entityId: student.id,
         metadata: {
-          fields: Object.keys(data).filter((field) => field !== "password"),
+          fields: Object.keys(data).filter(
+            (field) => field !== "password"
+          ),
         },
       },
     });
 
     return {
       user,
-      student
+      student,
+      qrCode,
     };
   });
 }

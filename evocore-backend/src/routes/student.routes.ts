@@ -23,6 +23,13 @@ studentRoutes.get(
   StudentController.list
 );
 
+studentRoutes.post(
+  "/:id/regenerate-qr",
+  authMiddleware,
+  authorize(["ADMIN"]),
+  StudentController.regenerateQrCode
+);
+
 studentRoutes.get(
   "/:id",
   authMiddleware,

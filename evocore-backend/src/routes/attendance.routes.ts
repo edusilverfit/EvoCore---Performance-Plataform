@@ -14,6 +14,11 @@ attendanceRoutes.post(
   controller.checkIn
 );
 
+attendanceRoutes.post(
+  "/qr-check-in",
+  controller.qrCheckIn
+);
+
 attendanceRoutes.get(
   "/student/:studentId",
   controller.history
@@ -27,6 +32,11 @@ attendanceRoutes.get(
 attendanceRoutes.get(
   "/today/count",
   controller.todayCount
+);
+
+attendanceRoutes.get(
+  "/last-seven-days",
+  controller.lastSevenDays
 );
 
 export { attendanceRoutes };

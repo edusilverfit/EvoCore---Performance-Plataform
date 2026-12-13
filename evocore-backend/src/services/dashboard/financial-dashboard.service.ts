@@ -221,8 +221,8 @@ export async function financialDashboardService() {
     : null;
   const monthlyStudentGrowth = activeStudentsBeforeMonth
     ? Number(
-        ((activeStudentsCreatedThisMonth / activeStudentsBeforeMonth) * 100).toFixed(1)
-      )
+      ((activeStudentsCreatedThisMonth / activeStudentsBeforeMonth) * 100).toFixed(1)
+    )
     : null;
 
   let totalRevenue = 0;
@@ -260,69 +260,89 @@ export async function financialDashboardService() {
       )
     ).size;
 
-    const monthNames = [
-  "Jan",
-  "Fev",
-  "Mar",
-  "Abr",
-  "Mai",
-  "Jun",
-  "Jul",
-  "Ago",
-  "Set",
-  "Out",
-  "Nov",
-  "Dez",
-];
+  const monthNames = [
+    "Jan",
+    "Fev",
+    "Mar",
+    "Abr",
+    "Mai",
+    "Jun",
+    "Jul",
+    "Ago",
+    "Set",
+    "Out",
+    "Nov",
+    "Dez",
+  ];
 
-const paidPayments = await prisma.payment.findMany({
-  where: {
-    status: "PAID",
-    paidAt: {
-      not: null,
-    },
-  },
-});
-
-const revenueMap = new Map<string, number>();
-
-for (const payment of paidPayments) {
-  if (!payment.paidAt) continue;
-
-  const month =
-    monthNames[payment.paidAt.getMonth()];
-
-  const amount = Number(payment.amount);
-
-  revenueMap.set(
-    month,
-    (revenueMap.get(month) || 0) +
-      amount
+  const sixMonthsAgo = new Date(
+    now.getFullYear(),
+    now.getMonth() - 5,
+    1
   );
-}
 
-const monthlyRevenueHistory =
-  monthNames.map((month) => ({
-    month,
-    revenue:
-      revenueMap.get(month) || 0,
-  }));
+  const paidPayments = await prisma.payment.findMany({
+    where: {
+      status: "PAID",
+      paidAt: {
+        gte: sixMonthsAgo,
+        lte: now,
+      },
+    },
+    select: {
+      amount: true,
+      paidAt: true,
+    },
+  });
+
+  const revenueMap = new Map<string, number>();
+
+  for (const payment of paidPayments) {
+    if (!payment.paidAt) continue;
+
+    const key = `${payment.paidAt.getFullYear()}-${payment.paidAt.getMonth()}`;
+
+    const amount = Number(payment.amount);
+
+    revenueMap.set(
+      key,
+      (revenueMap.get(key) || 0) + amount
+    );
+  }
+
+  const monthlyRevenueHistory = Array.from(
+    { length: 6 },
+    (_, index) => {
+      const date = new Date(
+        now.getFullYear(),
+        now.getMonth() - 5 + index,
+        1
+      );
+
+      const key = `${date.getFullYear()}-${date.getMonth()}`;
+
+      return {
+        month: monthNames[date.getMonth()],
+        revenue: revenueMap.get(key) || 0,
+      };
+    }
+  );
 
   return {
-  totalRevenue,
-  receivedRevenue,
-  pendingRevenue,
-  overdueRevenue,
-  monthlyRevenue,
-  activeStudents,
-  delinquentStudents,
-  recentStudents,
-  recentAssessments,
-  recentPayments,
-  retentionRate,
-  newEnrollmentsThisMonth,
-  cancellationsThisMonth,
-  monthlyStudentGrowth,
-  monthlyRevenueHistory,
-};
+    totalRevenue,
+    receivedRevenue,
+    pendingRevenue,
+    overdueRevenue,
+    monthlyRevenue,
+    activeStudents,
+    delinquentStudents,
+    recentStudents,
+    recentAssessments,
+    recentPayments,
+    retentionRate,
+    newEnrollmentsThisMonth,
+    cancellationsThisMonth,
+    monthlyStudentGrowth,
+    monthlyRevenueHistory,
+  };
 }

@@ -43,21 +43,22 @@ model AuditLog {
 }
 
 model Student {
-  id           String                  @id @default(uuid())
-  userId       String                  @unique
-  phone        String?
-  birthDate    DateTime?
-  address      String?
-  active       Boolean                 @default(true)
-  createdAt    DateTime                @default(now())
-  updatedAt    DateTime                @updatedAt
-  appointments AssessmentAppointment[]
-  attendance   Attendance[]
-  enrollments  Enrollment[]
-  payments     Payment[]
-  assessments  PhysicalAssessment[]
-  user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  workouts     Workout[]
+  id              String                  @id @default(uuid())
+  userId          String                  @unique
+  qrCodeTokenHash String?                 @unique
+  phone           String?
+  birthDate       DateTime?
+  address         String?
+  active          Boolean                 @default(true)
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  appointments    AssessmentAppointment[]
+  attendance      Attendance[]
+  enrollments     Enrollment[]
+  payments        Payment[]
+  assessments     PhysicalAssessment[]
+  user            User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workouts        Workout[]
 
   @@map("students")
 }
@@ -305,6 +306,8 @@ enum AuditAction {
   STUDENT_UPDATED
   WORKOUT_CREATED
   PAYMENT_MARKED_PAID
+
+  STUDENT_QR_CODE_REGENERATED
 }
 
 enum AuditEntityType {
