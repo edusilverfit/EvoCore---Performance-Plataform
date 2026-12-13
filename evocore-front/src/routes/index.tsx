@@ -21,6 +21,10 @@ import AIChat from "../pages/AIChat";
 import AcceptInvitation from "../pages/AcceptInvitation";
 import InstructorRegistration from "../pages/InstructorRegistration";
 import InstructorRequests from "../pages/InstructorRequests";
+import AccessControl from "../pages/AccessControl";
+
+
+
 
 export function AppRoutes() {
 
@@ -52,6 +56,11 @@ export function AppRoutes() {
         <Route
           path="/dashboard"
           element={<ProtectedRoute allowedRoles={["ADMIN"]}><Dashboard /></ProtectedRoute>}
+        />
+
+        <Route
+          path="/access-control"
+          element={ <ProtectedRoute allowedRoles={["ADMIN", "INSTRUCTOR"]}> <AccessControl /> </ProtectedRoute> }
         />
 
         <Route

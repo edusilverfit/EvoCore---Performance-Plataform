@@ -114,9 +114,9 @@ function formatMoney(value: Metric) {
   const amount = Number(value);
   return Number.isFinite(amount)
     ? new Intl.NumberFormat("pt-BR", {
-        style: "currency",
-        currency: "BRL",
-      }).format(amount)
+      style: "currency",
+      currency: "BRL",
+    }).format(amount)
     : "—";
 }
 
@@ -233,6 +233,9 @@ export default function StudentProfile() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
+  const [qrCode, setQrCode] = useState("");
+  const [generatingQr, setGeneratingQr] = useState(false);
+  const [qrError, setQrError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -319,6 +322,43 @@ export default function StudentProfile() {
     if (!id) return;
     const response = await api.get(`/students/${id}`);
     setProfile(response.data.data as StudentProfileData);
+  }
+
+  async function handleGenerateQrCode() {
+    if (!id) return;
+
+    const confirmed = window.confirm(
+      "Gerar um novo QR Code? O código anterior deixará de funcionar."
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setGeneratingQr(true);
+      setQrError("");
+
+      const response = await api.post(
+        `/students/${id}/regenerate-qr`
+      );
+
+      const generatedQrCode = response.data?.data?.qrCode;
+
+      if (!generatedQrCode) {
+        throw new Error("Não foi possível obter o QR Code.");
+      }
+
+      setQrCode(generatedQrCode);
+    } catch (error) {
+      console.error(error);
+
+      setQrError(
+        error instanceof Error
+          ? error.message
+          : "Erro ao gerar QR Code."
+      );
+    } finally {
+      setGeneratingQr(false);
+    }
   }
 
   return (
@@ -415,6 +455,64 @@ export default function StudentProfile() {
                 </article>
               </section>
             </section>
+
+            <article className="rounded-2xl border border-slate-800 bg-slate-950 p-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-semibold">
+                    QR Code de acesso
+                  </h2>
+
+                  <p className="mt-1 text-sm text-slate-400">
+                    Código individual para check-in do aluno.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleGenerateQrCode}
+                  disabled={generatingQr}
+                  className="rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-600 disabled:opacity-50"
+                >
+                  {generatingQr
+                    ? "Gerando..."
+                    : qrCode
+                      ? "Gerar novo QR Code"
+                      : "Gerar QR Code"}
+                </button>
+              </div>
+
+              {qrError && (
+                <p className="mt-4 text-sm text-red-400" role="alert">
+                  {qrError}
+                </p>
+              )}
+
+              {qrCode && (
+                <div className="mt-6 flex flex-col items-center rounded-2xl bg-slate-900 p-6">
+                  <div className="rounded-xl bg-white p-3">
+                    <img
+                      src={qrCode}
+                      alt="QR Code de acesso do aluno"
+                      className="h-64 w-64"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const link = document.createElement("a");
+                      link.href = qrCode;
+                      link.download = "qrcode-aluno.png";
+                      link.click();
+                    }}
+                    className="mt-4 rounded-xl bg-emerald-500 px-6 py-3 text-sm font-semibold text-white hover:bg-emerald-600"
+                  >
+                    Baixar QR Code
+                  </button>
+                </div>
+              )}
+            </article>
 
             <section id="avaliacoes" className="mt-10 scroll-mt-20 space-y-4">
               <h2 className="text-2xl font-bold">Avaliações</h2>
@@ -563,6 +661,14 @@ export default function StudentProfile() {
           />
         )}
       </main>
+
+      <button
+        type="button"
+        onClick={handleGenerateQrCode}
+        disabled={generatingQr}
+      >
+        {generatingQr ? "Gerando..." : "Gerar QR Code"}
+      </button>
     </div>
   );
 }

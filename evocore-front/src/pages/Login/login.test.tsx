@@ -3,14 +3,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Login from "./login";
 
 
-const { navigateMock, postMock } = vi.hoisted(() => ({
-  navigateMock: vi.fn(),
+const { postMock, navigateMock } = vi.hoisted(() => ({
   postMock: vi.fn(),
+  navigateMock: vi.fn(),
 }));
 
-vi.mock("react-router-dom", () => ({
-  useNavigate: () => navigateMock,
-}));
+vi.mock("react-router-dom", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react-router-dom")>();
+
+  return {
+    ...actual,
+    useNavigate: () => navigateMock,
+    Link: ({ children, to, ...props }: any) => (
+      <a href={to} {...props}>
+        {children}
+      </a>
+    ),
+  };
+});
 
 vi.mock("../../components/Logo", () => ({
   default: () => <div aria-label="Evocore" />,

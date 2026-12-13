@@ -31,6 +31,7 @@ export const routePermissions = {
   reports: ["ADMIN"],
   aiChat: ["ADMIN", "INSTRUCTOR"],
   settings: ["ADMIN", "INSTRUCTOR", "STUDENT"],
+  accessControl: ["ADMIN", "INSTRUCTOR"],
 } as const satisfies Record<string, readonly AppRole[]>;
 
 const defaultRoutes: Record<AppRole, string> = {

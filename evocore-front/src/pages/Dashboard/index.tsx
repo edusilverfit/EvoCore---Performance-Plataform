@@ -47,25 +47,9 @@ export default function Dashboard() {
     data,
     loading,
     error,
+    attendanceData
   } = useDashboard();
 
-  const revenueData = [
-    { month: "Jan", revenue: 12000 },
-    { month: "Fev", revenue: 15000 },
-    { month: "Mar", revenue: 18000 },
-    { month: "Abr", revenue: 22000 },
-    { month: "Mai", revenue: 26000 },
-    { month: "Jun", revenue: 32000 },
-  ];
-
-  const attendanceData = [
-    { day: "Seg", attendances: 52 },
-    { day: "Ter", attendances: 74 },
-    { day: "Qua", attendances: 81 },
-    { day: "Qui", attendances: 77 },
-    { day: "Sex", attendances: 95 },
-    { day: "Sáb", attendances: 61 },
-  ];
 
   return (
     <div className="flex">
@@ -176,9 +160,9 @@ export default function Dashboard() {
                     data?.retentionRate == null
                       ? "—"
                       : `${data.retentionRate.toLocaleString("pt-BR", {
-                          minimumFractionDigits: 1,
-                          maximumFractionDigits: 1,
-                        })}%`
+                        minimumFractionDigits: 1,
+                        maximumFractionDigits: 1,
+                      })}%`
                   }
                   icon={<Percent size={22} />}
                   color="green"
@@ -201,8 +185,8 @@ export default function Dashboard() {
                     data?.monthlyStudentGrowth == null
                       ? "—"
                       : `${data.monthlyStudentGrowth > 0 ? "+" : ""}${data.monthlyStudentGrowth.toLocaleString("pt-BR", {
-                          maximumFractionDigits: 1,
-                        })}%`
+                        maximumFractionDigits: 1,
+                      })}%`
                   }
                   icon={<TrendingUp size={22} />}
                   color="violet"
@@ -225,7 +209,7 @@ export default function Dashboard() {
         >
 
           <RevenueChart
-            data={revenueData}
+            data={data?.monthlyRevenueHistory ?? []}
           />
 
           <AttendanceChart

@@ -1,31 +1,14 @@
 import { useEffect, useState } from "react";
-import {
-  LayoutDashboard,
-  Users,
-  Dumbbell,
-  Activity,
-  Camera,
-  FileText,
-  Settings,
-  LogOut,
-  Bell,
-  CalendarDays,
-  Sparkles,
-  ClipboardList,
-} from "lucide-react";
+import { LayoutDashboard, Users, Dumbbell, Activity, Camera, FileText, Settings, LogOut, Bell,   CalendarDays, Sparkles, ClipboardList, QrCode, } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../services/api";
-import {
-  getStoredUser,
-  roleCanAccess,
-  routePermissions,
-  type AppRole,
-} from "../auth/permissions";
+import { getStoredUser, roleCanAccess, routePermissions, type AppRole, } from "../auth/permissions";
 
 const navigation = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: routePermissions.dashboard },
-  { to: "/instructor-requests", label: "Solicitações de Professores", icon: ClipboardList, roles: routePermissions.instructorRequests,
-    
+  {
+    to: "/instructor-requests", label: "Solicitações de Professores", icon: ClipboardList, roles: routePermissions.instructorRequests,
+
   },
   { to: "/students", label: "Alunos", icon: Users, roles: routePermissions.students },
   { to: "/workouts", label: "Treinos", icon: Dumbbell, roles: routePermissions.workouts },
@@ -36,7 +19,13 @@ const navigation = [
   { to: "/reports", label: "Relatórios", icon: FileText, roles: routePermissions.reports },
   { to: "/ai", label: "EvoCore AI", icon: Sparkles, roles: routePermissions.aiChat },
   { to: "/settings", label: "Configurações", icon: Settings, roles: routePermissions.settings },
-];
+  {
+  to: "/access-control",
+  label: "Controle de Acesso",
+  icon: QrCode,
+  roles: routePermissions.accessControl,
+},
+]
 
 export function SidebarNavigation({
   role,

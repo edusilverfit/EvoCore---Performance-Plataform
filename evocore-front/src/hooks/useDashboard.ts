@@ -49,12 +49,20 @@ export interface DashboardData {
   }[];
 }
 
+export interface AttendanceData {
+  date: string;
+  day: string;
+  attendances: number;
+}
+
 export function useDashboard() {
 
   const [data, setData] =
     useState<DashboardData | null>(
       null
     );
+
+  const [attendanceData, setAttendanceData] = useState<AttendanceData[]>([]);
 
   const [loading, setLoading] =
     useState(true);
@@ -67,23 +75,28 @@ export function useDashboard() {
     async function load() {
 
       try {
-
-        const response =
-          await api.get(
-            "/api/dashboard/financial"
-          );
+        const response = await api.get(
+          "/api/dashboard/financial"
+        );
 
         setData(response.data.data);
 
+        try {
+          const attendanceResponse = await api.get(
+            "/attendance/last-seven-days"
+          );
+
+          setAttendanceData(attendanceResponse.data.data);
+        } catch {
+          setAttendanceData([]);
+        }
       } catch (err) {
         setError(
           err instanceof Error
             ? err.message
             : "Não foi possível carregar o dashboard"
         );
-
       } finally {
-
         setLoading(false);
       }
     }
@@ -95,6 +108,7 @@ export function useDashboard() {
   return {
     data,
     loading,
-    error
+    error,
+    attendanceData
   };
 }

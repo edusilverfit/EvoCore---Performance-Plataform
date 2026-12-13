@@ -71,31 +71,55 @@ describe("useDashboard", () => {
   });
 
   it("deve carregar os dados do dashboard ao inicializar o hook", async () => {
-    vi.mocked(api.get).mockResolvedValueOnce({
+  vi.mocked(api.get)
+    .mockResolvedValueOnce({
       data: {
         data: mockDashboardData,
       },
+    } as never)
+    .mockResolvedValueOnce({
+      data: {
+        data: [
+          {
+            date: "2026-12-13",
+            day: "Dom",
+            attendances: 25,
+          },
+        ],
+      },
     } as never);
 
-    const { result } = renderHook(() => useDashboard());
+  const { result } = renderHook(() => useDashboard());
 
-    expect(result.current.loading).toBe(true);
-    expect(result.current.data).toBeNull();
-    expect(result.current.error).toBe("");
+  expect(result.current.loading).toBe(true);
+  expect(result.current.data).toBeNull();
+  expect(result.current.error).toBe("");
 
-    await waitFor(() => {
-      expect(result.current.loading).toBe(false);
-    });
-
-    expect(result.current.data).toEqual(mockDashboardData);
-    expect(result.current.error).toBe("");
-
-    expect(api.get).toHaveBeenCalledWith(
-      "/api/dashboard/financial"
-    );
-
-    expect(api.get).toHaveBeenCalledTimes(1);
+  await waitFor(() => {
+    expect(result.current.loading).toBe(false);
   });
+
+  expect(result.current.data).toEqual(mockDashboardData);
+  expect(result.current.error).toBe("");
+
+  expect(result.current.attendanceData).toEqual([
+    {
+      date: "2026-12-13",
+      day: "Dom",
+      attendances: 25,
+    },
+  ]);
+
+  expect(api.get).toHaveBeenCalledWith(
+    "/api/dashboard/financial"
+  );
+
+  expect(api.get).toHaveBeenCalledWith(
+    "/attendance/last-seven-days"
+  );
+
+  expect(api.get).toHaveBeenCalledTimes(2);
+});
 
   it("deve apresentar erro quando a API falhar", async () => {
     vi.mocked(api.get).mockRejectedValueOnce(

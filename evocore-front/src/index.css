@@ -1,1 +1,35 @@
 @import "tailwindcss";
+
+/* Entrada suave do card de login */
+@keyframes loginEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(25px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Iluminação azul pulsante */
+@keyframes blueGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 20px rgba(14, 165, 233, 0.15),
+      0 0 45px rgba(14, 165, 233, 0.08);
+  }
+
+  50% {
+    box-shadow:
+      0 0 30px rgba(14, 165, 233, 0.35),
+      0 0 65px rgba(14, 165, 233, 0.18);
+  }
+}
+
+.login-card-animation {
+  animation:
+    loginEntrance 0.8s ease-out both,
+    blueGlow 4s ease-in-out infinite;
+}

@@ -345,13 +345,13 @@ export default function Students() {
         )}
 
         {openModal && (
-          <NewStudentModal
+         <NewStudentModal
             onClose={() => setOpenModal(false)}
             onSuccess={async (newStudent) => {
-              setStudents((previous) => [...previous, newStudent]);
-              await reload();
-              setOpenModal(false);
-            }}
+            setStudents((previous) => [...previous, newStudent]);
+            await reload();
+            setOpenModal(false);
+          }}
           />
         )}
 

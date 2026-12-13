@@ -19,6 +19,7 @@ const { editModalMock } = vi.hoisted(() => ({
 vi.mock("../../services/api", () => ({
   api: {
     get: vi.fn(),
+    post: vi.fn(),
   },
 }));
 
@@ -1032,4 +1033,187 @@ it("não deve recarregar o perfil quando o ID estiver ausente", async () => {
 
   expect(api.get).toHaveBeenCalledTimes(1);
 });
+
+it("não deve gerar QR Code quando a confirmação for cancelada", async () => {
+  const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
+
+  renderComponent("student-1");
+
+  await screen.findByRole("heading", {
+    name: "Eduardo Machado",
+  });
+
+  fireEvent.click(
+  screen.getAllByRole("button", {
+    name: "Gerar QR Code",
+  })[0]
+);
+
+  expect(confirmSpy).toHaveBeenCalledWith(
+    "Gerar um novo QR Code? O código anterior deixará de funcionar."
+  );
+
+  expect(api.post).not.toHaveBeenCalled();
+
+  confirmSpy.mockRestore();
 })
+
+
+it("deve gerar e exibir o QR Code após confirmação", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+
+  vi.mocked(api.post).mockResolvedValueOnce({
+    data: {
+      data: {
+        qrCode: "data:image/png;base64,ABC123",
+      },
+    },
+  } as never);
+
+  renderComponent("student-1");
+
+  await screen.findByRole("heading", {
+    name: "Eduardo Machado",
+  });
+
+  fireEvent.click(
+    screen.getAllByRole("button", {
+      name: "Gerar QR Code",
+    })[0]
+  );
+
+  await waitFor(() => {
+    expect(api.post).toHaveBeenCalledWith(
+      "/students/student-1/regenerate-qr"
+    );
+  });
+
+  expect(
+    await screen.findByAltText("QR Code de acesso do aluno")
+  ).toHaveAttribute("src", "data:image/png;base64,ABC123");
+
+  expect(
+  screen.getByRole("button", {
+    name: "Gerar novo QR Code",
+  })
+).toBeInTheDocument();
+})
+
+it("deve exibir erro quando a geração do QR Code falhar", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+
+  vi.mocked(api.post).mockRejectedValueOnce(
+    new Error("Falha ao gerar QR Code")
+  );
+
+  renderComponent("student-1");
+
+  await screen.findByRole("heading", {
+    name: "Eduardo Machado",
+  });
+
+  fireEvent.click(
+    screen.getAllByRole("button", {
+      name: "Gerar QR Code",
+    })[0]
+  );
+
+  expect(
+    await screen.findByText("Falha ao gerar QR Code")
+  ).toBeInTheDocument();
+
+  expect(api.post).toHaveBeenCalledWith(
+    "/students/student-1/regenerate-qr"
+  );
+});
+
+it("deve exibir erro quando a API não retornar o QR Code", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+
+  vi.mocked(api.post).mockResolvedValueOnce({
+    data: {
+      data: {},
+    },
+  } as never);
+
+  renderComponent("student-1");
+
+  await screen.findByRole("heading", {
+    name: "Eduardo Machado",
+  });
+
+  fireEvent.click(
+    screen.getAllByRole("button", {
+      name: "Gerar QR Code",
+    })[0]
+  );
+
+  expect(
+    await screen.findByText("Não foi possível obter o QR Code.")
+  ).toBeInTheDocument();
+});
+
+
+it("deve exibir mensagem genérica para erros desconhecidos ao gerar QR Code", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+
+  vi.mocked(api.post).mockRejectedValueOnce("erro desconhecido");
+
+  renderComponent("student-1");
+
+  await screen.findByRole("heading", {
+    name: "Eduardo Machado",
+  });
+
+  fireEvent.click(
+    screen.getAllByRole("button", {
+      name: "Gerar QR Code",
+    })[0]
+  );
+
+  expect(
+    await screen.findByText("Erro ao gerar QR Code.")
+  ).toBeInTheDocument();
+});
+
+
+it("deve permitir baixar o QR Code gerado", async () => {
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+
+  vi.mocked(api.post).mockResolvedValueOnce({
+    data: {
+      data: {
+        qrCode: "data:image/png;base64,ABC123",
+      },
+    },
+  } as never);
+
+  const clickSpy = vi
+    .spyOn(HTMLAnchorElement.prototype, "click")
+    .mockImplementation(() => {});
+
+  renderComponent("student-1");
+
+  await screen.findByRole("heading", {
+    name: "Eduardo Machado",
+  });
+
+  fireEvent.click(
+    screen.getAllByRole("button", {
+      name: "Gerar QR Code",
+    })[0]
+  );
+
+  await screen.findByAltText("QR Code de acesso do aluno");
+
+  fireEvent.click(
+    screen.getByRole("button", {
+      name: "Baixar QR Code",
+    })
+  );
+
+  expect(clickSpy).toHaveBeenCalled();
+
+  clickSpy.mockRestore();
+});
+});

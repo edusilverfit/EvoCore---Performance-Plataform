@@ -1,3 +1,4 @@
+
 import Logo from "../../components/Logo";
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
@@ -6,33 +7,22 @@ import { api } from "../../services/api";
 export default function Login() {
   const navigate = useNavigate();
 
-  const [email, setEmail] =
-    useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const [password, setPassword] =
-    useState("");
-
-  const [loading, setLoading] =
-    useState(false);
-
-  const [error, setError] =
-    useState("");
-
-  async function handleSubmit(
-    e: FormEvent<HTMLFormElement>
-  ) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
     setLoading(true);
-    console.log("LOGIN SUBMIT");
-
-
 
     try {
       const response = await api.post("/auth/login", {
         email,
         password,
       });
+
       const data = response.data;
 
       if (!data.token) {
@@ -40,11 +30,7 @@ export default function Login() {
       }
 
       localStorage.setItem("token", data.token);
-
-      localStorage.setItem(
-        "user",
-        JSON.stringify(data.user)
-      );
+      localStorage.setItem("user", JSON.stringify(data.user));
 
       navigate("/dashboard");
     } catch (err) {
@@ -58,69 +44,73 @@ export default function Login() {
 
       setError(
         error?.response?.data?.message ||
-        (err instanceof Error
-          ? err.message
-          : "Erro ao fazer login")
+          (err instanceof Error
+            ? err.message
+            : "Erro ao fazer login")
       );
-    }
-    finally {
+    } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center relative overflow-hidden p-4">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 p-4">
+
+      {/* Vídeo ocupando a tela inteira */}
+
+      <video
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        className="absolute inset-0 h-full w-full object-cover"
+      >
+        <source
+          src="/videos/evocore-training.mp4"
+          type="video/mp4"
+        />
+      </video>
+
+      {/* Camada escura sobre o vídeo */}
+
+      <div className="absolute inset-0 bg-slate-950/65" />
+
+      {/* Gradiente para dar profundidade */}
+
+      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/70 via-transparent to-slate-950/80" />
+
+      {/* Efeitos de iluminação */}
+
+      <div className="pointer-events-none absolute -left-40 -top-40 h-[600px] w-[600px] rounded-full bg-sky-500/15 blur-[180px]" />
+
+      <div className="pointer-events-none absolute -bottom-40 -right-40 h-[500px] w-[500px] rounded-full bg-green-500/10 blur-[180px]" />
+
+      {/* Card de Login sobreposto ao vídeo */}
 
       <div
         className="
-    w-full
-    max-w-md
-    bg-slate-900/80
-    backdrop-blur-lg
-    border
-    border-slate-800
-    p-8
-    rounded-3xl
-    shadow-2xl
-    z-10
-  "
+          relative
+          z-10
+          w-full
+          max-w-md
+          rounded-3xl
+          border
+          border-slate-700/80
+          bg-slate-900/85
+          p-8
+          shadow-2xl
+          shadow-black/50
+          backdrop-blur-xl
+          login-card-animation
+        "
       >
 
         <div className="mb-8 flex justify-center">
           <Logo />
         </div>
 
-        <div
-          className="
-    absolute
-    pointer-events-none
-    top-[-150px]
-    left-[-100px]
-    w-[600px]
-    h-[600px]
-    rounded-full
-    bg-sky-500/10
-    blur-[180px]
-  "
-        />
-
-        <div
-          className="
-    absolute
-    bottom-[-150px]
-    right-[-100px]
-    w-[500px]
-    h-[500px]
-    rounded-full
-    bg-green-500/10
-    blur-[180px]
-  "
-        />
-
-        <form
-          onSubmit={handleSubmit}
-          className="relative z-10 space-y-4"
-        >
+        <form onSubmit={handleSubmit} className="space-y-4">
 
           {error && (
             <div
@@ -135,50 +125,45 @@ export default function Login() {
             type="email"
             placeholder="Email"
             value={email}
-            onChange={(e) =>
-              setEmail(e.target.value)
-            }
+            onChange={(e) => setEmail(e.target.value)}
             disabled={loading}
             required
-            className="w-full p-3 rounded-lg bg-slate-800 text-white border border-slate-700 outline-none focus:border-sky-400"
+            className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white outline-none focus:border-sky-400"
           />
 
           <input
             type="password"
             placeholder="Senha"
             value={password}
-            onChange={(e) =>
-              setPassword(e.target.value)
-            }
+            onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
             required
-            className="w-full p-3 rounded-lg bg-slate-800 text-white border border-slate-700 outline-none focus:border-sky-400"
+            className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white outline-none focus:border-sky-400"
           />
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full p-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition-all duration-300 shadow-lg shadow-sky-500/40"
+            className="w-full rounded-xl bg-sky-500 p-3 font-bold text-slate-950 shadow-lg shadow-sky-500/40 transition-all duration-300 hover:bg-sky-400 disabled:opacity-50"
           >
-            {loading
-              ? "Entrando..."
-              : "Entrar"}
+            {loading ? "Entrando..." : "Entrar"}
           </button>
 
         </form>
 
-        <div className="relative z-20 mt-6 text-center">
+        <div className="mt-6 text-center">
           <p className="text-sm text-slate-400">
             É professor e ainda não possui acesso?
           </p>
 
           <Link
             to="/instructor-registration"
-            className="relative z-20 inline-block mt-2 font-semibold text-sky-400 hover:text-sky-300 transition-colors cursor-pointer"
+            className="mt-2 inline-block font-semibold text-sky-400 transition-colors hover:text-sky-300"
           >
             Solicitar cadastro
           </Link>
         </div>
+
         <p className="mt-6 text-center text-sm text-slate-400">
           Criado por{" "}
           <span className="font-medium text-sky-400">
@@ -187,8 +172,15 @@ export default function Login() {
         </p>
 
       </div>
+
+      {/* Identificação da plataforma */}
+
+      <div className="absolute bottom-5 z-10 text-center">
+        <p className="text-xs font-semibold tracking-[0.3em] text-white/60">
+          EVOCORE • SUA EVOLUÇÃO NÃO TEM LIMITES
+        </p>
+      </div>
+
     </div>
-
-
   );
-}
+};
