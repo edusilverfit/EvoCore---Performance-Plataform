@@ -12,8 +12,29 @@ export class AuthService {
     password: string;
     role: "ADMIN" | "INSTRUCTOR";
   }) {
-    const existingUser = await this.repository.findByEmail(data.email);
+    const name = typeof data?.name === "string" ? data.name.trim() : "";
+    const email = typeof data?.email === "string" ? data.email.trim().toLowerCase() : "";
+    const password = typeof data?.password === "string" ? data.password : "";
+    const role = data?.role;
 
+    if (!name || name.length > 120) {
+      throw new AppError("Informe um nome válido.", 400, "INVALID_NAME");
+    }
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new AppError("Informe um e-mail válido.", 400, "INVALID_EMAIL");
+    }
+    if (Buffer.byteLength(password, "utf8") < 8 || Buffer.byteLength(password, "utf8") > 72) {
+      throw new AppError(
+        "A senha deve conter entre 8 e 72 bytes.",
+        400,
+        "INVALID_PASSWORD"
+      );
+    }
+    if (role !== "ADMIN" && role !== "INSTRUCTOR") {
+      throw new AppError("Perfil de usuário inválido.", 400, "INVALID_ROLE");
+    }
+
+    const existingUser = await this.repository.findByEmail(email);
     if (existingUser) {
       throw new AppError(
         "E-mail já cadastrado.",
@@ -22,27 +43,30 @@ export class AuthService {
       );
     }
 
-    const hashedPassword = await PasswordService.hash(data.password);
-
+    const hashedPassword = await PasswordService.hash(password);
     const user = await this.repository.create({
-      ...data,
+      name,
+      email,
       password: hashedPassword,
+      role,
     });
 
-    return user;
+    // Never return a password hash from the registration endpoint.
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      active: user.active,
+    };
   }
 
   async login(email: string, password: string) {
     const normalizedEmail = email.trim().toLowerCase();
-
     const user = await this.repository.findByEmail(normalizedEmail);
 
-    if (!user) {
-      throw new AppError("Credenciais inválidas", 401);
-    }
-
-    if (!user.active) {
-      throw new AppError("Conta desativada", 403);
+    if (!user || !user.active) {
+      throw new AppError("Credenciais inválidas", 401, "INVALID_CREDENTIALS");
     }
 
     const validPassword = await PasswordService.compare(
@@ -51,7 +75,7 @@ export class AuthService {
     );
 
     if (!validPassword) {
-      throw new AppError("Credenciais inválidas", 401);
+      throw new AppError("Credenciais inválidas", 401, "INVALID_CREDENTIALS");
     }
 
     const token = TokenService.generateToken({
