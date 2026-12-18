@@ -62,7 +62,8 @@ describe("MembershipPlans", () => {
     fireEvent.change(screen.getByLabelText("Nome do plano"), { target: { value: "Plano teste" } });
     fireEvent.change(screen.getByLabelText("Preço (R$)"), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText("Duração (meses)"), { target: { value: "1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Cadastrar plano" }));
+    const form = screen.getByRole("button", { name: "Cadastrar plano" }).closest("form");
+    fireEvent.submit(form!);
 
     expect(showError).toHaveBeenCalledWith("Informe um preço válido maior que zero.");
     expect(post).not.toHaveBeenCalled();
