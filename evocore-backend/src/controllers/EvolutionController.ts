@@ -1,75 +1,34 @@
-import { Request, Response }
-from "express";
+import { Request, Response } from "express";
+import { EvolutionService } from "../services/EvolutionService";
+import { getAuthenticatedUserId } from "../utils/get-authenticated-user-id";
 
-import { EvolutionService }
-from "../services/EvolutionService";
+function getActor(req: Request) {
+  return {
+    id: getAuthenticatedUserId(req),
+    role: req.user?.role ?? "",
+  };
+}
 
 export class EvolutionController {
+  private readonly service = new EvolutionService();
 
-  private readonly service =
-    new EvolutionService();
-
-  getEvolution = async (
-    req: Request<{ studentId: string }>,
-    res: Response
-  ) => {
-
-    const result =
-      await this.service.getEvolution(
-        req.params.studentId
-      );
-
-    return res.json({
-      success: true,
-      data: result
-    });
+  getEvolution = async (req: Request<{ studentId: string }>, res: Response) => {
+    const result = await this.service.getEvolution(req.params.studentId, getActor(req));
+    return res.json({ success: true, data: result });
   };
 
-  getSummary = async (
-    req: Request<{ studentId: string }>,
-    res: Response
-  ) => {
-
-    const result =
-      await this.service.getSummary(
-        req.params.studentId
-      );
-
-    return res.json({
-      success: true,
-      data: result
-    });
+  getSummary = async (req: Request<{ studentId: string }>, res: Response) => {
+    const result = await this.service.getSummary(req.params.studentId, getActor(req));
+    return res.json({ success: true, data: result });
   };
 
-  getFrequency = async (
-    req: Request<{ studentId: string }>,
-    res: Response
-  ) => {
-
-    const result =
-      await this.service.getFrequency(
-        req.params.studentId
-      );
-
-    return res.json({
-      success: true,
-      data: result
-    });
+  getFrequency = async (req: Request<{ studentId: string }>, res: Response) => {
+    const result = await this.service.getFrequency(req.params.studentId, getActor(req));
+    return res.json({ success: true, data: result });
   };
 
-  getDashboard = async (
-    req: Request<{ studentId: string }>,
-    res: Response
-  ) => {
-
-    const result =
-      await this.service.getDashboard(
-        req.params.studentId
-      );
-
-    return res.json({
-      success: true,
-      data: result
-    });
+  getDashboard = async (req: Request<{ studentId: string }>, res: Response) => {
+    const result = await this.service.getDashboard(req.params.studentId, getActor(req));
+    return res.json({ success: true, data: result });
   };
 }
