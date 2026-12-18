@@ -74,8 +74,16 @@ export class AttendanceRepository {
       },
       include: {
         student: {
-          include: {
-            user: true,
+          select: {
+            id: true,
+            active: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
           },
         },
       },
