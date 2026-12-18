@@ -16,7 +16,7 @@ export function authorize(roles: readonly UserRole[]) {
       );
     }
 
-    if (!roles.includes(user.role)) {
+    if (!roles.some((role) => role === user.role)) {
       return next(new AppError("Acesso negado.", 403, "ACCESS_DENIED"));
     }
 
