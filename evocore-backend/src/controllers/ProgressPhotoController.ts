@@ -2,30 +2,36 @@ import { Request, Response } from "express";
 
 import { ProgressPhotoService } from "../services/ProgressPhotoService";
 import { UploadService } from "../services/UploadService";
+import {
+  assertAssessmentAccess,
+  assertProgressPhotoAccess,
+} from "../authorization/resource-access";
+import { getAuthenticatedUserId } from "../utils/get-authenticated-user-id";
+import { AppError } from "../errors/AppError";
+
+function getActor(req: Request) {
+  return {
+    id: getAuthenticatedUserId(req),
+    role: req.user?.role ?? "",
+  };
+}
 
 export class ProgressPhotoController {
+  private readonly service = new ProgressPhotoService();
+  private readonly uploadService = new UploadService();
 
-  private readonly service =
-    new ProgressPhotoService();
+  create = async (req: Request, res: Response) => {
+    const { assessmentId, notes } = req.body ?? {};
+    if (typeof assessmentId !== "string") {
+      throw new AppError("Avaliação obrigatória.", 400, "VALIDATION_ERROR");
+    }
 
-  private readonly uploadService =
-    new UploadService();
+    // Authorize before forwarding private images to the external storage provider.
+    await assertAssessmentAccess(getActor(req), assessmentId);
 
-  create = async (
-    req: Request,
-    res: Response
-  ) => {
-
-    const {
-      assessmentId,
-      notes
-    } = req.body;
-
-    const files =
-      req.files as {
-        [fieldname: string]:
-          Express.Multer.File[];
-      };
+    const files = req.files as {
+      [fieldname: string]: Express.Multer.File[];
+    };
 
     let frontPhotoUrl: string | null = null;
     let leftSidePhotoUrl: string | null = null;
@@ -33,108 +39,55 @@ export class ProgressPhotoController {
     let backPhotoUrl: string | null = null;
 
     if (files?.frontPhoto?.[0]) {
-
-      const uploadResult: any =
-        await this.uploadService.uploadImage(
-          files.frontPhoto[0].buffer
-        );
-
-      frontPhotoUrl =
-        uploadResult.secure_url;
+      const result = await this.uploadService.uploadImage(files.frontPhoto[0].buffer);
+      frontPhotoUrl = result.secure_url;
     }
 
     if (files?.leftSidePhoto?.[0]) {
-
-      const uploadResult: any =
-        await this.uploadService.uploadImage(
-          files.leftSidePhoto[0].buffer
-        );
-
-      leftSidePhotoUrl =
-        uploadResult.secure_url;
+      const result = await this.uploadService.uploadImage(files.leftSidePhoto[0].buffer);
+      leftSidePhotoUrl = result.secure_url;
     }
 
     if (files?.rightSidePhoto?.[0]) {
-
-      const uploadResult: any =
-        await this.uploadService.uploadImage(
-          files.rightSidePhoto[0].buffer
-        );
-
-      rightSidePhotoUrl =
-        uploadResult.secure_url;
+      const result = await this.uploadService.uploadImage(files.rightSidePhoto[0].buffer);
+      rightSidePhotoUrl = result.secure_url;
     }
 
     if (files?.backPhoto?.[0]) {
-
-      const uploadResult: any =
-        await this.uploadService.uploadImage(
-          files.backPhoto[0].buffer
-        );
-
-      backPhotoUrl =
-        uploadResult.secure_url;
+      const result = await this.uploadService.uploadImage(files.backPhoto[0].buffer);
+      backPhotoUrl = result.secure_url;
     }
 
-    const progressPhoto =
-      await this.service.create({
-        assessmentId,
-        notes,
-
-        frontPhotoUrl,
-        leftSidePhotoUrl,
-        rightSidePhotoUrl,
-        backPhotoUrl
-      });
-
-    return res.status(201).json({
-      success: true,
-      data: progressPhoto
+    const progressPhoto = await this.service.create({
+      assessmentId,
+      notes,
+      frontPhotoUrl,
+      leftSidePhotoUrl,
+      rightSidePhotoUrl,
+      backPhotoUrl,
     });
+
+    return res.status(201).json({ success: true, data: progressPhoto });
   };
 
   findByAssessment = async (
     req: Request<{ assessmentId: string }>,
     res: Response
   ) => {
-
-    const progressPhoto =
-      await this.service.findByAssessment(
-        req.params.assessmentId
-      );
-
-    return res.status(200).json({
-      success: true,
-      data: progressPhoto
-    });
+    await assertAssessmentAccess(getActor(req), req.params.assessmentId);
+    const progressPhoto = await this.service.findByAssessment(req.params.assessmentId);
+    return res.status(200).json({ success: true, data: progressPhoto });
   };
 
-  update = async (
-    req: Request<{ id: string }>,
-    res: Response
-  ) => {
-
-    const progressPhoto =
-      await this.service.update(
-        req.params.id,
-        req.body
-      );
-
-    return res.status(200).json({
-      success: true,
-      data: progressPhoto
-    });
+  update = async (req: Request<{ id: string }>, res: Response) => {
+    await assertProgressPhotoAccess(getActor(req), req.params.id);
+    const progressPhoto = await this.service.update(req.params.id, req.body);
+    return res.status(200).json({ success: true, data: progressPhoto });
   };
 
-  delete = async (
-    req: Request<{ id: string }>,
-    res: Response
-  ) => {
-
-    await this.service.delete(
-      req.params.id
-    );
-
+  delete = async (req: Request<{ id: string }>, res: Response) => {
+    await assertProgressPhotoAccess(getActor(req), req.params.id);
+    await this.service.delete(req.params.id);
     return res.status(204).send();
   };
 }
