@@ -1,21 +1,34 @@
 import express from "express";
+import type { Request, Response } from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const controllerMocks = vi.hoisted(() => ({
-  register: vi.fn((_req, res) => res.status(201).json({ ok: true })),
-  registerStudent: vi.fn((_req, res) =>
-    res.status(201).json({ success: true, data: { user: { role: "STUDENT" } } })
-  ),
-  login: vi.fn((_req, res) => res.status(200).json({ token: "token" })),
+  register: vi.fn(),
+  registerStudent: vi.fn(),
+  login: vi.fn(),
 }));
 
 vi.mock("../controllers/auth.controller", () => ({
   AuthController: class {
-    register = controllerMocks.register;
-    registerStudent = controllerMocks.registerStudent;
-    login = controllerMocks.login;
+    register = (req: Request, res: Response) => {
+      controllerMocks.register(req, res);
+      return res.status(201).json({ ok: true });
+    };
+
+    registerStudent = (req: Request, res: Response) => {
+      controllerMocks.registerStudent(req, res);
+      return res.status(201).json({
+        success: true,
+        data: { user: { role: "STUDENT" } },
+      });
+    };
+
+    login = (req: Request, res: Response) => {
+      controllerMocks.login(req, res);
+      return res.status(200).json({ token: "token" });
+    };
   },
 }));
 
