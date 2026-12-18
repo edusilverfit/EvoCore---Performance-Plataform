@@ -3,6 +3,15 @@ import { AppError } from "../../errors/AppError";
 
 export async function cancelEnrollmentService(id: string) {
   return prisma.$transaction(async (tx) => {
+    // Use the same row lock as billing reconciliation so cancellation cannot
+    // race with the creation of a new installment.
+    await tx.$queryRaw`
+      SELECT "id"
+      FROM "enrollments"
+      WHERE "id" = ${id}
+      FOR UPDATE
+    `;
+
     const enrollment = await tx.enrollment.findUnique({
       where: { id },
     });
