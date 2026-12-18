@@ -30,7 +30,7 @@ export class ExercisePerformanceService {
       throw new AppError("A carga deve estar entre 0 e 1000 kg.", 400, "INVALID_PERFORMANCE_WEIGHT");
     }
     if (data.perceivedExertion !== undefined && data.perceivedExertion !== null &&
-        (typeof data.perceivedExertion !== "number" || data.perceivedExertion < 1 || data.perceivedExertion > 10)) {
+        (typeof data.perceivedExertion !== "number" || !Number.isFinite(data.perceivedExertion) || data.perceivedExertion < 1 || data.perceivedExertion > 10)) {
       throw new AppError("A percepção de esforço deve estar entre 1 e 10.", 400, "INVALID_PERCEIVED_EXERTION");
     }
     if (data.notes !== undefined && data.notes !== null &&
