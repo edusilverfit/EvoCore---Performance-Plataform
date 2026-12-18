@@ -4,6 +4,7 @@ import { ExerciseLibraryService } from "./ExerciseLibraryService";
 const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
   findUnique: vi.fn(),
+  findFirst: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
 }));
@@ -13,6 +14,7 @@ vi.mock("../lib/prisma", () => ({
     exerciseLibraryItem: {
       findMany: mocks.findMany,
       findUnique: mocks.findUnique,
+      findFirst: mocks.findFirst,
       create: mocks.create,
       update: mocks.update,
     },
@@ -24,6 +26,7 @@ describe("ExerciseLibraryService", () => {
     vi.clearAllMocks();
     mocks.findMany.mockResolvedValue([]);
     mocks.findUnique.mockResolvedValue(null);
+    mocks.findFirst.mockResolvedValue(null);
     mocks.create.mockResolvedValue({ id: "catalog-1", name: "Supino reto" });
     mocks.update.mockResolvedValue({ id: "catalog-1", active: false });
   });
@@ -56,7 +59,7 @@ describe("ExerciseLibraryService", () => {
   });
 
   it("rejects duplicate exercise names", async () => {
-    mocks.findUnique.mockResolvedValue({ id: "existing" });
+    mocks.findFirst.mockResolvedValue({ id: "existing" });
     await expect(new ExerciseLibraryService().create({
       name: "Supino reto",
       muscleGroup: "Peitoral",
