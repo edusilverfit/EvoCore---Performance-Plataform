@@ -7,17 +7,6 @@ import { prisma } from "../lib/prisma";
 export const USER_ROLES = ["ADMIN", "INSTRUCTOR", "STUDENT"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
-declare global {
-  namespace Express {
-    interface Request {
-      user?: {
-        id: string;
-        role: UserRole;
-      };
-    }
-  }
-}
-
 function isUserRole(role: unknown): role is UserRole {
   return typeof role === "string" && USER_ROLES.some((value) => value === role);
 }
@@ -72,7 +61,7 @@ export async function authMiddleware(
     return next(new AppError("Token inválido.", 401, "INVALID_TOKEN"));
   }
 
-  let user: { id: string; role: UserRole; active: boolean } | null;
+  let user: { id: string; role: string; active: boolean } | null;
 
   try {
     user = await prisma.user.findUnique({
@@ -83,7 +72,7 @@ export async function authMiddleware(
     return next(error);
   }
 
-  if (!user || !user.active) {
+  if (!user || !user.active || !isUserRole(user.role)) {
     return next(
       new AppError("Sessão inválida ou conta inativa.", 401, "INVALID_TOKEN")
     );
