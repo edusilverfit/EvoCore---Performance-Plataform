@@ -54,6 +54,11 @@ describe("ExerciseService", () => {
     });
   });
 
+  it("allows zero seconds of rest while enforcing other minimums", async () => {
+    await new ExerciseService().create({ ...validInput, restSeconds: 0 });
+    expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({ restSeconds: 0 }));
+  });
+
   it("rejects invalid training parameters", async () => {
     await expect(new ExerciseService().create({ ...validInput, sets: 0 }))
       .rejects.toMatchObject({ statusCode: 400, code: "INVALID_EXERCISE_PARAMETERS" });
