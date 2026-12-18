@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { prisma } from "../../lib/prisma";
 import { getMercadoPagoOrder } from "./mercado-pago.client";
 
@@ -8,20 +9,10 @@ function toCents(value: string | number | undefined): number | null {
 }
 
 export async function processMercadoPagoOrderWebhook(input: {
-  eventId: string;
   resourceId: string;
   eventType: string;
   action?: string;
 }) {
-  const alreadyProcessed = await prisma.mercadoPagoWebhookEvent.findUnique({
-    where: { id: input.eventId },
-    select: { id: true },
-  });
-
-  if (alreadyProcessed) {
-    return { duplicate: true, matched: true };
-  }
-
   // The notification body is only a signal. Fetch the order from Mercado Pago
   // and use that response as the authoritative source of payment state.
   const order = await getMercadoPagoOrder(input.resourceId);
@@ -32,6 +23,27 @@ export async function processMercadoPagoOrderWebhook(input: {
     !order.external_reference
   ) {
     return { duplicate: false, matched: false };
+  }
+
+  const eventFingerprint = createHash("sha256")
+    .update([
+      order.id,
+      order.status,
+      order.status_detail ?? "",
+      order.total_paid_amount ?? "",
+      order.last_updated_date ?? "",
+    ].join("|"))
+    .digest("hex");
+
+  // The notification body event ID is not part of Mercado Pago's HMAC
+  // manifest. Deduplicate on the server-verified order snapshot instead.
+  const alreadyProcessed = await prisma.mercadoPagoWebhookEvent.findUnique({
+    where: { id: eventFingerprint },
+    select: { id: true },
+  });
+
+  if (alreadyProcessed) {
+    return { duplicate: true, matched: true };
   }
 
   let attempt = await prisma.paymentCheckoutAttempt.findUnique({
@@ -51,7 +63,7 @@ export async function processMercadoPagoOrderWebhook(input: {
     if (!payment) {
       await prisma.mercadoPagoWebhookEvent.createMany({
         data: [{
-          id: input.eventId,
+          id: eventFingerprint,
           resourceId: order.id,
           eventType: input.eventType,
           action: input.action ?? null,
@@ -72,7 +84,7 @@ export async function processMercadoPagoOrderWebhook(input: {
     if (!pendingAttempt) {
       await prisma.mercadoPagoWebhookEvent.createMany({
         data: [{
-          id: input.eventId,
+          id: eventFingerprint,
           resourceId: order.id,
           eventType: input.eventType,
           action: input.action ?? null,
@@ -112,7 +124,7 @@ export async function processMercadoPagoOrderWebhook(input: {
       `;
 
       const duplicate = await tx.mercadoPagoWebhookEvent.findUnique({
-        where: { id: input.eventId },
+        where: { id: eventFingerprint },
         select: { id: true },
       });
 
@@ -128,7 +140,7 @@ export async function processMercadoPagoOrderWebhook(input: {
 
       await tx.mercadoPagoWebhookEvent.create({
         data: {
-          id: input.eventId,
+          id: eventFingerprint,
           resourceId: order.id,
           eventType: input.eventType,
           action: input.action ?? null,
@@ -152,7 +164,7 @@ export async function processMercadoPagoOrderWebhook(input: {
     `;
 
     const duplicate = await tx.mercadoPagoWebhookEvent.findUnique({
-      where: { id: input.eventId },
+      where: { id: eventFingerprint },
       select: { id: true },
     });
 
@@ -188,30 +200,35 @@ export async function processMercadoPagoOrderWebhook(input: {
     // A provider-side settlement must never silently override a local
     // cancellation. Record an explicit reconciliation event for an operator.
     if (wasApproved && payment.status === "CANCELLED") {
+      const alreadyFlagged =
+        attempt!.providerStatusDetail === "paid_after_local_cancellation";
+
       await tx.paymentCheckoutAttempt.update({
         where: { id: attempt!.id },
         data: { providerStatusDetail: "paid_after_local_cancellation" },
       });
 
-      await tx.auditLog.create({
-        data: {
-          actorId: null,
-          action: "PAYMENT_RECONCILIATION_REQUIRED",
-          entityType: "PAYMENT",
-          entityId: payment.id,
-          metadata: {
-            source: "MERCADO_PAGO",
-            reason: "paid_after_local_cancellation",
-            providerOrderId: order.id,
-            providerPaymentId: transactionPayment?.id ?? null,
-            amount: order.total_paid_amount ?? order.total_amount,
+      if (!alreadyFlagged) {
+        await tx.auditLog.create({
+          data: {
+            actorId: null,
+            action: "PAYMENT_RECONCILIATION_REQUIRED",
+            entityType: "PAYMENT",
+            entityId: payment.id,
+            metadata: {
+              source: "MERCADO_PAGO",
+              reason: "paid_after_local_cancellation",
+              providerOrderId: order.id,
+              providerPaymentId: transactionPayment?.id ?? null,
+              amount: order.total_paid_amount ?? order.total_amount,
+            },
           },
-        },
-      });
+        });
+      }
 
       await tx.mercadoPagoWebhookEvent.create({
         data: {
-          id: input.eventId,
+          id: eventFingerprint,
           resourceId: order.id,
           eventType: input.eventType,
           action: input.action ?? null,
@@ -230,28 +247,39 @@ export async function processMercadoPagoOrderWebhook(input: {
       order.status === "charged_back" ||
       order.status_detail === "partially_refunded"
     ) {
-      await tx.auditLog.create({
+      const reconciliationReason =
+        order.status === "charged_back" ? "chargeback" : "partial_refund";
+      const alreadyFlagged =
+        attempt!.providerStatusDetail === `${reconciliationReason}_review_required`;
+
+      await tx.paymentCheckoutAttempt.update({
+        where: { id: attempt!.id },
         data: {
-          actorId: null,
-          action: "PAYMENT_RECONCILIATION_REQUIRED",
-          entityType: "PAYMENT",
-          entityId: payment.id,
-          metadata: {
-            source: "MERCADO_PAGO",
-            reason:
-              order.status === "charged_back"
-                ? "chargeback"
-                : "partial_refund",
-            providerOrderId: order.id,
-            providerStatus: order.status,
-            providerStatusDetail: order.status_detail ?? null,
-          },
+          providerStatusDetail: `${reconciliationReason}_review_required`,
         },
       });
 
+      if (!alreadyFlagged) {
+        await tx.auditLog.create({
+          data: {
+            actorId: null,
+            action: "PAYMENT_RECONCILIATION_REQUIRED",
+            entityType: "PAYMENT",
+            entityId: payment.id,
+            metadata: {
+              source: "MERCADO_PAGO",
+              reason: reconciliationReason,
+              providerOrderId: order.id,
+              providerStatus: order.status,
+              providerStatusDetail: order.status_detail ?? null,
+            },
+          },
+        });
+      }
+
       await tx.mercadoPagoWebhookEvent.create({
         data: {
-          id: input.eventId,
+          id: eventFingerprint,
           resourceId: order.id,
           eventType: input.eventType,
           action: input.action ?? null,
@@ -295,7 +323,7 @@ export async function processMercadoPagoOrderWebhook(input: {
 
       await tx.mercadoPagoWebhookEvent.create({
         data: {
-          id: input.eventId,
+          id: eventFingerprint,
           resourceId: order.id,
           eventType: input.eventType,
           action: input.action ?? null,
@@ -332,7 +360,7 @@ export async function processMercadoPagoOrderWebhook(input: {
 
       await tx.mercadoPagoWebhookEvent.create({
         data: {
-          id: input.eventId,
+          id: eventFingerprint,
           resourceId: order.id,
           eventType: input.eventType,
           action: input.action ?? null,
@@ -349,7 +377,7 @@ export async function processMercadoPagoOrderWebhook(input: {
 
     await tx.mercadoPagoWebhookEvent.create({
       data: {
-        id: input.eventId,
+        id: eventFingerprint,
         resourceId: order.id,
         eventType: input.eventType,
         action: input.action ?? null,
