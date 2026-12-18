@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   updatePayment: vi.fn(),
   createAuditLog: vi.fn(),
   transaction: vi.fn(),
+  findCheckoutAttempts: vi.fn(),
 }));
 
 vi.mock("../../lib/prisma", () => ({
@@ -19,6 +20,9 @@ vi.mock("../../lib/prisma", () => ({
       create: mocks.createPayment,
       findUnique: mocks.findPayment,
       update: mocks.updatePayment,
+    },
+    paymentCheckoutAttempt: {
+      findMany: mocks.findCheckoutAttempts,
     },
     $transaction: mocks.transaction,
   },
@@ -37,8 +41,10 @@ describe("payment services", () => {
       status: "PAID",
     });
     mocks.createAuditLog.mockResolvedValue({ id: "audit-1" });
+    mocks.findCheckoutAttempts.mockResolvedValue([]);
     mocks.transaction.mockImplementation(async (callback) =>
       callback({
+        $queryRaw: vi.fn().mockResolvedValue([{ id: "payment-1" }]),
         payment: {
           findUnique: mocks.findPayment,
           update: mocks.updatePayment,
