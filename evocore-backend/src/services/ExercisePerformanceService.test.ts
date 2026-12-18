@@ -59,7 +59,7 @@ describe("ExercisePerformanceService", () => {
     await expect(new ExercisePerformanceService().record("missing", {
       setsCompleted: 3,
       repetitionsCompleted: 10,
-    })).rejects.toMatchObject({ statusCode: 404, code: "EXERCISE_NOT_FOUND" });
+    }, { id: "admin-1", role: "ADMIN" })).rejects.toMatchObject({ statusCode: 404, code: "EXERCISE_NOT_FOUND" });
   });
 
   it("validates completed sets and repetitions", async () => {
