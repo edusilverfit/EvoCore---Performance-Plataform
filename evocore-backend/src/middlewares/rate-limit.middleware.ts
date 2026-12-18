@@ -45,7 +45,6 @@ export function createRateLimiter({
 
     bucket.count += 1;
 
-    // Keep the in-process store bounded if an attacker cycles through source IPs.
     if (buckets.size > MAX_TRACKED_CLIENTS) {
       for (const [key, value] of buckets) {
         if (value.resetAt <= now || key !== clientKey) {
@@ -56,10 +55,7 @@ export function createRateLimiter({
     }
 
     const remaining = Math.max(0, maxRequests - bucket.count);
-    const retryAfterSeconds = Math.max(
-      1,
-      Math.ceil((bucket.resetAt - now) / 1000)
-    );
+    const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
 
     res.setHeader("X-RateLimit-Limit", String(maxRequests));
     res.setHeader("X-RateLimit-Remaining", String(remaining));
@@ -97,4 +93,11 @@ export const invitationRateLimiter = createRateLimiter({
   maxRequests: 10,
   message: "Muitas tentativas de ativação. Tente novamente mais tarde.",
   code: "INVITATION_RATE_LIMITED",
+});
+
+export const adminAccountRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 20,
+  message: "Muitas contas criadas em sequência. Aguarde antes de continuar.",
+  code: "ACCOUNT_CREATION_RATE_LIMITED",
 });
