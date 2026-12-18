@@ -1,4 +1,3 @@
-
 import Logo from "../../components/Logo";
 import { useState, type FormEvent } from "react";
 import { useNavigate, Link } from "react-router-dom";
@@ -25,14 +24,21 @@ export default function Login() {
 
       const data = response.data;
 
-      if (!data.token) {
+      if (!data.token || !data.user) {
         throw new Error("Resposta inválida do servidor");
       }
 
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
 
-      navigate("/dashboard");
+      const destination =
+        data.user.role === "STUDENT"
+          ? "/student-portal"
+          : data.user.role === "INSTRUCTOR"
+            ? "/workouts"
+            : "/dashboard";
+
+      navigate(destination);
     } catch (err) {
       const error = err as {
         response?: {
@@ -55,9 +61,6 @@ export default function Login() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 p-4">
-
-      {/* Vídeo ocupando a tela inteira */}
-
       <video
         autoPlay
         muted
@@ -72,21 +75,10 @@ export default function Login() {
         />
       </video>
 
-      {/* Camada escura sobre o vídeo */}
-
       <div className="absolute inset-0 bg-slate-950/65" />
-
-      {/* Gradiente para dar profundidade */}
-
       <div className="absolute inset-0 bg-gradient-to-br from-slate-950/70 via-transparent to-slate-950/80" />
-
-      {/* Efeitos de iluminação */}
-
       <div className="pointer-events-none absolute -left-40 -top-40 h-[600px] w-[600px] rounded-full bg-sky-500/15 blur-[180px]" />
-
       <div className="pointer-events-none absolute -bottom-40 -right-40 h-[500px] w-[500px] rounded-full bg-green-500/10 blur-[180px]" />
-
-      {/* Card de Login sobreposto ao vídeo */}
 
       <div
         className="
@@ -105,13 +97,11 @@ export default function Login() {
           login-card-animation
         "
       >
-
         <div className="mb-8 flex justify-center">
           <Logo />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-
           {error && (
             <div
               role="alert"
@@ -128,6 +118,7 @@ export default function Login() {
             onChange={(e) => setEmail(e.target.value)}
             disabled={loading}
             required
+            autoComplete="email"
             className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white outline-none focus:border-sky-400"
           />
 
@@ -138,6 +129,7 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
             required
+            autoComplete="current-password"
             className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white outline-none focus:border-sky-400"
           />
 
@@ -148,20 +140,32 @@ export default function Login() {
           >
             {loading ? "Entrando..." : "Entrar"}
           </button>
-
         </form>
 
-        <div className="mt-6 text-center">
-          <p className="text-sm text-slate-400">
-            É professor e ainda não possui acesso?
-          </p>
+        <div className="mt-6 space-y-5 text-center">
+          <div>
+            <p className="text-sm text-slate-400">
+              É aluno e ainda não possui acesso?
+            </p>
+            <Link
+              to="/student-registration"
+              className="mt-2 inline-block font-semibold text-emerald-400 transition-colors hover:text-emerald-300"
+            >
+              Criar conta de aluno
+            </Link>
+          </div>
 
-          <Link
-            to="/instructor-registration"
-            className="mt-2 inline-block font-semibold text-sky-400 transition-colors hover:text-sky-300"
-          >
-            Solicitar cadastro
-          </Link>
+          <div className="border-t border-slate-700/80 pt-4">
+            <p className="text-sm text-slate-400">
+              É professor e ainda não possui acesso?
+            </p>
+            <Link
+              to="/instructor-registration"
+              className="mt-2 inline-block font-semibold text-sky-400 transition-colors hover:text-sky-300"
+            >
+              Solicitar cadastro
+            </Link>
+          </div>
         </div>
 
         <p className="mt-6 text-center text-sm text-slate-400">
@@ -170,17 +174,13 @@ export default function Login() {
             Eduardo Silveira
           </span>
         </p>
-
       </div>
-
-      {/* Identificação da plataforma */}
 
       <div className="absolute bottom-5 z-10 text-center">
         <p className="text-xs font-semibold tracking-[0.3em] text-white/60">
           EVOCORE • SUA EVOLUÇÃO NÃO TEM LIMITES
         </p>
       </div>
-
     </div>
   );
-};
+}
