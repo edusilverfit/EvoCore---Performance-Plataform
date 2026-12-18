@@ -1,0 +1,167 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { ChevronDown, ChevronUp, Dumbbell, Plus, Trash2 } from "lucide-react";
+import { api } from "../services/api";
+import { getErrorMessage, showError, showSuccess } from "../utils/toast";
+
+type ExerciseRecord = {
+  id: string;
+  workoutId: string;
+  exerciseName: string;
+  sets: number;
+  repetitions: number;
+  restSeconds: number;
+  weight: number | null;
+  executionNotes: string | null;
+  exerciseOrder: number;
+};
+
+type WorkoutExercisesProps = {
+  workoutId: string;
+};
+
+export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
+  const [expanded, setExpanded] = useState(false);
+  const [exercises, setExercises] = useState<ExerciseRecord[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [name, setName] = useState("");
+  const [sets, setSets] = useState("3");
+  const [repetitions, setRepetitions] = useState("12");
+  const [restSeconds, setRestSeconds] = useState("60");
+  const [weight, setWeight] = useState("");
+  const [notes, setNotes] = useState("");
+
+  useEffect(() => {
+    if (!expanded) return;
+
+    let active = true;
+    setLoading(true);
+
+    api.get<{ data: ExerciseRecord[] }>(`/exercises/workout/${workoutId}`)
+      .then(({ data }) => {
+        if (active) setExercises(Array.isArray(data.data) ? data.data : []);
+      })
+      .catch((error: unknown) => {
+        if (active) showError(getErrorMessage(error, "Não foi possível carregar os exercícios."));
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [expanded, workoutId]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+
+    try {
+      const { data } = await api.post<{ data: ExerciseRecord }>("/exercises", {
+        workoutId,
+        exerciseName: name.trim(),
+        sets: Number(sets),
+        repetitions: Number(repetitions),
+        restSeconds: Number(restSeconds),
+        exerciseOrder: exercises.length + 1,
+        weight: weight.trim() ? Number(weight) : undefined,
+        executionNotes: notes.trim() || undefined,
+      });
+
+      setExercises((current) => [...current, data.data].sort((a, b) => a.exerciseOrder - b.exerciseOrder));
+      setName("");
+      setWeight("");
+      setNotes("");
+      showSuccess("Exercício adicionado ao treino.");
+    } catch (error) {
+      showError(getErrorMessage(error, "Não foi possível adicionar o exercício."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(exercise: ExerciseRecord) {
+    if (!window.confirm(`Remover "${exercise.exerciseName}" deste treino?`)) return;
+
+    try {
+      await api.delete(`/exercises/${exercise.id}`);
+      setExercises((current) => current.filter((item) => item.id !== exercise.id));
+      showSuccess("Exercício removido.");
+    } catch (error) {
+      showError(getErrorMessage(error, "Não foi possível remover o exercício."));
+    }
+  }
+
+  return (
+    <section className="mt-5 border-t border-slate-800 pt-4">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((value) => !value)}
+        className="flex w-full items-center justify-between gap-3 text-sm font-semibold text-sky-300 hover:text-sky-200"
+      >
+        <span className="flex items-center gap-2"><Dumbbell size={17} /> Gerenciar exercícios</span>
+        {expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+      </button>
+
+      {expanded && (
+        <div className="mt-4 space-y-4">
+          <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-slate-400 sm:col-span-2">
+              Exercício
+              <input required value={name} onChange={(event) => setName(event.target.value)} maxLength={120}
+                placeholder="Ex.: Supino reto" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white" />
+            </label>
+            <label className="text-xs text-slate-400">Séries
+              <input required type="number" min="1" max="30" step="1" value={sets} onChange={(event) => setSets(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white" />
+            </label>
+            <label className="text-xs text-slate-400">Repetições
+              <input required type="number" min="1" max="100" step="1" value={repetitions} onChange={(event) => setRepetitions(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white" />
+            </label>
+            <label className="text-xs text-slate-400">Descanso (segundos)
+              <input required type="number" min="0" max="900" step="1" value={restSeconds} onChange={(event) => setRestSeconds(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white" />
+            </label>
+            <label className="text-xs text-slate-400">Carga (kg)
+              <input type="number" min="0" max="1000" step="0.5" value={weight} onChange={(event) => setWeight(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white" />
+            </label>
+            <label className="text-xs text-slate-400 sm:col-span-2">Orientações
+              <textarea rows={2} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white" />
+            </label>
+            <button type="submit" disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50 sm:col-span-2 sm:justify-self-start">
+              <Plus size={16} /> {saving ? "Adicionando..." : "Adicionar exercício"}
+            </button>
+          </form>
+
+          {loading ? <p className="text-xs text-slate-400">Carregando exercícios...</p> : exercises.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-slate-700 p-3 text-xs text-slate-500">Nenhum exercício cadastrado neste treino.</p>
+          ) : (
+            <ol className="space-y-2">
+              {exercises.map((exercise, index) => (
+                <li key={exercise.id} className="flex items-start justify-between gap-3 rounded-lg bg-slate-900 p-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-white">{index + 1}. {exercise.exerciseName}</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {exercise.sets} séries × {exercise.repetitions} repetições · {exercise.restSeconds}s descanso
+                      {exercise.weight !== null && exercise.weight !== undefined ? ` · ${exercise.weight} kg` : ""}
+                    </p>
+                    {exercise.executionNotes && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-500">{exercise.executionNotes}</p>}
+                  </div>
+                  <button type="button" aria-label={`Remover ${exercise.exerciseName}`} onClick={() => void handleDelete(exercise)}
+                    className="shrink-0 rounded-md p-1.5 text-red-400 hover:bg-red-500/10 hover:text-red-300">
+                    <Trash2 size={15} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
