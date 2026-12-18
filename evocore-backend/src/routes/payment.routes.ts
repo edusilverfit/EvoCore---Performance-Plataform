@@ -11,6 +11,19 @@ from "../middlewares/authorize.middleware";
 
 const paymentRoutes = Router();
 
+// Mercado Pago authenticates this endpoint through its signed webhook headers.
+paymentRoutes.post(
+  "/mercado-pago/webhook",
+  PaymentController.mercadoPagoWebhook
+);
+
+paymentRoutes.post(
+  "/:id/checkout",
+  authMiddleware,
+  authorize(["STUDENT"]),
+  PaymentController.createMercadoPagoCheckout
+);
+
 paymentRoutes.post(
   "/",
   authMiddleware,
