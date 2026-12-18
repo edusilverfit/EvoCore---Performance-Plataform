@@ -296,13 +296,28 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
     expect(payResponse.status).toBe(200);
     expect((await payResponse.json()).data.status).toBe("PAID");
 
-    const cancelResponse = await apiRequest(
-      `/api/enrollments/${enrollmentId}/cancel`,
-      adminToken,
-      { method: "PATCH" }
-    );
+    // Race a reconciliation against cancellation after removing a future
+    // installment. Row locking must leave no pending invoice behind.
+    await prisma.payment.delete({
+      where: {
+        enrollmentId_installmentNumber: {
+          enrollmentId,
+          installmentNumber: 3,
+        },
+      },
+    });
+
+    const [cancelResponse, concurrentReconciliation] = await Promise.all([
+      apiRequest(
+        `/api/enrollments/${enrollmentId}/cancel`,
+        adminToken,
+        { method: "PATCH" }
+      ),
+      generateRecurringPaymentsForEnrollmentService(enrollmentId),
+    ]);
     expect(cancelResponse.status).toBe(200);
     expect((await cancelResponse.json()).data.status).toBe("CANCELLED");
+    expect(concurrentReconciliation.createdCount).toBeLessThanOrEqual(1);
 
     const reconciliation =
       await generateRecurringPaymentsForEnrollmentService(enrollmentId);
@@ -313,11 +328,11 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
       orderBy: { installmentNumber: "asc" },
     });
 
-    expect(installments.map((payment) => payment.status)).toEqual([
-      "PAID",
-      "CANCELLED",
-      "CANCELLED",
-    ]);
+    expect(installments[0].status).toBe("PAID");
+    expect(installments.slice(1).every((payment) => payment.status === "CANCELLED")).toBe(
+      true
+    );
+    expect(installments.some((payment) => payment.status === "PENDING")).toBe(false);
 
     const dashboardResponse = await apiRequest(
       "/api/dashboard/financial",
