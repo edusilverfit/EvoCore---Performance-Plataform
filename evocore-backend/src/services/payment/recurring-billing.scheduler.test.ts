@@ -9,9 +9,9 @@ describe("startRecurringBillingScheduler", () => {
 
   it("reconciles immediately and prevents overlapping executions", async () => {
     vi.useFakeTimers();
-    const reconcile = vi.fn<() => Promise<unknown>>();
-    let finish: (() => void) | undefined;
-    reconcile.mockImplementation(
+
+    let finish!: () => void;
+    const reconcile = vi.fn(
       () =>
         new Promise<void>((resolve) => {
           finish = resolve;
@@ -20,28 +20,27 @@ describe("startRecurringBillingScheduler", () => {
 
     const stop = startRecurringBillingScheduler(reconcile);
 
-    expect(reconcile).toHaveBeenCalledTimes(1);
+    expect(reconcile).toHaveBeenCalledOnce();
 
     await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
-    expect(reconcile).toHaveBeenCalledTimes(1);
+    expect(reconcile).toHaveBeenCalledOnce();
 
-    finish?.();
-    await Promise.resolve();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
     await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000);
 
     expect(reconcile).toHaveBeenCalledTimes(2);
     stop();
-    finish?.();
+    finish();
   });
 
-  it("can be disabled through the environment", async () => {
+  it("does not start when recurring billing is disabled", () => {
     vi.stubEnv("RECURRING_BILLING_ENABLED", "false");
     const reconcile = vi.fn().mockResolvedValue({ paymentsCreated: 0 });
 
     const stop = startRecurringBillingScheduler(reconcile);
-    await Promise.resolve();
 
     expect(reconcile).not.toHaveBeenCalled();
-    stop();
+    expect(() => stop()).not.toThrow();
   });
 });
