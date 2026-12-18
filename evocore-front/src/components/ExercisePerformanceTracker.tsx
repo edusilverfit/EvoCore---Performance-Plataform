@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Activity, ChevronDown, ChevronUp, Plus } from "lucide-react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "../services/api";
 import { getErrorMessage, showError, showSuccess } from "../utils/toast";
 
@@ -64,6 +65,13 @@ export default function ExercisePerformanceTracker({ exerciseId }: { exerciseId:
     }
   }
 
+  const chartData = [...records].reverse()
+    .filter((record) => record.weight !== null && record.weight !== undefined)
+    .map((record) => ({
+      date: new Date(record.performedAt).toLocaleDateString("pt-BR"),
+      weight: Number(record.weight),
+    }));
+
   return (
     <div className="mt-3 border-t border-slate-800 pt-3">
       <button type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}
@@ -98,6 +106,19 @@ export default function ExercisePerformanceTracker({ exerciseId }: { exerciseId:
               <Plus size={14} /> {saving ? "Registrando..." : "Salvar desempenho"}
             </button>
           </form>
+          {chartData.length > 1 && (
+            <div aria-label="Gráfico de evolução de carga" className="h-40 w-full rounded-lg bg-slate-950 p-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
+                  <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#94a3b8" }} />
+                  <YAxis width={38} tick={{ fontSize: 10, fill: "#94a3b8" }} />
+                  <Tooltip />
+                  <Line type="monotone" dataKey="weight" name="Carga (kg)" stroke="#34d399" strokeWidth={2} dot={{ r: 3 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          )}
           <div>
             <h4 className="mb-2 text-xs font-semibold text-slate-300">Histórico recente</h4>
             {loading ? <p className="text-xs text-slate-500">Carregando histórico...</p> : records.length === 0 ? (
