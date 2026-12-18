@@ -1,5 +1,6 @@
 import { AppError } from "../errors/AppError";
 import { prisma } from "../lib/prisma";
+import { assertWorkoutAccess, type AuthenticatedActor } from "../authorization/resource-access";
 
 export interface ExercisePerformanceInput {
   setsCompleted: number;
@@ -10,14 +11,24 @@ export interface ExercisePerformanceInput {
 }
 
 export class ExercisePerformanceService {
-  async record(exerciseId: string, data: ExercisePerformanceInput) {
+  async record(
+    exerciseId: string,
+    data: ExercisePerformanceInput,
+    actor: AuthenticatedActor
+  ) {
     const exercise = await prisma.exercise.findUnique({
       where: { id: exerciseId },
-      select: { id: true, workout: { select: { studentId: true } } },
+      select: {
+        id: true,
+        workoutId: true,
+        workout: { select: { studentId: true } },
+      },
     });
     if (!exercise) {
       throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
     }
+
+    await assertWorkoutAccess(actor, exercise.workoutId);
 
     if (!Number.isInteger(data?.setsCompleted) || data.setsCompleted < 1 || data.setsCompleted > 30) {
       throw new AppError("Informe uma quantidade válida de séries concluídas.", 400, "INVALID_PERFORMANCE");
@@ -51,14 +62,16 @@ export class ExercisePerformanceService {
     });
   }
 
-  async list(exerciseId: string) {
+  async list(exerciseId: string, actor: AuthenticatedActor) {
     const exercise = await prisma.exercise.findUnique({
       where: { id: exerciseId },
-      select: { id: true },
+      select: { id: true, workoutId: true },
     });
     if (!exercise) {
       throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
     }
+
+    await assertWorkoutAccess(actor, exercise.workoutId);
 
     return prisma.exercisePerformance.findMany({
       where: { exerciseId },
