@@ -49,6 +49,15 @@ export async function processMercadoPagoOrderWebhook(input: {
     });
 
     if (!payment) {
+      await prisma.mercadoPagoWebhookEvent.createMany({
+        data: [{
+          id: input.eventId,
+          resourceId: order.id,
+          eventType: input.eventType,
+          action: input.action ?? null,
+        }],
+        skipDuplicates: true,
+      });
       return { duplicate: false, matched: false };
     }
 
@@ -61,6 +70,15 @@ export async function processMercadoPagoOrderWebhook(input: {
     });
 
     if (!pendingAttempt) {
+      await prisma.mercadoPagoWebhookEvent.createMany({
+        data: [{
+          id: input.eventId,
+          resourceId: order.id,
+          eventType: input.eventType,
+          action: input.action ?? null,
+        }],
+        skipDuplicates: true,
+      });
       return { duplicate: false, matched: false };
     }
 
