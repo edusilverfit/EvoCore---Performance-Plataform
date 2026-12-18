@@ -50,7 +50,7 @@ describe("createStudentService", () => {
     );
   });
 
-  it("creates the account and student in one transaction with a normalized email", async () => {
+  it("creates the account and student in one transaction with a normalized email and hashed QR token", async () => {
     const result = await createStudentService(
       {
         name: "Ana",
@@ -82,12 +82,13 @@ describe("createStudentService", () => {
       },
     });
     expect(mocks.createStudent).toHaveBeenCalledWith({
-      data: {
+      data: expect.objectContaining({
         userId: "user-1",
         phone: "555-0101",
         birthDate: new Date("2000-01-02"),
         address: "Rua A",
-      },
+        qrCodeTokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      }),
     });
     expect(mocks.createAuditLog).toHaveBeenCalledWith({
       data: {
@@ -101,6 +102,7 @@ describe("createStudentService", () => {
       },
     });
     expect(result.student.id).toBe("student-1");
+    expect(result.qrCode).toBeTruthy();
     expect(mocks.transaction).toHaveBeenCalledOnce();
   });
 
