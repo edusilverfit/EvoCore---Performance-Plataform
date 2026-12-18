@@ -2,6 +2,12 @@ import { prisma } from "../lib/prisma";
 import type { WorkoutCategory, WorkoutPhase } from "@prisma/client";
 import { AppError } from "../errors/AppError";
 import { WorkoutRepository } from "../repositories/WorkoutRepository";
+import {
+  assertStudentAccess,
+  assertWorkoutAccess,
+  getInstructorId,
+  type AuthenticatedActor,
+} from "../authorization/resource-access";
 
 const workoutCategories = ["STRENGTH", "RUNNING", "CROSSFIT", "HYROX"] as const satisfies readonly WorkoutCategory[];
 const workoutPhases = ["BASE", "HYPERTROPHY", "STRENGTH", "DELOAD", "CONDITIONING"] as const satisfies readonly WorkoutPhase[];
@@ -31,7 +37,7 @@ type CreateWorkoutInput = {
 export class WorkoutService {
   private repository = new WorkoutRepository();
 
-  async create(data: CreateWorkoutInput, actorId: string) {
+  async create(data: CreateWorkoutInput, actorId: string, role: string) {
     const category = data.category ?? "STRENGTH";
     if (!isWorkoutCategory(category)) {
       throw new AppError("Modalidade de treino inválida.", 400, "INVALID_WORKOUT_CATEGORY");
@@ -73,15 +79,45 @@ export class WorkoutService {
       throw new AppError("A data final deve ser igual ou posterior à data inicial.", 400, "INVALID_WORKOUT_DATE_RANGE");
     }
 
-    const student = await prisma.student.findUnique({ where: { id: data.studentId } });
-    if (!student) throw new AppError("Aluno não encontrado.", 404, "STUDENT_NOT_FOUND");
+    let instructorId = data.instructorId;
+    const actor: AuthenticatedActor = { id: actorId, role };
 
-    const instructor = await prisma.instructor.findUnique({ where: { id: data.instructorId } });
-    if (!instructor) throw new AppError("Instrutor não encontrado.", 404, "INSTRUCTOR_NOT_FOUND");
+    if (role === "INSTRUCTOR") {
+      instructorId = await getInstructorId(actorId);
+      // Instructors can only add workouts to students already assigned to them.
+      await assertStudentAccess(actor, data.studentId);
+    } else if (role !== "ADMIN") {
+      throw new AppError("Acesso negado.", 403, "ACCESS_DENIED");
+    }
 
-    const { category: _category, startDate: _startDate, endDate: _endDate, phase: _phase, ...baseData } = data;
+    const student = await prisma.student.findUnique({
+      where: { id: data.studentId },
+      select: { id: true, active: true, user: { select: { active: true } } },
+    });
+    if (!student || !student.active || !student.user.active) {
+      throw new AppError("Aluno não encontrado ou inativo.", 404, "STUDENT_NOT_FOUND");
+    }
+
+    const instructor = await prisma.instructor.findUnique({
+      where: { id: instructorId },
+      select: { id: true, user: { select: { active: true } } },
+    });
+    if (!instructor || !instructor.user.active) {
+      throw new AppError("Instrutor não encontrado ou inativo.", 404, "INSTRUCTOR_NOT_FOUND");
+    }
+
+    const {
+      category: _category,
+      startDate: _startDate,
+      endDate: _endDate,
+      phase: _phase,
+      instructorId: _requestedInstructorId,
+      ...baseData
+    } = data;
+
     const workoutData = {
       ...baseData,
+      instructorId,
       name: data.name.trim(),
       category,
       ...(startDate ? { startDate } : {}),
@@ -100,7 +136,7 @@ export class WorkoutService {
           entityId: workout.id,
           metadata: {
             studentId: data.studentId,
-            instructorId: data.instructorId,
+            instructorId,
             category,
           },
         },
@@ -109,15 +145,27 @@ export class WorkoutService {
     });
   }
 
-  async findAll() {
-    return this.repository.findAll();
+  async findAll(actorId: string, role: string) {
+    if (role === "ADMIN") return this.repository.findAll();
+    if (role !== "INSTRUCTOR") {
+      throw new AppError("Acesso negado.", 403, "ACCESS_DENIED");
+    }
+
+    await getInstructorId(actorId);
+    return this.repository.findAll(actorId);
   }
 
-  async findById(id: string) {
-    return this.repository.findById(id);
+  async findById(id: string, actor: AuthenticatedActor) {
+    await assertWorkoutAccess(actor, id);
+    const workout = await this.repository.findById(id);
+    if (!workout) {
+      throw new AppError("Treino não encontrado.", 404, "WORKOUT_NOT_FOUND");
+    }
+    return workout;
   }
 
-  async delete(id: string) {
+  async delete(id: string, actor: AuthenticatedActor) {
+    await assertWorkoutAccess(actor, id);
     return this.repository.delete(id);
   }
 }

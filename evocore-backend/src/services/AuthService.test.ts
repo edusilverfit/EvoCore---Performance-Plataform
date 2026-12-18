@@ -98,7 +98,7 @@ describe("AuthService", () => {
 
     await expect(
       new AuthService().login(activeUser.email, "plain-password")
-    ).rejects.toMatchObject({ statusCode: 403 });
+    ).rejects.toMatchObject({ statusCode: 401, code: "INVALID_CREDENTIALS" });
     expect(mocks.comparePassword).not.toHaveBeenCalled();
   });
 
@@ -119,7 +119,28 @@ describe("AuthService", () => {
       password: "hashed-password",
       role: "ADMIN",
     });
-    expect(result).toEqual(activeUser);
+    expect(result).toEqual({
+      id: activeUser.id,
+      name: activeUser.name,
+      email: activeUser.email,
+      role: activeUser.role,
+      active: activeUser.active,
+    });
+    expect(result).not.toHaveProperty("password");
+  });
+
+  it("rejects roles that cannot be assigned through the admin registration endpoint", async () => {
+    mocks.findByEmail.mockResolvedValue(null);
+
+    await expect(
+      new AuthService().register({
+        name: "New Student",
+        email: "student@example.test",
+        password: "plain-password",
+        role: "STUDENT" as never,
+      })
+    ).rejects.toMatchObject({ statusCode: 400, code: "INVALID_ROLE" });
+    expect(mocks.createUser).not.toHaveBeenCalled();
   });
 
   it("rejects duplicate email addresses during registration", async () => {

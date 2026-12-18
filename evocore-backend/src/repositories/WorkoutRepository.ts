@@ -7,11 +7,38 @@ export class WorkoutRepository {
     return client.workout.create({ data });
   }
 
-  async findAll() {
+  async findAll(instructorUserId?: string) {
     return prisma.workout.findMany({
+      where: instructorUserId
+        ? { instructor: { is: { userId: instructorUserId } } }
+        : undefined,
       include: {
-        student: { include: { user: true } },
-        instructor: { include: { user: true } },
+        student: {
+          select: {
+            id: true,
+            active: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
+        },
+        instructor: {
+          select: {
+            id: true,
+            specialty: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
+        },
         exercises: { orderBy: { exerciseOrder: "asc" } },
       },
       orderBy: { createdAt: "desc" },

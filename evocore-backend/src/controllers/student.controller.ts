@@ -14,10 +14,6 @@ import { getAuthenticatedUserId } from "../utils/get-authenticated-user-id";
 import { regenerateStudentQrService } from "../services/student/regenerate-student-qr.service";
 import { getStudentPortalService } from "../services/student/get-student-portal.service";
 
-
-
-
-
 export class StudentController {
   static async portal(req: Request, res: Response) {
     const data = await getStudentPortalService(getAuthenticatedUserId(req));
@@ -38,14 +34,11 @@ export class StudentController {
     });
   }
 
-  static async list(
-    req: Request,
-    res: Response
-  ) {
+  static async list(req: Request, res: Response) {
     const students =
       req.user?.role === "ADMIN"
         ? await listStudentsService()
-        : await listInstructorStudentsService();
+        : await listInstructorStudentsService(getAuthenticatedUserId(req));
 
     return res.status(200).json({
       success: true,
@@ -85,19 +78,16 @@ export class StudentController {
     });
   }
 
-  static async regenerateQrCode(
-  req: Request<{ id: string }>,
-  res: Response
-) {
-  const result = await regenerateStudentQrService({
-    studentId: req.params.id,
-    actorId: getAuthenticatedUserId(req),
-  });
+  static async regenerateQrCode(req: Request<{ id: string }>, res: Response) {
+    const result = await regenerateStudentQrService({
+      studentId: req.params.id,
+      actorId: getAuthenticatedUserId(req),
+    });
 
-  return res.status(200).json({
-    success: true,
-    message: "QR Code regenerado com sucesso.",
-    data: result,
-  });
-}
+    return res.status(200).json({
+      success: true,
+      message: "QR Code regenerado com sucesso.",
+      data: result,
+    });
+  }
 }

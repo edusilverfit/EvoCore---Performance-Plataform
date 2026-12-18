@@ -1,6 +1,7 @@
 import { AppError } from "../errors/AppError";
 import { prisma } from "../lib/prisma";
 import { ExerciseRepository } from "../repositories/ExerciseRepository";
+import { assertWorkoutAccess, type AuthenticatedActor } from "../authorization/resource-access";
 
 export interface ExerciseInput {
   workoutId: string;
@@ -52,21 +53,13 @@ function validateExercise(data: Partial<ExerciseInput>, requireAll = false) {
 export class ExerciseService {
   private repository = new ExerciseRepository();
 
-  async create(data: ExerciseInput) {
+  async create(data: ExerciseInput, actor: AuthenticatedActor) {
     if (!data?.workoutId || typeof data.workoutId !== "string") {
       throw new AppError("Treino obrigatório.", 400, "VALIDATION_ERROR");
     }
 
+    await assertWorkoutAccess(actor, data.workoutId);
     validateExercise(data, true);
-
-    const workout = await prisma.workout.findUnique({
-      where: { id: data.workoutId },
-      select: { id: true },
-    });
-
-    if (!workout) {
-      throw new AppError("Treino não encontrado.", 404, "WORKOUT_NOT_FOUND");
-    }
 
     if (data.libraryItemId) {
       const libraryItem = await prisma.exerciseLibraryItem.findUnique({
@@ -85,20 +78,22 @@ export class ExerciseService {
     });
   }
 
-  async findByWorkout(workoutId: string) {
+  async findByWorkout(workoutId: string, actor: AuthenticatedActor) {
+    await assertWorkoutAccess(actor, workoutId);
     return this.repository.findByWorkout(workoutId);
   }
 
-  async findById(id: string) {
+  async findById(id: string, actor: AuthenticatedActor) {
     const exercise = await this.repository.findById(id);
     if (!exercise) {
       throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
     }
+    await assertWorkoutAccess(actor, exercise.workoutId);
     return exercise;
   }
 
-  async update(id: string, data: Partial<ExerciseInput>) {
-    await this.findById(id);
+  async update(id: string, data: Partial<ExerciseInput>, actor: AuthenticatedActor) {
+    await this.findById(id, actor);
 
     const allowedFields: (keyof ExerciseInput)[] = [
       "exerciseName", "sets", "repetitions", "restSeconds",
@@ -132,8 +127,8 @@ export class ExerciseService {
     return this.repository.update(id, safeData);
   }
 
-  async delete(id: string) {
-    await this.findById(id);
+  async delete(id: string, actor: AuthenticatedActor) {
+    await this.findById(id, actor);
     return this.repository.delete(id);
   }
 }
