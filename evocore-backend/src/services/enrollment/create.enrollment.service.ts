@@ -69,6 +69,7 @@ export async function createEnrollmentService(
         status: "ACTIVE",
         // Freeze the negotiated monthly amount for the full enrollment term.
         billingAmount: plan.price,
+        billingInstallments: plan.durationMonths,
       },
       include: {
         student: {
