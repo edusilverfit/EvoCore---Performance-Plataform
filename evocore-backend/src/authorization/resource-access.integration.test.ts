@@ -63,7 +63,7 @@ async function createUser(name: string, role: "ADMIN" | "INSTRUCTOR" | "STUDENT"
   return user.id;
 }
 
-describe.sequential("PostgreSQL integration: instructor access boundaries", () => {
+describe("PostgreSQL integration: instructor access boundaries", () => {
   beforeAll(async () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
 
