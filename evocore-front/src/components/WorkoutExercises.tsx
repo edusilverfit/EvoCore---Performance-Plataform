@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ChevronDown, ChevronUp, Dumbbell, Plus, Trash2 } from "lucide-react";
 import { api } from "../services/api";
+import ExercisePerformanceTracker from "./ExercisePerformanceTracker";
 import { getErrorMessage, showError, showSuccess } from "../utils/toast";
 
 type ExerciseRecord = {
@@ -15,6 +16,8 @@ type ExerciseRecord = {
   exerciseOrder: number;
 };
 
+type ExerciseLibraryItem = { id: string; name: string; muscleGroup: string; equipment?: string | null };
+
 type WorkoutExercisesProps = {
   workoutId: string;
 };
@@ -22,6 +25,8 @@ type WorkoutExercisesProps = {
 export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
   const [expanded, setExpanded] = useState(false);
   const [exercises, setExercises] = useState<ExerciseRecord[]>([]);
+  const [libraryItems, setLibraryItems] = useState<ExerciseLibraryItem[]>([]);
+  const [libraryItemId, setLibraryItemId] = useState("");
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
@@ -37,9 +42,15 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
     let active = true;
     setLoading(true);
 
-    api.get<{ data: ExerciseRecord[] }>(`/exercises/workout/${workoutId}`)
-      .then(({ data }) => {
-        if (active) setExercises(Array.isArray(data.data) ? data.data : []);
+    Promise.all([
+      api.get<{ data: ExerciseRecord[] }>(`/exercises/workout/${workoutId}`),
+      api.get<{ data: ExerciseLibraryItem[] }>("/exercise-library"),
+    ])
+      .then(([exerciseResponse, libraryResponse]) => {
+        if (active) {
+          setExercises(Array.isArray(exerciseResponse.data.data) ? exerciseResponse.data.data : []);
+          setLibraryItems(Array.isArray(libraryResponse.data.data) ? libraryResponse.data.data : []);
+        }
       })
       .catch((error: unknown) => {
         if (active) showError(getErrorMessage(error, "Não foi possível carregar os exercícios."));
@@ -61,6 +72,7 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
       const { data } = await api.post<{ data: ExerciseRecord }>("/exercises", {
         workoutId,
         exerciseName: name.trim(),
+        libraryItemId: libraryItemId || undefined,
         sets: Number(sets),
         repetitions: Number(repetitions),
         restSeconds: Number(restSeconds),
@@ -71,6 +83,7 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
 
       setExercises((current) => [...current, data.data].sort((a, b) => a.exerciseOrder - b.exerciseOrder));
       setName("");
+      setLibraryItemId("");
       setWeight("");
       setNotes("");
       showSuccess("Exercício adicionado ao treino.");
@@ -108,6 +121,19 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
       {expanded && (
         <div className="mt-4 space-y-4">
           <form onSubmit={handleSubmit} className="grid gap-3 sm:grid-cols-2">
+            {libraryItems.length > 0 && (
+              <label className="text-xs text-slate-400 sm:col-span-2">
+                Catálogo de exercícios
+                <select value={libraryItemId} onChange={(event) => {
+                  const selected = libraryItems.find((item) => item.id === event.target.value);
+                  setLibraryItemId(event.target.value);
+                  if (selected) setName(selected.name);
+                }} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white">
+                  <option value="">Cadastrar exercício manualmente</option>
+                  {libraryItems.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.muscleGroup}</option>)}
+                </select>
+              </label>
+            )}
             <label className="text-xs text-slate-400 sm:col-span-2">
               Exercício
               <input required value={name} onChange={(event) => setName(event.target.value)} maxLength={120}
@@ -151,6 +177,7 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
                       {exercise.weight !== null && exercise.weight !== undefined ? ` · ${exercise.weight} kg` : ""}
                     </p>
                     {exercise.executionNotes && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-500">{exercise.executionNotes}</p>}
+                    <ExercisePerformanceTracker exerciseId={exercise.id} />
                   </div>
                   <button type="button" aria-label={`Remover ${exercise.exerciseName}`} onClick={() => void handleDelete(exercise)}
                     className="shrink-0 rounded-md p-1.5 text-red-400 hover:bg-red-500/10 hover:text-red-300">
