@@ -59,6 +59,7 @@ model Student {
   assessments     PhysicalAssessment[]
   user            User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   workouts        Workout[]
+  exercisePerformances ExercisePerformance[]
 
   @@map("students")
 }
@@ -144,6 +145,12 @@ model Workout {
   name         String
   category     WorkoutCategory @default(STRENGTH)
   notes        String?
+  goal         String?
+  startDate    DateTime?
+  endDate      DateTime?
+  durationWeeks Int?
+  frequencyPerWeek Int?
+  phase        WorkoutPhase?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   exercises    Exercise[]
@@ -164,9 +171,49 @@ model Exercise {
   weight         Decimal?
   executionNotes String?
   exerciseOrder  Int
+  libraryItemId  String?
   workout        Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  libraryItem    ExerciseLibraryItem? @relation(fields: [libraryItemId], references: [id], onDelete: SetNull)
+  performances   ExercisePerformance[]
 
+  @@index([libraryItemId])
   @@map("exercises")
+}
+
+model ExerciseLibraryItem {
+  id           String     @id @default(uuid())
+  name         String     @unique
+  muscleGroup  String
+  equipment    String?
+  description  String?
+  instructions String?
+  imageUrl     String?
+  videoUrl     String?
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  exercises    Exercise[]
+
+  @@index([muscleGroup, active])
+  @@map("exercise_library")
+}
+
+model ExercisePerformance {
+  id                    String   @id @default(uuid())
+  exerciseId            String
+  studentId             String
+  performedAt           DateTime @default(now())
+  setsCompleted         Int
+  repetitionsCompleted  Int
+  weight                Decimal? @db.Decimal(7, 2)
+  perceivedExertion     Decimal? @db.Decimal(3, 1)
+  notes                 String?
+  exercise              Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  student               Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([exerciseId, performedAt])
+  @@index([studentId, performedAt])
+  @@map("exercise_performances")
 }
 
 model PhysicalAssessment {
@@ -299,6 +346,14 @@ enum WorkoutCategory {
   RUNNING
   CROSSFIT
   HYROX
+}
+
+enum WorkoutPhase {
+  BASE
+  HYPERTROPHY
+  STRENGTH
+  DELOAD
+  CONDITIONING
 }
 
 enum AuditAction {

@@ -21,6 +21,7 @@ function isAppRole(value: unknown): value is AppRole {
 export const routePermissions = {
   dashboard: ["ADMIN"],
   students: ["ADMIN"],
+  studentPortal: ["STUDENT"],
   studentProfile: ["ADMIN"],
   workouts: ["ADMIN", "INSTRUCTOR"],
   assessments: ["ADMIN", "INSTRUCTOR"],
@@ -37,7 +38,7 @@ export const routePermissions = {
 const defaultRoutes: Record<AppRole, string> = {
   ADMIN: "/dashboard",
   INSTRUCTOR: "/workouts",
-  STUDENT: "/notifications",
+  STUDENT: "/student-portal",
 };
 
 export function roleCanAccess(

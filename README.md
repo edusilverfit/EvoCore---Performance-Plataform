@@ -26,9 +26,10 @@ O projeto foi desenvolvido com foco em organização, segurança, experiência d
 
 - **📊 Dashboard executivo:** indicadores de alunos ativos, receita, inadimplência, retenção, matrículas, cancelamentos e crescimento mensal.
 - **👥 Gestão de alunos:** cadastro, edição, listagem e perfil completo com avaliações, fotos de evolução, pagamentos e treinos.
-- **🏋️ Gestão de treinos:** gerenciamento de treinos de musculação, corrida, CrossFit e Hyrox.
+- **🏋️ Gestão avançada de treinos:** biblioteca reutilizável de exercícios com grupo muscular, equipamento, instruções, imagens e vídeos; prescrição de séries, repetições, carga e descanso; periodização por fase, objetivo, duração e frequência semanal; histórico de desempenho e gráfico de evolução de cargas.
 - **📏 Avaliações físicas:** registro, consulta, acompanhamento da evolução e agenda de avaliações.
-- **💳 Gestão financeira:** acompanhamento de cobranças, pagamentos e situação financeira dos alunos.
+- **💳 Gestão financeira:** acompanhamento de cobranças, pagamentos, matrículas e situação financeira dos alunos.
+- **📱 Portal do aluno:** acesso individual a treinos, avaliações físicas, histórico financeiro, matrícula e frequência.
 - **🔔 Notificações:** central de notificações para atividades e avisos.
 - **📄 Relatórios:** acesso a relatórios administrativos.
 - **🖼️ Gerenciamento de mídia:** upload e armazenamento de imagens utilizando Cloudinary.
@@ -45,7 +46,7 @@ O sistema possui três perfis de acesso:
 | --- | --- |
 | Administrador (`ADMIN`) | Dashboard, alunos, agenda, relatórios, pagamentos e ferramentas de IA. |
 | Instrutor (`INSTRUCTOR`) | Treinos, avaliações, evolução, notificações e chat EvoCore AI. |
-| Aluno (`STUDENT`) | Notificações e configurações da própria conta. |
+| Aluno (`STUDENT`) | Portal individual com treinos, evolução física, matrícula, pagamentos e frequência, além de notificações e configurações. |
 
 As permissões são verificadas tanto nas rotas do frontend quanto no backend.
 
@@ -113,10 +114,10 @@ cd evocore
 
 ### 2. Instalar as dependências
 
-Na raiz do projeto:
+Na raiz do projeto, instale as dependências dos três ambientes:
 
 ```bash
-npm install
+npm run setup
 ```
 
 ### 3. Configurar as variáveis de ambiente
@@ -176,17 +177,20 @@ npm run dev:backend
 
 | Comando | Descrição |
 | --- | --- |
-| `npm run dev` | Inicia frontend e backend. |
+| `npm run setup` | Instala as dependências da raiz, backend e frontend. |
+| `npm run dev` | Inicia frontend e backend simultaneamente. |
 | `npm run dev:front` | Inicia somente o frontend. |
 | `npm run dev:backend` | Inicia somente o backend. |
 | `npm run start:backend` | Inicia o backend sem modo watch. |
 | `npm test` | Executa os testes de frontend e backend. |
 | `npm run test:front` | Executa os testes do frontend. |
 | `npm run test:backend` | Executa os testes do backend. |
+| `npm run typecheck:backend` | Verifica os tipos TypeScript do backend. |
 | `npm run build` | Verifica os tipos e gera o build de produção do frontend. |
 | `npm run lint` | Executa o linter do frontend. |
 | `npm run prisma:generate` | Gera o Prisma Client. |
 | `npm run prisma:migrate` | Executa migrações de desenvolvimento. |
+| `npm run prisma:deploy` | Aplica migrações pendentes em produção. |
 | `npm run backup:run` | Executa um backup manual. |
 
 ## EvoCore AI
@@ -252,48 +256,27 @@ O EvoCore possui testes automatizados implementados tanto no frontend quanto no 
 
 Atualmente os testes já estão implementados e integrados ao projeto. Alguns cenários ainda estão passando por refinamentos e pequenos ajustes para ampliar a cobertura e garantir maior robustez da aplicação.
 
-**Resultado da última execução completa da suíte de testes do frontend:**
+A suíte de frontend contém testes de páginas, componentes, hooks, autenticação, permissões e fluxos de interação. A execução mais recente validada antes desta expansão registrou 39 arquivos de teste e 569 testes; a pipeline é executada novamente a cada alteração.
 
-| Indicador | Resultado |
-| --- | ---: |
-| Arquivos de teste aprovados | 32 |
-| Testes aprovados | 503 |
-| Testes com falha | 0 |
-
-### Cobertura de código
-
-| Métrica | Cobertura |
-| --- | ---: |
-| Statements | **100%** |
-| Branches | **99,84%** |
-| Functions | **100%** |
-| Lines | **100%** |
-
-A cobertura demonstra o nível de validação automatizada alcançado no frontend, incluindo componentes, hooks, páginas, rotas, serviços e utilitários.
-
-Para executar os testes do frontend com relatório de cobertura:
+Para executar os testes com relatório de cobertura:
 
 ```bash
-npx vitest run --coverage
+npm run test:front -- --coverage
 ```
 
 
 ## Integração Contínua (CI)
 
+O GitHub Actions executa, em pushes e pull requests:
 
-O projeto conta com um pipeline de Integração Contínua (CI) utilizando GitHub Actions.
-A cada Push ou Pull Request, o pipeline executa automaticamente:
-Instalação das dependências
-Execução dos testes do Frontend
-Execução dos testes do Backend
-Validação da integridade da aplicação
-Verificação de possíveis regressões
-Essa abordagem garante maior confiabilidade nas entregas e ajuda a manter a qualidade do código ao longo da evolução do projeto.
-Tecnologias Utilizadas no CI
-GitHub Actions
-Vitest
-Node.js
-TypeScript
+- Instalação das dependências do backend e frontend.
+- Geração e validação do Prisma Client/schema.
+- Verificação estática de tipos TypeScript no backend.
+- Testes automatizados do backend.
+- Testes automatizados do frontend.
+- Build de produção do frontend.
+
+As alterações só devem ser promovidas após os jobs de validação concluírem com sucesso.
 
 ## Configuração para produção
 

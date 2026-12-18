@@ -9,7 +9,10 @@ export default mergeConfig(
     },
     test: {
       environment: "jsdom",
-      pool: "vmThreads",
+      // vmThreads can fail to expose browser globals to jsdom in this suite.
+      // The fork pool provides an isolated, fully supported DOM environment.
+      pool: "forks",
+      maxWorkers: 2,
       include: ["src/**/*.{test,spec}.{ts,tsx}"],
       setupFiles: ["./src/test/setup.ts"],
       clearMocks: true,
@@ -19,7 +22,6 @@ export default mergeConfig(
           inline: true,
         },
       },
-
       coverage: {
         provider: "v8",
         reporter: ["text", "html", "json-summary"],

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import ManagementLayout from "../../components/ManagementLayout";
 import { useInstructors } from "../../hooks/useInstructors";
+import WorkoutExercises from "../../components/WorkoutExercises";
 import { useStudents } from "../../hooks/useStudents";
 import { api } from "../../services/api";
 import { getErrorMessage, showError, showSuccess } from "../../utils/toast";
@@ -16,6 +17,12 @@ type WorkoutRecord = {
   name: string;
   category: WorkoutCategory;
   notes?: string | null;
+  goal?: string | null;
+  phase?: "BASE" | "HYPERTROPHY" | "STRENGTH" | "DELOAD" | "CONDITIONING" | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  durationWeeks?: number | null;
+  frequencyPerWeek?: number | null;
   createdAt?: string;
   studentId: string;
   instructorId: string;
@@ -43,6 +50,12 @@ export default function Workouts() {
   const [name, setName] = useState("");
   const [category, setCategory] = useState<WorkoutCategory>("STRENGTH");
   const [notes, setNotes] = useState("");
+  const [goal, setGoal] = useState("");
+  const [phase, setPhase] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [durationWeeks, setDurationWeeks] = useState("");
+  const [frequencyPerWeek, setFrequencyPerWeek] = useState("");
   const [studentId, setStudentId] = useState("");
   const [instructorId, setInstructorId] = useState("");
 
@@ -95,6 +108,12 @@ export default function Workouts() {
         notes: notes.trim() || undefined,
         studentId,
         instructorId,
+        goal: goal.trim() || undefined,
+        phase: phase || undefined,
+        startDate: startDate || undefined,
+        endDate: endDate || undefined,
+        durationWeeks: durationWeeks ? Number(durationWeeks) : undefined,
+        frequencyPerWeek: frequencyPerWeek ? Number(frequencyPerWeek) : undefined,
       });
 
       const created = response.data.data;
@@ -111,6 +130,12 @@ export default function Workouts() {
       setName("");
       setCategory("STRENGTH");
       setNotes("");
+      setGoal("");
+      setPhase("");
+      setStartDate("");
+      setEndDate("");
+      setDurationWeeks("");
+      setFrequencyPerWeek("");
       showSuccess("Treino criado com sucesso.");
     } catch (err) {
       const message = getErrorMessage(err, "Não foi possível criar o treino.");
@@ -227,6 +252,38 @@ export default function Workouts() {
             ))}
           </select>
         </label>
+        <label className="text-sm text-slate-300">
+          Objetivo do ciclo
+          <input maxLength={500} value={goal} onChange={(event) => setGoal(event.target.value)} placeholder="Ex.: Hipertrofia e força"
+            className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
+        </label>
+        <label className="text-sm text-slate-300">
+          Fase de periodização
+          <select value={phase} onChange={(event) => setPhase(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white">
+            <option value="">Não definida</option>
+            <option value="BASE">Base</option>
+            <option value="HYPERTROPHY">Hipertrofia</option>
+            <option value="STRENGTH">Força</option>
+            <option value="DELOAD">Deload / recuperação</option>
+            <option value="CONDITIONING">Condicionamento</option>
+          </select>
+        </label>
+        <label className="text-sm text-slate-300">
+          Início do ciclo
+          <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
+        </label>
+        <label className="text-sm text-slate-300">
+          Fim do ciclo
+          <input type="date" min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
+        </label>
+        <label className="text-sm text-slate-300">
+          Duração (semanas)
+          <input type="number" min="1" max="52" value={durationWeeks} onChange={(event) => setDurationWeeks(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
+        </label>
+        <label className="text-sm text-slate-300">
+          Frequência semanal
+          <input type="number" min="1" max="14" value={frequencyPerWeek} onChange={(event) => setFrequencyPerWeek(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
+        </label>
         <label className="text-sm text-slate-300 md:col-span-2">
           Observações
           <textarea
@@ -281,11 +338,22 @@ export default function Workouts() {
                   Instrutor:{" "}
                   {workout.instructor?.user?.name || workout.instructorId}
                 </p>
+                {workout.goal && <p className="mt-3 text-sm text-slate-300"><span className="text-slate-500">Objetivo:</span> {workout.goal}</p>}
+                {(workout.phase || workout.durationWeeks || workout.frequencyPerWeek || workout.startDate || workout.endDate) && (
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-400">
+                    {workout.phase && <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">{workout.phase}</span>}
+                    {workout.durationWeeks && <span className="rounded-full bg-slate-800 px-2.5 py-1">{workout.durationWeeks} semanas</span>}
+                    {workout.frequencyPerWeek && <span className="rounded-full bg-slate-800 px-2.5 py-1">{workout.frequencyPerWeek}x por semana</span>}
+                    {workout.startDate && <span>Início: {new Date(workout.startDate).toLocaleDateString("pt-BR")}</span>}
+                    {workout.endDate && <span>Fim: {new Date(workout.endDate).toLocaleDateString("pt-BR")}</span>}
+                  </div>
+                )}
                 {workout.notes && (
                   <p className="mt-3 whitespace-pre-wrap text-sm text-slate-300">
                     {workout.notes}
                   </p>
                 )}
+                <WorkoutExercises workoutId={workout.id} />
                 {workout.createdAt && (
                   <p className="mt-3 text-xs text-slate-500">
                     Criado em{" "}

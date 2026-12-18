@@ -42,6 +42,7 @@ describe("permissions", () => {
       expect(routePermissions.dashboard).toEqual(["ADMIN"]);
       expect(routePermissions.students).toEqual(["ADMIN"]);
       expect(routePermissions.studentProfile).toEqual(["ADMIN"]);
+      expect(routePermissions.studentPortal).toEqual(["STUDENT"]);
 
       expect(routePermissions.workouts).toEqual([
         "ADMIN",
@@ -111,7 +112,7 @@ describe("permissions", () => {
     });
 
     it("deve retornar a rota padrão do aluno", () => {
-      expect(getDefaultRoute("STUDENT")).toBe("/notifications");
+      expect(getDefaultRoute("STUDENT")).toBe("/student-portal");
     });
   });
 

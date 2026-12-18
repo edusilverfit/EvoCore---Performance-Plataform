@@ -22,6 +22,8 @@ import AcceptInvitation from "../pages/AcceptInvitation";
 import InstructorRegistration from "../pages/InstructorRegistration";
 import InstructorRequests from "../pages/InstructorRequests";
 import AccessControl from "../pages/AccessControl";
+import ExerciseLibrary from "../pages/ExerciseLibrary";
+import StudentPortal from "../pages/StudentPortal";
 
 
 
@@ -83,6 +85,11 @@ export function AppRoutes() {
         />
 
         <Route
+          path="/exercise-library"
+          element={<ProtectedRoute allowedRoles={["ADMIN", "INSTRUCTOR"]}><ExerciseLibrary /></ProtectedRoute>}
+        />
+
+        <Route
           path="/workouts"
           element={<ProtectedRoute allowedRoles={["ADMIN", "INSTRUCTOR"]}><Workouts /></ProtectedRoute>}
         />
@@ -95,6 +102,11 @@ export function AppRoutes() {
         <Route
           path="/assessment-agenda"
           element={<ProtectedRoute allowedRoles={["ADMIN"]}><AssessmentAgenda /></ProtectedRoute>}
+        />
+
+        <Route
+          path="/student-portal"
+          element={<ProtectedRoute allowedRoles={["STUDENT"]}><StudentPortal /></ProtectedRoute>}
         />
 
         <Route

@@ -12,12 +12,18 @@ import {
 } from "../validators/student.validator";
 import { getAuthenticatedUserId } from "../utils/get-authenticated-user-id";
 import { regenerateStudentQrService } from "../services/student/regenerate-student-qr.service";
+import { getStudentPortalService } from "../services/student/get-student-portal.service";
 
 
 
 
 
 export class StudentController {
+  static async portal(req: Request, res: Response) {
+    const data = await getStudentPortalService(getAuthenticatedUserId(req));
+    return res.status(200).json({ success: true, data });
+  }
+
   static async create(req: Request, res: Response) {
     const data = createStudentSchema.parse(req.body);
     const student = await createStudentService(

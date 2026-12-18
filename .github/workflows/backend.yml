@@ -1,38 +1,80 @@
-name: EvoCore Backend
+name: EvoCore CI
 
 on:
   push:
+    branches: [main, "feat/**", "fix/**"]
     paths:
       - "evocore-backend/**"
+      - "evocore-front/**"
+      - "package.json"
+      - "package-lock.json"
+      - "Dockerfile.*"
+      - "compose.yaml"
+      - "README.md"
+      - "docs/**"
+      - ".github/workflows/**"
+  pull_request:
+    paths:
+      - "evocore-backend/**"
+      - "evocore-front/**"
       - "package.json"
       - "package-lock.json"
       - ".github/workflows/**"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: evocore-ci-${{ github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   backend:
+    name: Backend tests
     runs-on: ubuntu-latest
-
+    defaults:
+      run:
+        working-directory: evocore-backend
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Install Backend Dependencies
-        run: npm install
-        working-directory: evocore-backend
-
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
       - name: Generate Prisma Client
         run: npm run prisma:generate
-        working-directory: evocore-backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Validate Prisma schema and migrations
+        run: npx prisma validate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Type-check backend
+        run: npx tsc --noEmit
+      - name: Run backend tests
+        run: npx vitest run --config vitest.config.ts
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
 
-      - name: Run Backend Tests
+  frontend:
+    name: Frontend tests and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: evocore-front
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install frontend dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run frontend tests
         run: npx vitest run --config vitest.config.ts
-        working-directory: evocore-backend
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Build frontend
+        run: npm run build
