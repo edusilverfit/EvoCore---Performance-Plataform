@@ -359,6 +359,7 @@ enum PaymentStatus {
   PAID
   OVERDUE
   CANCELLED
+  REFUNDED
 }
 
 enum EnrollmentStatus {
