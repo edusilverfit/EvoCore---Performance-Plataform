@@ -1,11 +1,13 @@
 -- Add workout periodization, exercise catalog and performance history.
+CREATE TYPE "WorkoutPhase" AS ENUM ('BASE', 'HYPERTROPHY', 'STRENGTH', 'DELOAD', 'CONDITIONING');
+
 ALTER TABLE "workouts"
   ADD COLUMN "goal" TEXT,
   ADD COLUMN "startDate" TIMESTAMP(3),
   ADD COLUMN "endDate" TIMESTAMP(3),
   ADD COLUMN "durationWeeks" INTEGER,
   ADD COLUMN "frequencyPerWeek" INTEGER,
-  ADD COLUMN "phase" TEXT;
+  ADD COLUMN "phase" "WorkoutPhase";
 
 CREATE TABLE "exercise_library" (
   "id" TEXT NOT NULL,
