@@ -48,7 +48,8 @@ type PortalData = {
     amount: number | string;
     dueDate: string;
     paidAt: string | null;
-    status: "PENDING" | "PAID" | "OVERDUE" | "CANCELLED";
+    status: "PENDING" | "PAID" | "OVERDUE" | "CANCELLED" | "REFUNDED";
+    checkoutUrl: string | null;
     enrollment: { plan: { name: string } } | null;
   }>;
   attendance: Array<{ id: string; checkInAt: string }>;
@@ -73,12 +74,15 @@ const paymentLabels = {
   PAID: "Pago",
   OVERDUE: "Atrasado",
   CANCELLED: "Cancelado",
+  REFUNDED: "Reembolsado",
 };
 
 export default function StudentPortal() {
   const [data, setData] = useState<PortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [checkoutError, setCheckoutError] = useState("");
+  const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -94,6 +98,32 @@ export default function StudentPortal() {
       });
     return () => { active = false; };
   }, []);
+
+  async function createCheckout(paymentId: string) {
+    setCheckoutBusyId(paymentId);
+    setCheckoutError("");
+
+    try {
+      const response = await api.post<{
+        data: { checkoutUrl: string };
+      }>(`/api/payments/${paymentId}/checkout`);
+
+      setData((current) => current ? {
+        ...current,
+        payments: current.payments.map((payment) =>
+          payment.id === paymentId
+            ? { ...payment, checkoutUrl: response.data.data.checkoutUrl }
+            : payment
+        ),
+      } : current);
+    } catch (err) {
+      setCheckoutError(
+        getErrorMessage(err, "Não foi possível iniciar o pagamento pelo Mercado Pago.")
+      );
+    } finally {
+      setCheckoutBusyId(null);
+    }
+  }
 
   if (loading) {
     return <ManagementLayout title="Meu EvoCore" description="Seu espaço de acompanhamento."><p className="text-slate-400">Carregando suas informações...</p></ManagementLayout>;
@@ -184,9 +214,34 @@ export default function StudentPortal() {
 
         <section className="rounded-2xl border border-slate-800 bg-slate-950 p-5">
           <div className="mb-4 flex items-center gap-2"><CreditCard className="text-sky-400" /><h2 className="text-lg font-semibold">Histórico financeiro</h2></div>
-          {data.payments.length ? <ul className="space-y-2">{data.payments.map((payment) => <li key={payment.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-900 p-3">
-            <div><p className="text-sm font-medium text-white">{currency(payment.amount)}</p><p className="text-xs text-slate-500">{payment.enrollment?.plan.name || "Mensalidade"} · Vencimento {date(payment.dueDate)}</p></div>
-            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${payment.status === "PAID" ? "bg-emerald-500/10 text-emerald-300" : payment.status === "OVERDUE" ? "bg-rose-500/10 text-rose-300" : "bg-amber-500/10 text-amber-300"}`}>{paymentLabels[payment.status]}</span>
+          {checkoutError && <p role="alert" className="mb-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">{checkoutError}</p>}
+          {data.payments.length ? <ul className="space-y-2">{data.payments.map((payment) => <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-900 p-3">
+            <div>
+              <p className="text-sm font-medium text-white">{currency(payment.amount)}</p>
+              <p className="text-xs text-slate-500">{payment.enrollment?.plan.name || "Mensalidade"} · Vencimento {date(payment.dueDate)}</p>
+              <span className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${payment.status === "PAID" ? "bg-emerald-500/10 text-emerald-300" : payment.status === "OVERDUE" ? "bg-rose-500/10 text-rose-300" : payment.status === "CANCELLED" || payment.status === "REFUNDED" ? "bg-slate-700 text-slate-300" : "bg-amber-500/10 text-amber-300"}`}>{paymentLabels[payment.status]}</span>
+            </div>
+            {(payment.status === "PENDING" || payment.status === "OVERDUE") && (
+              payment.checkoutUrl ? (
+                <a
+                  href={payment.checkoutUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+                >
+                  Pagar com Mercado Pago
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void createCheckout(payment.id)}
+                  disabled={checkoutBusyId === payment.id}
+                  className="rounded-lg border border-sky-500/40 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/10 disabled:cursor-wait disabled:opacity-50"
+                >
+                  {checkoutBusyId === payment.id ? "Gerando link..." : "Gerar link de pagamento"}
+                </button>
+              )
+            )}
           </li>)}</ul> : <p className="text-sm text-slate-500">Nenhum pagamento registrado.</p>}
         </section>
       </div>
