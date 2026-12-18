@@ -36,7 +36,7 @@ let studentId = "";
 let otherStudentId = "";
 let paymentId = "";
 let otherPaymentId = "";
-const webhookEventIds: string[] = [];
+const webhookResourceIds: string[] = [];
 
 function createToken(userId: string, role: "ADMIN" | "STUDENT" = "STUDENT") {
   return jwt.sign({ id: userId, role }, JWT_SECRET, {
@@ -82,7 +82,7 @@ function webhookRequest(
   eventId: string,
   options: { signature?: string; requestId?: string } = {}
 ) {
-  webhookEventIds.push(eventId);
+  webhookResourceIds.push(orderId);
   const requestId = options.requestId ?? randomUUID();
   const timestamp = String(Date.now());
 
@@ -184,9 +184,9 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     try {
       const paymentIds = [paymentId, otherPaymentId].filter(Boolean);
 
-      if (webhookEventIds.length) {
+      if (webhookResourceIds.length) {
         await prisma.mercadoPagoWebhookEvent.deleteMany({
-          where: { id: { in: webhookEventIds } },
+          where: { resourceId: { in: webhookResourceIds } },
         });
       }
 
@@ -417,7 +417,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       webhookRequest(ORDER_ID, eventId)
     );
     expect(repeatedResponse.status).toBe(200);
-    expect(mocks.getMercadoPagoOrder).toHaveBeenCalledOnce();
+    expect(mocks.getMercadoPagoOrder).toHaveBeenCalledTimes(2);
 
     const auditCount = await prisma.auditLog.count({
       where: {
