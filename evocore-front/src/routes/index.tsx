@@ -20,40 +20,21 @@ import NotificationCenter from "../pages/NotificationCenter";
 import AIChat from "../pages/AIChat";
 import AcceptInvitation from "../pages/AcceptInvitation";
 import InstructorRegistration from "../pages/InstructorRegistration";
+import StudentRegistration from "../pages/StudentRegistration";
 import InstructorRequests from "../pages/InstructorRequests";
 import AccessControl from "../pages/AccessControl";
 import ExerciseLibrary from "../pages/ExerciseLibrary";
 import StudentPortal from "../pages/StudentPortal";
 
-
-
-
 export function AppRoutes() {
-
   return (
     <BrowserRouter>
-
       <Routes>
-
-        <Route
-          path="/"
-          element={<Login />}
-        />
-
-        <Route
-          path="/login"
-          element={<Login />}
-        />
-
-        <Route
-          path="/accept-invitation"
-          element={<AcceptInvitation />}
-        />
-
-        <Route
-          path="/instructor-registration"
-          element={<InstructorRegistration />}
-        />
+        <Route path="/" element={<Login />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/accept-invitation" element={<AcceptInvitation />} />
+        <Route path="/instructor-registration" element={<InstructorRegistration />} />
+        <Route path="/student-registration" element={<StudentRegistration />} />
 
         <Route
           path="/dashboard"
@@ -62,16 +43,12 @@ export function AppRoutes() {
 
         <Route
           path="/access-control"
-          element={ <ProtectedRoute allowedRoles={["ADMIN", "INSTRUCTOR"]}> <AccessControl /> </ProtectedRoute> }
+          element={<ProtectedRoute allowedRoles={["ADMIN", "INSTRUCTOR"]}><AccessControl /></ProtectedRoute>}
         />
 
         <Route
           path="/instructor-requests"
-          element={
-            <ProtectedRoute allowedRoles={["ADMIN"]}>
-           <InstructorRequests />
-           </ProtectedRoute>
-          }
+          element={<ProtectedRoute allowedRoles={["ADMIN"]}><InstructorRequests /></ProtectedRoute>}
         />
 
         <Route
@@ -134,13 +111,8 @@ export function AppRoutes() {
           element={<ProtectedRoute allowedRoles={["ADMIN", "INSTRUCTOR", "STUDENT"]}><Settings /></ProtectedRoute>}
         />
 
-        <Route
-          path="*"
-          element={<Navigate to="/" replace />}
-        />
-
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-
     </BrowserRouter>
   );
 }
