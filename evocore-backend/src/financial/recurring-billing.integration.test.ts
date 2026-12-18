@@ -213,6 +213,30 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
     });
   });
 
+  it("keeps an installment payable throughout its due calendar day", async () => {
+    const response = await apiRequest(
+      "/api/payments/overdue",
+      createToken(adminUserId, "ADMIN")
+    );
+
+    expect(response.status).toBe(200);
+
+    const firstInstallment = await prisma.payment.findUniqueOrThrow({
+      where: {
+        enrollmentId_installmentNumber: {
+          enrollmentId,
+          installmentNumber: 1,
+        },
+      },
+      select: { status: true, dueDate: true },
+    });
+
+    expect(firstInstallment.dueDate.toISOString().slice(0, 10)).toBe(
+      new Date().toISOString().slice(0, 10)
+    );
+    expect(firstInstallment.status).toBe("PENDING");
+  });
+
   it("repairs missing installments concurrently without duplicates or repricing", async () => {
     await prisma.payment.delete({
       where: {
