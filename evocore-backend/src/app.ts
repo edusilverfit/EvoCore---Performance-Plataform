@@ -31,6 +31,9 @@ import { isOriginAllowed, resolveAllowedOrigins } from "./config/cors";
 const app = express();
 const allowedOrigins = resolveAllowedOrigins();
 
+// Trust the single Railway ingress proxy so req.ip identifies the original client.
+app.set("trust proxy", 1);
+
 app.use(helmet());
 
 app.use((req, _res, next) => {
