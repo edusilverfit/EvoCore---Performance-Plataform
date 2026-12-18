@@ -1,57 +1,117 @@
+import { AppError } from "../errors/AppError";
 import { prisma } from "../lib/prisma";
 import { ExerciseRepository } from "../repositories/ExerciseRepository";
 
+export interface ExerciseInput {
+  workoutId: string;
+  exerciseName: string;
+  sets: number;
+  repetitions: number;
+  restSeconds: number;
+  exerciseOrder: number;
+  weight?: number | null;
+  executionNotes?: string | null;
+}
+
+const numericFields = ["sets", "repetitions", "restSeconds", "exerciseOrder"] as const;
+
+function validateExercise(data: Partial<ExerciseInput>, requireAll = false) {
+  if (requireAll && (!data.exerciseName || !data.exerciseName.trim())) {
+    throw new AppError("Nome do exercício é obrigatório.", 400, "VALIDATION_ERROR");
+  }
+
+  if (data.exerciseName !== undefined) {
+    if (typeof data.exerciseName !== "string" || !data.exerciseName.trim()) {
+      throw new AppError("Nome do exercício é obrigatório.", 400, "VALIDATION_ERROR");
+    }
+    data.exerciseName = data.exerciseName.trim();
+  }
+
+  for (const field of numericFields) {
+    const value = data[field];
+    if (value === undefined && !requireAll) continue;
+    if (!Number.isInteger(value) || (field === "exerciseOrder" ? Number(value) < 0 : Number(value) < 1)) {
+      throw new AppError("Séries, repetições e descanso devem ser valores inteiros válidos.", 400, "INVALID_EXERCISE_PARAMETERS");
+    }
+  }
+
+  if (data.weight !== undefined && data.weight !== null &&
+      (typeof data.weight !== "number" || !Number.isFinite(data.weight) || data.weight < 0)) {
+    throw new AppError("A carga deve ser um número igual ou maior que zero.", 400, "INVALID_EXERCISE_WEIGHT");
+  }
+
+  if (data.executionNotes !== undefined && data.executionNotes !== null &&
+      (typeof data.executionNotes !== "string" || data.executionNotes.length > 1000)) {
+    throw new AppError("As orientações devem ter no máximo 1000 caracteres.", 400, "INVALID_EXERCISE_NOTES");
+  }
+}
+
 export class ExerciseService {
+  private repository = new ExerciseRepository();
 
-  private repository =
-    new ExerciseRepository();
-
-  async create(data: {
-    workoutId: string;
-    exerciseName: string;
-    sets: number;
-    repetitions: number;
-    restSeconds: number;
-    exerciseOrder: number;
-  }) {
-
-    const workout =
-      await prisma.workout.findUnique({
-        where: {
-          id: data.workoutId
-        }
-      });
-
-    if (!workout) {
-      throw new Error(
-        "Treino não encontrado"
-      );
+  async create(data: ExerciseInput) {
+    if (!data?.workoutId || typeof data.workoutId !== "string") {
+      throw new AppError("Treino obrigatório.", 400, "VALIDATION_ERROR");
     }
 
-    return this.repository.create(data);
+    validateExercise(data, true);
+
+    const workout = await prisma.workout.findUnique({
+      where: { id: data.workoutId },
+      select: { id: true },
+    });
+
+    if (!workout) {
+      throw new AppError("Treino não encontrado.", 404, "WORKOUT_NOT_FOUND");
+    }
+
+    return this.repository.create({
+      ...data,
+      exerciseName: data.exerciseName.trim(),
+      executionNotes: data.executionNotes?.trim() || null,
+    });
   }
 
   async findByWorkout(workoutId: string) {
-    return this.repository.findByWorkout(
-      workoutId
-    );
+    return this.repository.findByWorkout(workoutId);
   }
 
   async findById(id: string) {
-    return this.repository.findById(id);
+    const exercise = await this.repository.findById(id);
+    if (!exercise) {
+      throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
+    }
+    return exercise;
   }
 
-  async update(
-    id: string,
-    data: any
-  ) {
-    return this.repository.update(
-      id,
-      data
-    );
+  async update(id: string, data: Partial<ExerciseInput>) {
+    await this.findById(id);
+
+    const allowedFields: (keyof ExerciseInput)[] = [
+      "exerciseName", "sets", "repetitions", "restSeconds",
+      "exerciseOrder", "weight", "executionNotes",
+    ];
+    const safeData: Partial<ExerciseInput> = {};
+    for (const field of allowedFields) {
+      if (data[field] !== undefined) {
+        Object.assign(safeData, { [field]: data[field] });
+      }
+    }
+
+    if (Object.keys(safeData).length === 0) {
+      throw new AppError("Informe ao menos um campo para atualizar.", 400, "EMPTY_UPDATE");
+    }
+
+    validateExercise(safeData);
+    if (safeData.executionNotes !== undefined && typeof safeData.executionNotes === "string") {
+      safeData.executionNotes = safeData.executionNotes.trim() || null;
+    }
+
+    return this.repository.update(id, safeData);
   }
 
   async delete(id: string) {
+    await this.findById(id);
     return this.repository.delete(id);
   }
 }
