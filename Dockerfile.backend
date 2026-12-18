@@ -18,8 +18,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY evocore-backend ./evocore-backend
-RUN DATABASE_URL=postgresql://evocore:evocore_dev_only@db:5432/evocore npm run prisma:generate
+RUN cd evocore-backend && npm install --no-audit --no-fund
+RUN cd evocore-backend && DATABASE_URL=postgresql://evocore:evocore_dev_only@db:5432/evocore npm run prisma:generate
 
 EXPOSE 3000
 
-CMD ["npm", "run", "dev:backend"]
+CMD ["npm", "--prefix", "evocore-backend", "start"]
