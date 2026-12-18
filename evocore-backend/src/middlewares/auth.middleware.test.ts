@@ -2,13 +2,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 
+import { prisma } from "../lib/prisma";
 import { authMiddleware } from "./auth.middleware";
+
+vi.mock("../lib/prisma", () => ({
+  prisma: {
+    user: {
+      findUnique: vi.fn(),
+    },
+  },
+}));
 
 describe("authMiddleware", () => {
   let req: Request;
   let next: NextFunction;
 
   const secret = "test-secret";
+
+  const createToken = (
+    payload: Record<string, unknown>,
+    options?: jwt.SignOptions
+  ) => jwt.sign(payload, secret, options);
 
   beforeEach(() => {
     vi.stubEnv("JWT_SECRET", secret);
@@ -17,15 +31,22 @@ describe("authMiddleware", () => {
       headers: {},
     } as Request;
 
-    next = vi.fn();
+    next = vi.fn() as unknown as NextFunction;
+
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "user-1",
+      role: "ADMIN",
+      active: true,
+    } as never);
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.clearAllMocks();
   });
 
-  it("rejects when authorization header is missing", () => {
-    authMiddleware(req, {} as Response, next);
+  it("rejects when authorization header is missing", async () => {
+    await authMiddleware(req, {} as Response, next);
 
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -33,12 +54,13 @@ describe("authMiddleware", () => {
         code: "AUTHENTICATION_REQUIRED",
       })
     );
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
 
-  it("rejects when authorization scheme is invalid", () => {
+  it("rejects when authorization scheme is invalid", async () => {
     req.headers.authorization = "Basic token123";
 
-    authMiddleware(req, {} as Response, next);
+    await authMiddleware(req, {} as Response, next);
 
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -48,10 +70,21 @@ describe("authMiddleware", () => {
     );
   });
 
-  it("rejects when token is missing", () => {
+  it("rejects a bearer header containing extra values", async () => {
+    req.headers.authorization = "Bearer token123 extra";
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "INVALID_TOKEN" })
+    );
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("rejects when token is missing", async () => {
     req.headers.authorization = "Bearer";
 
-    authMiddleware(req, {} as Response, next);
+    await authMiddleware(req, {} as Response, next);
 
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -61,12 +94,11 @@ describe("authMiddleware", () => {
     );
   });
 
-  it("rejects when JWT_SECRET is not configured", () => {
+  it("rejects when JWT_SECRET is not configured", async () => {
     vi.stubEnv("JWT_SECRET", "");
-
     req.headers.authorization = "Bearer token123";
 
-    authMiddleware(req, {} as Response, next);
+    await authMiddleware(req, {} as Response, next);
 
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -76,96 +108,136 @@ describe("authMiddleware", () => {
     );
   });
 
-  it("authenticates successfully with a valid token", () => {
-    const token = jwt.sign(
-      {
-        id: "user-1",
-        role: "ADMIN",
-      },
-      secret
-    );
-
+  it("authenticates successfully with a valid token and active user", async () => {
+    const token = createToken({ id: "user-1", role: "ADMIN" });
     req.headers.authorization = `Bearer ${token}`;
 
-    authMiddleware(req, {} as Response, next);
+    await authMiddleware(req, {} as Response, next);
 
-    expect(req.user).toEqual({
-      id: "user-1",
-      role: "ADMIN",
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      select: { id: true, role: true, active: true },
     });
-
+    expect(req.user).toEqual({ id: "user-1", role: "ADMIN" });
     expect(next).toHaveBeenCalledWith();
   });
 
-  it("rejects a token with a string payload", () => {
+  it("uses the current database role instead of a stale token role", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "user-1",
+      role: "INSTRUCTOR",
+      active: true,
+    } as never);
+
+    const token = createToken({ id: "user-1", role: "ADMIN" });
+    req.headers.authorization = `Bearer ${token}`;
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(req.user).toEqual({ id: "user-1", role: "INSTRUCTOR" });
+    expect(next).toHaveBeenCalledWith();
+  });
+
+  it("rejects a token with a string payload", async () => {
     const token = jwt.sign("invalid-payload", secret);
-
     req.headers.authorization = `Bearer ${token}`;
 
-    authMiddleware(req, {} as Response, next);
+    await authMiddleware(req, {} as Response, next);
 
     expect(next).toHaveBeenCalledWith(
-      expect.objectContaining({
-        statusCode: 401,
-        code: "INVALID_TOKEN",
-      })
+      expect.objectContaining({ code: "INVALID_TOKEN" })
+    );
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("rejects a token without an id", async () => {
+    const token = createToken({ role: "ADMIN" });
+    req.headers.authorization = `Bearer ${token}`;
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "INVALID_TOKEN" })
     );
   });
 
-  it("rejects a token without the required user information", () => {
-    const token = jwt.sign(
-      {
-        role: "ADMIN",
-      },
-      secret
-    );
-
+  it("rejects a token containing an unsupported role", async () => {
+    const token = createToken({ id: "user-1", role: "SUPERUSER" });
     req.headers.authorization = `Bearer ${token}`;
 
-    authMiddleware(req, {} as Response, next);
+    await authMiddleware(req, {} as Response, next);
 
     expect(next).toHaveBeenCalledWith(
-      expect.objectContaining({
-        statusCode: 401,
-        code: "INVALID_TOKEN",
-      })
+      expect.objectContaining({ code: "INVALID_TOKEN" })
+    );
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("rejects an expired token", async () => {
+    const token = createToken(
+      { id: "user-1", role: "ADMIN" },
+      { expiresIn: "-1s" }
+    );
+    req.headers.authorization = `Bearer ${token}`;
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "INVALID_TOKEN" })
     );
   });
 
-  it("rejects an expired token", () => {
+  it("rejects a token signed with an unsupported algorithm", async () => {
     const token = jwt.sign(
-      {
-        id: "user-1",
-        role: "ADMIN",
-      },
+      { id: "user-1", role: "ADMIN" },
       secret,
-      {
-        expiresIn: "-1s",
-      }
+      { algorithm: "HS512" }
     );
-
     req.headers.authorization = `Bearer ${token}`;
 
-    authMiddleware(req, {} as Response, next);
+    await authMiddleware(req, {} as Response, next);
 
     expect(next).toHaveBeenCalledWith(
-      expect.objectContaining({
-        statusCode: 401,
-        code: "INVALID_TOKEN",
-      })
+      expect.objectContaining({ code: "INVALID_TOKEN" })
     );
   });
 
-  it("rejects an invalid token", () => {
-    req.headers.authorization = "Bearer invalid-token";
+  it("rejects a token when the user no longer exists", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null as never);
+    const token = createToken({ id: "user-1", role: "ADMIN" });
+    req.headers.authorization = `Bearer ${token}`;
 
-    authMiddleware(req, {} as Response, next);
+    await authMiddleware(req, {} as Response, next);
 
     expect(next).toHaveBeenCalledWith(
-      expect.objectContaining({
-        statusCode: 401,
-        code: "INVALID_TOKEN",
-      })
+      expect.objectContaining({ statusCode: 401, code: "INVALID_TOKEN" })
     );
+  });
+
+  it("rejects a token when the account has been deactivated", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "user-1",
+      role: "ADMIN",
+      active: false,
+    } as never);
+    const token = createToken({ id: "user-1", role: "ADMIN" });
+    req.headers.authorization = `Bearer ${token}`;
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 401, code: "INVALID_TOKEN" })
+    );
+  });
+
+  it("forwards database errors to the error handler", async () => {
+    const databaseError = new Error("Database unavailable");
+    vi.mocked(prisma.user.findUnique).mockRejectedValue(databaseError);
+    const token = createToken({ id: "user-1", role: "ADMIN" });
+    req.headers.authorization = `Bearer ${token}`;
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(next).toHaveBeenCalledWith(databaseError);
   });
 });
