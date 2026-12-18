@@ -11,6 +11,13 @@ const TERMINAL_ORDER_STATUSES = new Set([
   "refunded",
 ]);
 
+const RECONCILIATION_REQUIRED_DETAILS = new Set([
+  "local_order_validation_mismatch",
+  "paid_after_local_cancellation",
+  "chargeback_review_required",
+  "partial_refund_review_required",
+]);
+
 export async function createMercadoPagoCheckoutService(
   paymentId: string,
   userId: string
@@ -76,9 +83,26 @@ export async function createMercadoPagoCheckoutService(
     }
 
     const latestAttempt = payment.checkoutAttempts[0];
+    const providerStatus = latestAttempt?.providerStatus?.toLowerCase();
+    const requiresReconciliation = Boolean(
+      providerStatus === "processed" ||
+        providerStatus === "charged_back" ||
+        latestAttempt?.providerStatusDetail &&
+          RECONCILIATION_REQUIRED_DETAILS.has(
+            latestAttempt.providerStatusDetail.toLowerCase()
+          )
+    );
+
+    if (requiresReconciliation) {
+      throw new AppError(
+        "Esta cobrança possui uma transação no Mercado Pago que precisa de conciliação antes de uma nova tentativa.",
+        409,
+        "PAYMENT_RECONCILIATION_REQUIRED"
+      );
+    }
+
     const latestIsTerminal = Boolean(
-      latestAttempt?.providerStatus &&
-        TERMINAL_ORDER_STATUSES.has(latestAttempt.providerStatus.toLowerCase())
+      providerStatus && TERMINAL_ORDER_STATUSES.has(providerStatus)
     );
 
     if (latestAttempt && !latestIsTerminal) {
