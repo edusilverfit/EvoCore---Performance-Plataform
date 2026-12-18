@@ -1,50 +1,32 @@
 import { prisma } from "../lib/prisma";
+import type { ExerciseInput } from "../services/ExerciseService";
+
+type ExerciseCreateData = Omit<ExerciseInput, "workoutId"> & { workoutId: string };
 
 export class ExerciseRepository {
-
-  async create(data: {
-    workoutId: string;
-    exerciseName: string;
-    sets: number;
-    repetitions: number;
-    restSeconds: number;
-    exerciseOrder: number;
-  }) {
-    return prisma.exercise.create({
-      data
-    });
+  async create(data: ExerciseCreateData) {
+    return prisma.exercise.create({ data });
   }
 
   async findByWorkout(workoutId: string) {
     return prisma.exercise.findMany({
-      where: {
-        workoutId
-      }
+      where: { workoutId },
+      orderBy: { exerciseOrder: "asc" },
     });
   }
 
   async findById(id: string) {
-    return prisma.exercise.findUnique({
-      where: {
-        id
-      }
-    });
+    return prisma.exercise.findUnique({ where: { id } });
   }
 
-  async update(id: string, data: any) {
+  async update(id: string, data: Partial<Omit<ExerciseInput, "workoutId">>) {
     return prisma.exercise.update({
-      where: {
-        id
-      },
-      data
+      where: { id },
+      data,
     });
   }
 
   async delete(id: string) {
-    return prisma.exercise.delete({
-      where: {
-        id
-      }
-    });
+    return prisma.exercise.delete({ where: { id } });
   }
 }
