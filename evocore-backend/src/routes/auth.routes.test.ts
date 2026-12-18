@@ -1,0 +1,87 @@
+import express from "express";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const controllerMocks = vi.hoisted(() => ({
+  register: vi.fn((_req, res) => res.status(201).json({ ok: true })),
+  registerStudent: vi.fn((_req, res) =>
+    res.status(201).json({ success: true, data: { user: { role: "STUDENT" } } })
+  ),
+  login: vi.fn((_req, res) => res.status(200).json({ token: "token" })),
+}));
+
+vi.mock("../controllers/auth.controller", () => ({
+  AuthController: class {
+    register = controllerMocks.register;
+    registerStudent = controllerMocks.registerStudent;
+    login = controllerMocks.login;
+  },
+}));
+
+import { authRoutes } from "./auth.routes";
+import { errorMiddleware } from "../middlewares/error.middleware";
+import { requestIdMiddleware } from "../middlewares/request-id.middleware";
+
+let server: Server;
+let baseUrl: string;
+
+beforeEach(async () => {
+  vi.clearAllMocks();
+
+  const app = express();
+  app.use(requestIdMiddleware);
+  app.use(express.json());
+  app.use("/auth", authRoutes);
+  app.use(errorMiddleware);
+
+  server = await new Promise<Server>((resolve) => {
+    const listeningServer = app.listen(0, () => resolve(listeningServer));
+  });
+
+  const address = server.address() as AddressInfo;
+  baseUrl = `http://127.0.0.1:${address.port}`;
+});
+
+afterEach(async () => {
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
+});
+
+describe("authentication routes", () => {
+  it("allows unauthenticated users to request student account creation", async () => {
+    const response = await fetch(`${baseUrl}/auth/register-student`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "Ana Silva",
+        email: "ana@example.test",
+        password: "strong-password-123",
+      }),
+    });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      success: true,
+      data: { user: { role: "STUDENT" } },
+    });
+    expect(controllerMocks.registerStudent).toHaveBeenCalledOnce();
+  });
+
+  it("keeps privileged account registration protected by an admin session", async () => {
+    const response = await fetch(`${baseUrl}/auth/register`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: "New Admin",
+        email: "new-admin@example.test",
+        password: "strong-password-123",
+        role: "ADMIN",
+      }),
+    });
+
+    expect(response.status).toBe(401);
+    expect(controllerMocks.register).not.toHaveBeenCalled();
+  });
+});
