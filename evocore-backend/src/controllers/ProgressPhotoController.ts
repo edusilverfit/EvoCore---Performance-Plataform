@@ -39,22 +39,22 @@ export class ProgressPhotoController {
     let backPhotoUrl: string | null = null;
 
     if (files?.frontPhoto?.[0]) {
-      const result = await this.uploadService.uploadImage(files.frontPhoto[0].buffer);
+      const result = await this.uploadService.uploadImage(files.frontPhoto[0].buffer) as { secure_url: string };
       frontPhotoUrl = result.secure_url;
     }
 
     if (files?.leftSidePhoto?.[0]) {
-      const result = await this.uploadService.uploadImage(files.leftSidePhoto[0].buffer);
+      const result = await this.uploadService.uploadImage(files.leftSidePhoto[0].buffer) as { secure_url: string };
       leftSidePhotoUrl = result.secure_url;
     }
 
     if (files?.rightSidePhoto?.[0]) {
-      const result = await this.uploadService.uploadImage(files.rightSidePhoto[0].buffer);
+      const result = await this.uploadService.uploadImage(files.rightSidePhoto[0].buffer) as { secure_url: string };
       rightSidePhotoUrl = result.secure_url;
     }
 
     if (files?.backPhoto?.[0]) {
-      const result = await this.uploadService.uploadImage(files.backPhoto[0].buffer);
+      const result = await this.uploadService.uploadImage(files.backPhoto[0].buffer) as { secure_url: string };
       backPhotoUrl = result.secure_url;
     }
 
