@@ -18,6 +18,19 @@ import { workoutRoutes } from "../routes/workout.routes";
 
 const JWT_SECRET = "evocore-postgres-integration-test-secret";
 
+const mocks = vi.hoisted(() => ({
+  uploadImage: vi.fn(),
+}));
+
+// Keep the PostgreSQL suite independent from Cloudinary credentials and
+// assert that unauthorized uploads never reach the external storage adapter.
+vi.mock("../services/UploadService", () => ({
+  UploadService: class {
+    uploadImage = mocks.uploadImage;
+  },
+}));
+
+
 let server: Server;
 let baseUrl: string;
 
@@ -607,6 +620,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       { method: "POST", body: form }
     );
     expect(foreignUpload.status).toBe(404);
+    expect(mocks.uploadImage).not.toHaveBeenCalled();
 
     const persisted = await prisma.progressPhoto.findUnique({
       where: { id: progressPhotoAId },
