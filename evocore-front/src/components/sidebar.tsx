@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LayoutDashboard, Users, Dumbbell, Activity, Camera, FileText, Settings, LogOut, Bell, CalendarDays, Sparkles, ClipboardList, QrCode, BookOpen, UserRound } from "lucide-react";
+import { LayoutDashboard, Users, Dumbbell, Activity, Camera, FileText, Settings, LogOut, Bell, CalendarDays, Sparkles, ClipboardList, QrCode, BookOpen, UserRound, CreditCard } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../services/api";
 import { getStoredUser, roleCanAccess, routePermissions, type AppRole, } from "../auth/permissions";
@@ -10,7 +10,7 @@ const navigation = [
     to: "/instructor-requests", label: "Solicitações de Professores", icon: ClipboardList, roles: routePermissions.instructorRequests,
 
   },
-  { to: "/students", label: "Alunos", icon: Users, roles: routePermissions.students },
+  { to: "/students", label: "Alunos", icon: Users, roles: routePermissions.students },\n  { to: "/membership-plans", label: "Planos e mensalidades", icon: CreditCard, roles: ["ADMIN"] },
   { to: "/student-portal", label: "Meu EvoCore", icon: UserRound, roles: routePermissions.studentPortal },
   { to: "/workouts", label: "Treinos", icon: Dumbbell, roles: routePermissions.workouts },
   { to: "/exercise-library", label: "Biblioteca de Exercícios", icon: BookOpen, roles: routePermissions.workouts },
