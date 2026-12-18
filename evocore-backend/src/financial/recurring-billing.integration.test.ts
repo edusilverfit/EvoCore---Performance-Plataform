@@ -167,6 +167,7 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
 
     expect(enrollment.status).toBe("ACTIVE");
     expect(Number(enrollment.billingAmount)).toBe(59.9);
+    expect(enrollment.billingInstallments).toBe(3);
 
     const installments = await prisma.payment.findMany({
       where: { enrollmentId },
@@ -206,7 +207,7 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
 
     await prisma.membershipPlan.update({
       where: { id: planId },
-      data: { price: 999.99 },
+      data: { price: 999.99, durationMonths: 5 },
     });
 
     const results = await Promise.all([
