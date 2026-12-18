@@ -1,23 +1,25 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError } from "../errors/AppError";
+import type { UserRole } from "./auth.middleware";
 
-export function authorize(roles: string[]) {
+export function authorize(roles: readonly UserRole[]) {
   return (
     req: Request,
     _res: Response,
     next: NextFunction
   ) => {
-
-    const user = (req as Request & { user?: { role: string } }).user;
+    const user = req.user;
 
     if (!user) {
-      return next(new AppError("Não autenticado.", 401, "AUTHENTICATION_REQUIRED"));
+      return next(
+        new AppError("Não autenticado.", 401, "AUTHENTICATION_REQUIRED")
+      );
     }
 
     if (!roles.includes(user.role)) {
       return next(new AppError("Acesso negado.", 403, "ACCESS_DENIED"));
     }
 
-    next();
+    return next();
   };
 }
