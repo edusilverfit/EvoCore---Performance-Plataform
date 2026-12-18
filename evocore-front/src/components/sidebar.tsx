@@ -10,7 +10,8 @@ const navigation = [
     to: "/instructor-requests", label: "Solicitações de Professores", icon: ClipboardList, roles: routePermissions.instructorRequests,
 
   },
-  { to: "/students", label: "Alunos", icon: Users, roles: routePermissions.students },\n  { to: "/membership-plans", label: "Planos e mensalidades", icon: CreditCard, roles: ["ADMIN"] },
+  { to: "/students", label: "Alunos", icon: Users, roles: routePermissions.students },
+  { to: "/membership-plans", label: "Planos e mensalidades", icon: CreditCard, roles: ["ADMIN"] as AppRole[] },
   { to: "/student-portal", label: "Meu EvoCore", icon: UserRound, roles: routePermissions.studentPortal },
   { to: "/workouts", label: "Treinos", icon: Dumbbell, roles: routePermissions.workouts },
   { to: "/exercise-library", label: "Biblioteca de Exercícios", icon: BookOpen, roles: routePermissions.workouts },
