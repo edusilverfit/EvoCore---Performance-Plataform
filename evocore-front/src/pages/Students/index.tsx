@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import Sidebar from "../../components/sidebar";
 import NewStudentModal from "../../components/NewStudentModal";
 import EditStudentModal from "../../components/EditStudentModal";
+import EnrollmentModal from "../../components/EnrollmentModal";
 import { api } from "../../services/api";
 import { getErrorMessage, showError, showSuccess } from "../../utils/toast";
 
@@ -18,6 +19,7 @@ export default function Students() {
   const [search, setSearch] = useState("");
 
   const [selectedStudent, setSelectedStudent] = useState<StudentOption | null>(null);
+  const [enrollmentStudent, setEnrollmentStudent] = useState<StudentOption | null>(null);
 
   const {
     students,
@@ -294,6 +296,15 @@ export default function Students() {
 
                           <button
                             type="button"
+                            onClick={() => setEnrollmentStudent(student)}
+                            disabled={!student.active}
+                            className="rounded-lg bg-emerald-600 px-3 py-2 text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Matricular
+                          </button>
+
+                          <button
+                            type="button"
                             onClick={() =>
                               handleEdit(student)
                             }
@@ -352,6 +363,17 @@ export default function Students() {
             await reload();
             setOpenModal(false);
           }}
+          />
+        )}
+
+        {enrollmentStudent && (
+          <EnrollmentModal
+            student={enrollmentStudent}
+            onClose={() => setEnrollmentStudent(null)}
+            onSuccess={async () => {
+              setEnrollmentStudent(null);
+              await reload();
+            }}
           />
         )}
 
