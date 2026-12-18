@@ -11,6 +11,7 @@ export interface ExerciseInput {
   exerciseOrder: number;
   weight?: number | null;
   executionNotes?: string | null;
+  libraryItemId?: string | null;
 }
 
 const numericFields = ["sets", "repetitions", "restSeconds", "exerciseOrder"] as const;
@@ -65,6 +66,16 @@ export class ExerciseService {
       throw new AppError("Treino não encontrado.", 404, "WORKOUT_NOT_FOUND");
     }
 
+    if (data.libraryItemId) {
+      const libraryItem = await prisma.exerciseLibraryItem.findUnique({
+        where: { id: data.libraryItemId },
+        select: { id: true, active: true },
+      });
+      if (!libraryItem || !libraryItem.active) {
+        throw new AppError("Exercício não encontrado na biblioteca.", 404, "LIBRARY_EXERCISE_NOT_FOUND");
+      }
+    }
+
     return this.repository.create({
       ...data,
       exerciseName: data.exerciseName.trim(),
@@ -89,7 +100,7 @@ export class ExerciseService {
 
     const allowedFields: (keyof ExerciseInput)[] = [
       "exerciseName", "sets", "repetitions", "restSeconds",
-      "exerciseOrder", "weight", "executionNotes",
+      "exerciseOrder", "weight", "executionNotes", "libraryItemId",
     ];
     const safeData: Partial<ExerciseInput> = {};
     for (const field of allowedFields) {
