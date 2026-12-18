@@ -190,7 +190,7 @@ function getPublicAppUrl(): string {
   const configuredUrl = process.env.PUBLIC_APP_URL?.trim();
   const railwayDomain = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
   const fallbackUrl = railwayDomain
-    ? `https://${railwayDomain.replace(/^https?:\\/\\//i, "")}`
+    ? `https://${railwayDomain.replace(/^https?:\/\//i, "")}`
     : "https://evocore.up.railway.app";
 
   try {
