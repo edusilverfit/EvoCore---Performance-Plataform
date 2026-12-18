@@ -84,6 +84,14 @@ export async function createMercadoPagoOrder(input: {
         payer: {
           email: input.payerEmail,
         },
+        config: {
+          online: {
+            success_url: `${getPublicAppUrl()}/student-portal?payment=success`,
+            failure_url: `${getPublicAppUrl()}/student-portal?payment=failure`,
+            pending_url: `${getPublicAppUrl()}/student-portal?payment=pending`,
+            auto_return: "approved",
+          },
+        },
         items: [
           {
             title: input.description.slice(0, 256),
@@ -128,6 +136,32 @@ export async function createMercadoPagoOrder(input: {
   }
 }
 
+export async function cancelMercadoPagoOrder(
+  orderId: string,
+  idempotencyKey: string
+): Promise<MercadoPagoOrder> {
+  const accessToken = getAccessToken();
+
+  try {
+    const response = await axios.post<MercadoPagoOrder>(
+      `${MERCADO_PAGO_API_URL}/v1/orders/${encodeURIComponent(orderId)}/cancel`,
+      {},
+      {
+        timeout: REQUEST_TIMEOUT_MS,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+          "X-Idempotency-Key": idempotencyKey,
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error) {
+    return providerError(error);
+  }
+}
+
 export async function getMercadoPagoOrder(
   orderId: string
 ): Promise<MercadoPagoOrder> {
@@ -148,6 +182,28 @@ export async function getMercadoPagoOrder(
     return response.data;
   } catch (error) {
     return providerError(error);
+  }
+}
+
+function getPublicAppUrl(): string {
+  const configuredUrl = process.env.PUBLIC_APP_URL?.trim();
+  const railwayDomain = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
+  const fallbackUrl = railwayDomain
+    ? `https://${railwayDomain.replace(/^https?:\\/\\//i, "")}`
+    : "https://evocore.up.railway.app";
+
+  try {
+    const url = new URL(configuredUrl || fallbackUrl);
+    if (url.protocol !== "https:") {
+      throw new Error("PUBLIC_APP_URL must use HTTPS");
+    }
+    return url.origin;
+  } catch {
+    throw new AppError(
+      "A URL pública do EvoCore não está configurada corretamente.",
+      503,
+      "PUBLIC_APP_URL_NOT_CONFIGURED"
+    );
   }
 }
 
