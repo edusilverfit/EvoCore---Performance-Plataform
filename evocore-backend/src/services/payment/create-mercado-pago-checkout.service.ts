@@ -31,7 +31,7 @@ export async function createMercadoPagoCheckoutService(
         student: {
           include: {
             user: {
-              select: { id: true, email: true },
+              select: { id: true, email: true, active: true },
             },
           },
         },
