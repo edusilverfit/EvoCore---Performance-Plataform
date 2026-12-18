@@ -155,14 +155,32 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
     const plan = await planResponse.json();
     planId = plan.data.id;
 
-    const enrollmentResponse = await apiRequest(
-      "/api/enrollments",
-      adminToken,
-      jsonBody({ studentId, planId })
-    );
-    expect(enrollmentResponse.status).toBe(201);
+    // Two simultaneous enrollment requests must serialize on the student lock:
+    // exactly one succeeds and the other observes the active enrollment.
+    const enrollmentResponses = await Promise.all([
+      apiRequest(
+        "/api/enrollments",
+        adminToken,
+        jsonBody({ studentId, planId })
+      ),
+      apiRequest(
+        "/api/enrollments",
+        adminToken,
+        jsonBody({ studentId, planId })
+      ),
+    ]);
 
-    const enrollment = (await enrollmentResponse.json()).data;
+    expect(enrollmentResponses.map((response) => response.status).sort()).toEqual([
+      201,
+      409,
+    ]);
+
+    const enrollmentResponse = enrollmentResponses.find(
+      (response) => response.status === 201
+    );
+    expect(enrollmentResponse).toBeDefined();
+
+    const enrollment = (await enrollmentResponse!.json()).data;
     enrollmentId = enrollment.id;
 
     expect(enrollment.status).toBe("ACTIVE");
