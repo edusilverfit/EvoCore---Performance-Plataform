@@ -73,6 +73,14 @@ describe("ExercisePerformanceService", () => {
     })).rejects.toMatchObject({ statusCode: 400, code: "INVALID_PERCEIVED_EXERTION" });
   });
 
+  it("rejects non-finite perceived exertion values", async () => {
+    await expect(new ExercisePerformanceService().record("exercise-1", {
+      setsCompleted: 3,
+      repetitionsCompleted: 10,
+      perceivedExertion: Number.NaN,
+    })).rejects.toMatchObject({ statusCode: 400, code: "INVALID_PERCEIVED_EXERTION" });
+  });
+
   it("returns the most recent performance records", async () => {
     await new ExercisePerformanceService().list("exercise-1");
     expect(mocks.findMany).toHaveBeenCalledWith({
