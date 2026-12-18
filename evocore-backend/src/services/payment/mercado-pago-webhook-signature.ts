@@ -1,13 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-const MAX_SIGNATURE_AGE_MS = 5 * 60 * 1000;
-
 export function validateMercadoPagoWebhookSignature(input: {
   signature: unknown;
   requestId: unknown;
   dataId: unknown;
   secret: string;
-  now?: number;
 }): boolean {
   const signature = typeof input.signature === "string"
     ? input.signature
@@ -41,19 +38,11 @@ export function validateMercadoPagoWebhookSignature(input: {
     return false;
   }
 
-  // Mercado Pago has emitted timestamps in both seconds and milliseconds.
+  // Validate timestamp syntax, but do not impose a freshness window:
+  // Mercado Pago retries undelivered webhooks after increasing intervals.
+  // HMAC validation plus persistent event idempotency handles replay safely.
   const rawTimestamp = Number(timestamp);
-  if (!Number.isSafeInteger(rawTimestamp)) return false;
-  const timestampMs = timestamp.length >= 13
-    ? rawTimestamp
-    : rawTimestamp * 1000;
-
-  if (
-    !Number.isSafeInteger(timestampMs) ||
-    Math.abs((input.now ?? Date.now()) - timestampMs) > MAX_SIGNATURE_AGE_MS
-  ) {
-    return false;
-  }
+  if (!Number.isSafeInteger(rawTimestamp) || rawTimestamp <= 0) return false;
 
   const manifest = `id:${dataId};request-id:${requestId};ts:${timestamp};`;
   const expected = createHmac("sha256", input.secret)
