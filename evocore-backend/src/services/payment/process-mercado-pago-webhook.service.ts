@@ -1,0 +1,252 @@
+import { prisma } from "../../lib/prisma";
+import { getMercadoPagoOrder } from "./mercado-pago.client";
+
+function toCents(value: string | number | undefined): number | null {
+  if (value === undefined) return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? Math.round(amount * 100) : null;
+}
+
+export async function processMercadoPagoOrderWebhook(input: {
+  eventId: string;
+  resourceId: string;
+  eventType: string;
+  action?: string;
+}) {
+  const alreadyProcessed = await prisma.mercadoPagoWebhookEvent.findUnique({
+    where: { id: input.eventId },
+    select: { id: true },
+  });
+
+  if (alreadyProcessed) {
+    return { duplicate: true, matched: true };
+  }
+
+  // The notification body is only a signal. Fetch the order from Mercado Pago
+  // and use that response as the authoritative source of payment state.
+  const order = await getMercadoPagoOrder(input.resourceId);
+
+  if (
+    order.id !== input.resourceId ||
+    order.type !== "online" ||
+    !order.external_reference
+  ) {
+    return { duplicate: false, matched: false };
+  }
+
+  let attempt = await prisma.paymentCheckoutAttempt.findUnique({
+    where: { externalOrderId: order.id },
+    include: { payment: true },
+  });
+
+  // A webhook can arrive before the order-creation HTTP response is persisted.
+  // In that narrow race, the external reference identifies the payment, and
+  // only an attempt that has not yet been assigned an order can be linked.
+  if (!attempt) {
+    const payment = await prisma.payment.findUnique({
+      where: { id: order.external_reference },
+      select: { id: true },
+    });
+
+    if (!payment) {
+      return { duplicate: false, matched: false };
+    }
+
+    const pendingAttempt = await prisma.paymentCheckoutAttempt.findFirst({
+      where: {
+        paymentId: payment.id,
+        externalOrderId: null,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (!pendingAttempt) {
+      return { duplicate: false, matched: false };
+    }
+
+    attempt = await prisma.paymentCheckoutAttempt.update({
+      where: { id: pendingAttempt.id },
+      data: { externalOrderId: order.id },
+      include: { payment: true },
+    });
+  }
+
+  if (
+    attempt.paymentId !== order.external_reference ||
+    toCents(order.total_amount) !== toCents(attempt.payment.amount) ||
+    (order.currency && order.currency !== "BRL")
+  ) {
+    console.error("[mercado-pago] Order validation mismatch", {
+      orderId: order.id,
+      paymentId: attempt.paymentId,
+      amountMatches:
+        toCents(order.total_amount) === toCents(attempt.payment.amount),
+      currency: order.currency ?? null,
+    });
+
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT "id"
+        FROM "payments"
+        WHERE "id" = ${attempt!.paymentId}
+        FOR UPDATE
+      `;
+
+      const duplicate = await tx.mercadoPagoWebhookEvent.findUnique({
+        where: { id: input.eventId },
+        select: { id: true },
+      });
+
+      if (duplicate) return;
+
+      await tx.paymentCheckoutAttempt.update({
+        where: { id: attempt!.id },
+        data: {
+          providerStatus: order.status,
+          providerStatusDetail: "local_order_validation_mismatch",
+        },
+      });
+
+      await tx.mercadoPagoWebhookEvent.create({
+        data: {
+          id: input.eventId,
+          resourceId: order.id,
+          eventType: input.eventType,
+          action: input.action ?? null,
+        },
+      });
+    });
+
+    return { duplicate: false, matched: true, rejected: true };
+  }
+
+  const transactionPayment = order.transactions?.payments?.find(
+    (payment) => payment.status === "processed" && payment.status_detail === "accredited"
+  ) ?? order.transactions?.payments?.[0];
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`
+      SELECT "id"
+      FROM "payments"
+      WHERE "id" = ${attempt!.paymentId}
+      FOR UPDATE
+    `;
+
+    const duplicate = await tx.mercadoPagoWebhookEvent.findUnique({
+      where: { id: input.eventId },
+      select: { id: true },
+    });
+
+    if (duplicate) {
+      return { duplicate: true, matched: true };
+    }
+
+    const payment = await tx.payment.findUnique({
+      where: { id: attempt!.paymentId },
+    });
+
+    if (!payment) {
+      return { duplicate: false, matched: false };
+    }
+
+    await tx.paymentCheckoutAttempt.update({
+      where: { id: attempt!.id },
+      data: {
+        externalOrderId: order.id,
+        providerStatus: order.status,
+        providerStatusDetail: order.status_detail ?? null,
+        providerPaymentId: transactionPayment?.id ?? null,
+      },
+    });
+
+    const wasApproved =
+      order.status === "processed" &&
+      order.status_detail === "accredited" &&
+      (toCents(order.total_paid_amount) ?? -1) >= toCents(payment.amount)!;
+
+    const wasRefunded = order.status === "refunded";
+
+    if (wasApproved && payment.status !== "PAID" && payment.status !== "REFUNDED") {
+      const paidPayment = await tx.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: "PAID",
+          paidAt: order.last_updated_date
+            ? new Date(order.last_updated_date)
+            : new Date(),
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: null,
+          action: "PAYMENT_MARKED_PAID",
+          entityType: "PAYMENT",
+          entityId: payment.id,
+          metadata: {
+            source: "MERCADO_PAGO",
+            providerOrderId: order.id,
+            providerPaymentId: transactionPayment?.id ?? null,
+            providerStatus: order.status,
+            providerStatusDetail: order.status_detail ?? null,
+          },
+        },
+      });
+
+      await tx.mercadoPagoWebhookEvent.create({
+        data: {
+          id: input.eventId,
+          resourceId: order.id,
+          eventType: input.eventType,
+          action: input.action ?? null,
+        },
+      });
+
+      return {
+        duplicate: false,
+        matched: true,
+        paid: true,
+        payment: paidPayment,
+      };
+    }
+
+    if (wasRefunded && payment.status === "PAID") {
+      const refundedPayment = await tx.payment.update({
+        where: { id: payment.id },
+        data: { status: "REFUNDED" },
+      });
+
+      await tx.mercadoPagoWebhookEvent.create({
+        data: {
+          id: input.eventId,
+          resourceId: order.id,
+          eventType: input.eventType,
+          action: input.action ?? null,
+        },
+      });
+
+      return {
+        duplicate: false,
+        matched: true,
+        refunded: true,
+        payment: refundedPayment,
+      };
+    }
+
+    await tx.mercadoPagoWebhookEvent.create({
+      data: {
+        id: input.eventId,
+        resourceId: order.id,
+        eventType: input.eventType,
+        action: input.action ?? null,
+      },
+    });
+
+    return {
+      duplicate: false,
+      matched: true,
+      paid: false,
+      status: order.status,
+    };
+  });
+}
