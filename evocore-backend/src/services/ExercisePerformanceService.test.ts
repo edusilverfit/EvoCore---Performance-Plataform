@@ -3,6 +3,7 @@ import { ExercisePerformanceService } from "./ExercisePerformanceService";
 
 const mocks = vi.hoisted(() => ({
   findExercise: vi.fn(),
+  findWorkout: vi.fn(),
   create: vi.fn(),
   findMany: vi.fn(),
 }));
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../lib/prisma", () => ({
   prisma: {
     exercise: { findUnique: mocks.findExercise },
+    workout: { findFirst: mocks.findWorkout },
     exercisePerformance: {
       create: mocks.create,
       findMany: mocks.findMany,
@@ -22,8 +24,10 @@ describe("ExercisePerformanceService", () => {
     vi.clearAllMocks();
     mocks.findExercise.mockResolvedValue({
       id: "exercise-1",
+      workoutId: "workout-1",
       workout: { studentId: "student-1" },
     });
+    mocks.findWorkout.mockResolvedValue({ id: "workout-1", studentId: "student-1", instructorId: "instructor-1" });
     mocks.create.mockResolvedValue({ id: "performance-1" });
     mocks.findMany.mockResolvedValue([]);
   });
@@ -35,7 +39,7 @@ describe("ExercisePerformanceService", () => {
       weight: 32.5,
       perceivedExertion: 8,
       notes: "  Boa execução  ",
-    });
+    }, { id: "admin-1", role: "ADMIN" });
 
     expect(mocks.create).toHaveBeenCalledWith({
       data: {
@@ -62,7 +66,7 @@ describe("ExercisePerformanceService", () => {
     await expect(new ExercisePerformanceService().record("exercise-1", {
       setsCompleted: 0,
       repetitionsCompleted: 10,
-    })).rejects.toMatchObject({ statusCode: 400, code: "INVALID_PERFORMANCE" });
+    }, { id: "admin-1", role: "ADMIN" })).rejects.toMatchObject({ statusCode: 400, code: "INVALID_PERFORMANCE" });
   });
 
   it("validates perceived exertion range", async () => {
@@ -70,7 +74,7 @@ describe("ExercisePerformanceService", () => {
       setsCompleted: 3,
       repetitionsCompleted: 10,
       perceivedExertion: 11,
-    })).rejects.toMatchObject({ statusCode: 400, code: "INVALID_PERCEIVED_EXERTION" });
+    }, { id: "admin-1", role: "ADMIN" })).rejects.toMatchObject({ statusCode: 400, code: "INVALID_PERCEIVED_EXERTION" });
   });
 
   it("rejects non-finite perceived exertion values", async () => {
@@ -78,11 +82,11 @@ describe("ExercisePerformanceService", () => {
       setsCompleted: 3,
       repetitionsCompleted: 10,
       perceivedExertion: Number.NaN,
-    })).rejects.toMatchObject({ statusCode: 400, code: "INVALID_PERCEIVED_EXERTION" });
+    }, { id: "admin-1", role: "ADMIN" })).rejects.toMatchObject({ statusCode: 400, code: "INVALID_PERCEIVED_EXERTION" });
   });
 
   it("returns the most recent performance records", async () => {
-    await new ExercisePerformanceService().list("exercise-1");
+    await new ExercisePerformanceService().list("exercise-1", { id: "admin-1", role: "ADMIN" });
     expect(mocks.findMany).toHaveBeenCalledWith({
       where: { exerciseId: "exercise-1" },
       orderBy: { performedAt: "desc" },
