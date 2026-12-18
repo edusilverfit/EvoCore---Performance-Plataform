@@ -14,11 +14,16 @@ vi.mock("axios", () => ({
   },
 }));
 
-import { createMercadoPagoOrder, getMercadoPagoOrder } from "./mercado-pago.client";
+import {
+  cancelMercadoPagoOrder,
+  createMercadoPagoOrder,
+  getMercadoPagoOrder,
+} from "./mercado-pago.client";
 
 describe("Mercado Pago Orders API client", () => {
   beforeEach(() => {
     vi.stubEnv("MERCADOPAGO_ACCESS_TOKEN", "TEST-ACCESS-TOKEN");
+    vi.stubEnv("PUBLIC_APP_URL", "https://evocore.example.test");
     mocks.post.mockReset();
     mocks.get.mockReset();
     mocks.isAxiosError.mockReset().mockReturnValue(false);
@@ -53,6 +58,14 @@ describe("Mercado Pago Orders API client", () => {
         total_amount: "49.90",
         external_reference: "payment-123",
         payer: { email: "student@example.test" },
+        config: {
+          online: {
+            success_url: "https://evocore.example.test/student-portal?payment=success",
+            failure_url: "https://evocore.example.test/student-portal?payment=failure",
+            pending_url: "https://evocore.example.test/student-portal?payment=pending",
+            auto_return: "approved",
+          },
+        },
         items: [
           {
             title: "Plano mensal",
@@ -107,6 +120,34 @@ describe("Mercado Pago Orders API client", () => {
       code: "PAYMENT_PROVIDER_NOT_CONFIGURED",
     });
     expect(mocks.get).not.toHaveBeenCalled();
+  });
+
+  it("cancels unpaid Checkout Pro orders with their own idempotency key", async () => {
+    mocks.post.mockResolvedValue({
+      data: {
+        id: "ORDER-123",
+        type: "online",
+        status: "canceled",
+        status_detail: "canceled",
+      },
+    });
+
+    const order = await cancelMercadoPagoOrder(
+      "ORDER-123",
+      "attempt-uuid-cancel"
+    );
+
+    expect(order.status).toBe("canceled");
+    expect(mocks.post).toHaveBeenCalledWith(
+      "https://api.mercadopago.com/v1/orders/ORDER-123/cancel",
+      {},
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: "Bearer TEST-ACCESS-TOKEN",
+          "X-Idempotency-Key": "attempt-uuid-cancel",
+        }),
+      })
+    );
   });
 
   it("encodes the order identifier when retrieving the authoritative state", async () => {
