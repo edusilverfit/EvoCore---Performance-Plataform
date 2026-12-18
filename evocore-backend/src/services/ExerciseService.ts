@@ -22,7 +22,7 @@ function validateExercise(data: Partial<ExerciseInput>, requireAll = false) {
   }
 
   if (data.exerciseName !== undefined) {
-    if (typeof data.exerciseName !== "string" || !data.exerciseName.trim()) {
+    if (typeof data.exerciseName !== "string" || !data.exerciseName.trim() || data.exerciseName.length > 120) {
       throw new AppError("Nome do exercício é obrigatório.", 400, "VALIDATION_ERROR");
     }
     data.exerciseName = data.exerciseName.trim();
@@ -31,7 +31,9 @@ function validateExercise(data: Partial<ExerciseInput>, requireAll = false) {
   for (const field of numericFields) {
     const value = data[field];
     if (value === undefined && !requireAll) continue;
-    if (!Number.isInteger(value) || (field === "exerciseOrder" ? Number(value) < 0 : Number(value) < 1)) {
+    const minimum = field === "exerciseOrder" || field === "restSeconds" ? 0 : 1;
+    const maximum = field === "sets" ? 30 : field === "repetitions" ? 100 : field === "restSeconds" ? 900 : 999;
+    if (!Number.isInteger(value) || Number(value) < minimum || Number(value) > maximum) {
       throw new AppError("Séries, repetições e descanso devem ser valores inteiros válidos.", 400, "INVALID_EXERCISE_PARAMETERS");
     }
   }
@@ -114,6 +116,15 @@ export class ExerciseService {
     }
 
     validateExercise(safeData);
+    if (safeData.libraryItemId) {
+      const libraryItem = await prisma.exerciseLibraryItem.findUnique({
+        where: { id: safeData.libraryItemId },
+        select: { id: true, active: true },
+      });
+      if (!libraryItem || !libraryItem.active) {
+        throw new AppError("Exercício não encontrado na biblioteca.", 404, "LIBRARY_EXERCISE_NOT_FOUND");
+      }
+    }
     if (safeData.executionNotes !== undefined && typeof safeData.executionNotes === "string") {
       safeData.executionNotes = safeData.executionNotes.trim() || null;
     }
