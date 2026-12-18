@@ -46,7 +46,7 @@ describe("AssessmentService", () => {
     await expect(
       new AssessmentService().create({
         instructorId: "instructor-1",
-      })
+      }, { id: "admin-1", role: "ADMIN" })
     ).rejects.toThrow("studentId é obrigatório");
 
     expect(mocks.findStudent).not.toHaveBeenCalled();
@@ -56,7 +56,7 @@ describe("AssessmentService", () => {
     await expect(
       new AssessmentService().create({
         studentId: "student-1",
-      })
+      }, { id: "admin-1", role: "ADMIN" })
     ).rejects.toThrow("Instrutor obrigatório.");
 
     expect(mocks.findStudent).not.toHaveBeenCalled();
@@ -68,7 +68,7 @@ describe("AssessmentService", () => {
         studentId: "student-1",
         instructorId: "instructor-1",
         weight: 0,
-      })
+      }, { id: "admin-1", role: "ADMIN" })
     ).rejects.toThrow("Peso inválido");
 
     expect(mocks.findStudent).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ describe("AssessmentService", () => {
         studentId: "student-1",
         instructorId: "instructor-1",
         height: -1,
-      })
+      }, { id: "admin-1", role: "ADMIN" })
     ).rejects.toThrow("Altura inválida");
 
     expect(mocks.findStudent).not.toHaveBeenCalled();
@@ -92,7 +92,7 @@ describe("AssessmentService", () => {
       instructorId: "instructor-1",
       weight: 80,
       height: 1.8,
-    });
+    }, { id: "admin-1", role: "ADMIN" });
 
     expect(mocks.createAssessment).toHaveBeenCalledWith({
       studentId: "student-1",
@@ -110,7 +110,7 @@ describe("AssessmentService", () => {
       studentId: "student-1",
       instructorId: "instructor-1",
       height: 1.8,
-    });
+    }, { id: "admin-1", role: "ADMIN" });
 
     expect(result.bmi).toBeNull();
   });
@@ -120,7 +120,7 @@ describe("AssessmentService", () => {
       studentId: "student-1",
       instructorId: "instructor-1",
       weight: 80,
-    });
+    }, { id: "admin-1", role: "ADMIN" });
 
     expect(result.bmi).toBeNull();
   });
@@ -129,7 +129,7 @@ describe("AssessmentService", () => {
     const result = await new AssessmentService().create({
       studentId: "student-1",
       instructorId: "instructor-1",
-    });
+    }, { id: "admin-1", role: "ADMIN" });
 
     expect(result.bmi).toBeNull();
   });
@@ -141,7 +141,7 @@ describe("AssessmentService", () => {
       new AssessmentService().create({
         studentId: "missing-student",
         instructorId: "instructor-1",
-      })
+      }, { id: "admin-1", role: "ADMIN" })
     ).rejects.toMatchObject({
       statusCode: 404,
       message: "Aluno não encontrado ou inativo.",
@@ -157,7 +157,7 @@ describe("AssessmentService", () => {
       new AssessmentService().create({
         studentId: "student-1",
         instructorId: "missing-instructor",
-      })
+      }, { id: "admin-1", role: "ADMIN" })
     ).rejects.toMatchObject({
       statusCode: 404,
       message: "Instrutor não encontrado ou inativo.",
