@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getAvailableTools: vi.fn(),
   executeTool: vi.fn(),
   sendMessage: vi.fn(),
+  findUser: vi.fn(),
 }));
 
 vi.mock("../ai.service", () => ({
@@ -23,6 +24,14 @@ vi.mock("../services/ai-chat.service", () => ({
   },
 }));
 
+vi.mock("../../lib/prisma", () => ({
+  prisma: {
+    user: {
+      findUnique: mocks.findUser,
+    },
+  },
+}));
+
 import { aiRoutes } from "./ai.routes";
 import { errorMiddleware } from "../../middlewares/error.middleware";
 import { requestIdMiddleware } from "../../middlewares/request-id.middleware";
@@ -31,11 +40,18 @@ let server: Server;
 let baseUrl: string;
 
 function token(role: string) {
+  mocks.findUser.mockResolvedValue({
+    id: "user-1",
+    role,
+    active: true,
+  });
+
   return jwt.sign({ id: "user-1", role }, process.env.JWT_SECRET!);
 }
 
 beforeEach(async () => {
   vi.stubEnv("JWT_SECRET", "test-secret-for-ai-routes");
+  mocks.findUser.mockResolvedValue(null);
   mocks.getAvailableTools.mockReturnValue([
     { name: "searchStudent", description: "Searches students." },
   ]);
