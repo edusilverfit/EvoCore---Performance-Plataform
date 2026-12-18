@@ -341,10 +341,13 @@ describe("PostgreSQL integration: protected gym management modules", () => {
         });
       }
 
-      if (workoutIds.length) {
-        await prisma.exercise.deleteMany({
-          where: { workoutId: { in: workoutIds } },
+      if (instructorIds.length) {
+        // Include workouts created by HTTP requests during the tests, not only
+        // the two initial fixtures, so teardown never leaves student FKs behind.
+        await prisma.workout.deleteMany({
+          where: { instructorId: { in: instructorIds } },
         });
+      } else if (workoutIds.length) {
         await prisma.workout.deleteMany({
           where: { id: { in: workoutIds } },
         });
