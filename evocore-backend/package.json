@@ -3,8 +3,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "tsx src/server.ts",
-    "prisma:generate": "prisma generate"
+    "start": "prisma migrate deploy && tsx src/server.ts",
+    "prisma:generate": "prisma generate",
+    "dev": "tsx watch src/server.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
