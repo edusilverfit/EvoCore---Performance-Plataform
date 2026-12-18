@@ -8,6 +8,13 @@ import { authorize } from "../middlewares/authorize.middleware";
 
 const studentRoutes = Router();
 
+studentRoutes.get(
+  "/me/portal",
+  authMiddleware,
+  authorize(["STUDENT"]),
+  StudentController.portal
+);
+
 studentRoutes.post(
   "/",
   authMiddleware,
