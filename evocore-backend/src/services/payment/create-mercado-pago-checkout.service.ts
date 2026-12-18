@@ -1,0 +1,144 @@
+import { randomUUID } from "node:crypto";
+import { prisma } from "../../lib/prisma";
+import { AppError } from "../../errors/AppError";
+import { createMercadoPagoOrder } from "./mercado-pago.client";
+
+const TERMINAL_ORDER_STATUSES = new Set([
+  "failed",
+  "canceled",
+  "cancelled",
+  "expired",
+  "refunded",
+]);
+
+export async function createMercadoPagoCheckoutService(
+  paymentId: string,
+  userId: string
+) {
+  const checkout = await prisma.$transaction(async (tx) => {
+    // Serialize attempts for a single invoice. The persistent idempotency key
+    // is reused after network failures so an uncertain retry cannot double-charge.
+    await tx.$queryRaw`
+      SELECT "id"
+      FROM "payments"
+      WHERE "id" = ${paymentId}
+      FOR UPDATE
+    `;
+
+    const payment = await tx.payment.findUnique({
+      where: { id: paymentId },
+      include: {
+        student: {
+          include: {
+            user: {
+              select: { id: true, email: true },
+            },
+          },
+        },
+        enrollment: {
+          include: {
+            plan: {
+              select: { name: true },
+            },
+          },
+        },
+        checkoutAttempts: {
+          where: { provider: "MERCADO_PAGO" },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+        },
+      },
+    });
+
+    // Use the same response for a missing invoice and another student's invoice.
+    if (!payment || payment.student.userId !== userId) {
+      throw new AppError(
+        "Cobrança não encontrada.",
+        404,
+        "RESOURCE_NOT_FOUND"
+      );
+    }
+
+    if (!payment.student.active || !payment.student.user.active) {
+      throw new AppError(
+        "A conta do aluno está inativa.",
+        403,
+        "STUDENT_ACCOUNT_INACTIVE"
+      );
+    }
+
+    if (payment.status !== "PENDING" && payment.status !== "OVERDUE") {
+      throw new AppError(
+        "Esta cobrança não está disponível para pagamento.",
+        409,
+        "PAYMENT_NOT_PAYABLE"
+      );
+    }
+
+    const latestAttempt = payment.checkoutAttempts[0];
+    const latestIsTerminal = Boolean(
+      latestAttempt?.providerStatus &&
+        TERMINAL_ORDER_STATUSES.has(latestAttempt.providerStatus.toLowerCase())
+    );
+
+    if (latestAttempt && !latestIsTerminal) {
+      return {
+        payment,
+        attempt: latestAttempt,
+        reused:
+          Boolean(latestAttempt.externalOrderId && latestAttempt.checkoutUrl),
+      };
+    }
+
+    const attempt = await tx.paymentCheckoutAttempt.create({
+      data: {
+        paymentId: payment.id,
+        provider: "MERCADO_PAGO",
+        idempotencyKey: randomUUID(),
+      },
+    });
+
+    return { payment, attempt, reused: false };
+  });
+
+  if (checkout.reused && checkout.attempt.checkoutUrl) {
+    return {
+      provider: "MERCADO_PAGO" as const,
+      orderId: checkout.attempt.externalOrderId,
+      checkoutUrl: checkout.attempt.checkoutUrl,
+    };
+  }
+
+  // If the previous request reached Mercado Pago but its response was lost,
+  // this same persisted idempotency key returns the original order.
+  const planName = checkout.payment.enrollment?.plan.name ?? "Mensalidade EvoCore";
+  const installment = checkout.payment.installmentNumber
+    ? ` · Parcela ${checkout.payment.installmentNumber}`
+    : "";
+  const description = `${planName}${installment}`;
+
+  const order = await createMercadoPagoOrder({
+    paymentId: checkout.payment.id,
+    amount: Number(checkout.payment.amount).toFixed(2),
+    description,
+    payerEmail: checkout.payment.student.user.email,
+    idempotencyKey: checkout.attempt.idempotencyKey,
+  });
+
+  const updatedAttempt = await prisma.paymentCheckoutAttempt.update({
+    where: { id: checkout.attempt.id },
+    data: {
+      externalOrderId: order.id,
+      checkoutUrl: order.checkout_url,
+      providerStatus: order.status,
+      providerStatusDetail: order.status_detail,
+      providerPaymentId: order.transactions?.payments?.[0]?.id,
+    },
+  });
+
+  return {
+    provider: "MERCADO_PAGO" as const,
+    orderId: updatedAttempt.externalOrderId,
+    checkoutUrl: updatedAttempt.checkoutUrl,
+  };
+}
