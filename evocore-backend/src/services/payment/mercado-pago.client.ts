@@ -25,6 +25,7 @@ export interface MercadoPagoOrder {
   total_amount: string;
   total_paid_amount?: string;
   currency?: string;
+  currency_id?: string;
   last_updated_date?: string;
   checkout_url?: string;
   transactions?: {
