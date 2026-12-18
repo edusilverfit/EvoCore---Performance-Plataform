@@ -8,6 +8,10 @@ on:
       - "evocore-front/**"
       - "package.json"
       - "package-lock.json"
+      - "Dockerfile.*"
+      - "compose.yaml"
+      - "README.md"
+      - "docs/**"
       - ".github/workflows/**"
   pull_request:
     paths:
