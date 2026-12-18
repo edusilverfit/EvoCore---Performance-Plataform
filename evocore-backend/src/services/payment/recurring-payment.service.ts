@@ -41,6 +41,15 @@ export async function generateRecurringPaymentsForEnrollmentService(
   enrollmentId: string
 ) {
   return prisma.$transaction(async (tx) => {
+    // Coordinate with cancellation by locking the enrollment row before
+    // deciding whether additional installments are still allowed.
+    await tx.$queryRaw`
+      SELECT "id"
+      FROM "enrollments"
+      WHERE "id" = ${enrollmentId}
+      FOR UPDATE
+    `;
+
     const enrollment = await tx.enrollment.findUnique({
       where: { id: enrollmentId },
       include: { plan: true },
@@ -50,7 +59,10 @@ export async function generateRecurringPaymentsForEnrollmentService(
       throw new AppError("Matrícula não encontrada.", 404);
     }
 
-    if (enrollment.status !== "ACTIVE") {
+    if (
+      enrollment.status !== "ACTIVE" ||
+      enrollment.endDate.getTime() < Date.now()
+    ) {
       return { enrollmentId, createdCount: 0 };
     }
 
@@ -69,7 +81,10 @@ export async function generateRecurringPaymentsForEnrollmentService(
  */
 export async function generateRecurringPaymentsService() {
   const enrollments = await prisma.enrollment.findMany({
-    where: { status: "ACTIVE" },
+    where: {
+      status: "ACTIVE",
+      endDate: { gte: new Date() },
+    },
     select: { id: true },
     orderBy: { createdAt: "asc" },
   });
