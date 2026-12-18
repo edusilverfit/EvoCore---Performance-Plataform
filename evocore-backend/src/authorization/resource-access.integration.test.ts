@@ -2,6 +2,7 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "../lib/prisma";
@@ -51,7 +52,7 @@ async function createUser(name: string, role: "ADMIN" | "INSTRUCTOR" | "STUDENT"
   const user = await prisma.user.create({
     data: {
       name,
-      email: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${crypto.randomUUID()}@integration.evocore.test`,
+      email: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${randomUUID()}@integration.evocore.test`,
       password: "not-a-real-password-hash",
       role,
       active: true,
@@ -156,7 +157,16 @@ describe.sequential("PostgreSQL integration: instructor access boundaries", () =
         });
       }
 
+      const instructorIds = [instructorAId, instructorBId].filter(Boolean);
       const workoutIds = [workoutAId, workoutBId].filter(Boolean);
+
+      // Remove every workout owned by the temporary instructors, including a
+      // workout left behind if an assertion fails halfway through a test.
+      if (instructorIds.length) {
+        await prisma.workout.deleteMany({
+          where: { instructorId: { in: instructorIds } },
+        });
+      }
       if (workoutIds.length) {
         await prisma.workout.deleteMany({
           where: { id: { in: workoutIds } },
@@ -170,7 +180,6 @@ describe.sequential("PostgreSQL integration: instructor access boundaries", () =
         });
       }
 
-      const instructorIds = [instructorAId, instructorBId].filter(Boolean);
       if (instructorIds.length) {
         await prisma.instructor.deleteMany({
           where: { id: { in: instructorIds } },
