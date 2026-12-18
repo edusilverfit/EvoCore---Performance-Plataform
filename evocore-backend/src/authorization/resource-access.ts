@@ -9,33 +9,14 @@ export type AuthenticatedActor = {
 export function instructorStudentScope(userId: string) {
   return {
     OR: [
-      {
-        workouts: {
-          some: {
-            instructor: { is: { userId } },
-          },
-        },
-      },
-      {
-        assessments: {
-          some: {
-            instructor: { is: { userId } },
-          },
-        },
-      },
-      {
-        appointments: {
-          some: {
-            instructor: { is: { userId } },
-          },
-        },
-      },
+      { workouts: { some: { instructor: { is: { userId } } } } },
+      { assessments: { some: { instructor: { is: { userId } } } } },
+      { appointments: { some: { instructor: { is: { userId } } } } },
     ],
   };
 }
 
 function forbiddenResource() {
-  // Do not reveal whether another instructor's resource exists.
   return new AppError("Recurso não encontrado.", 404, "RESOURCE_NOT_FOUND");
 }
 
@@ -113,4 +94,32 @@ export async function assertAssessmentAccess(
 
   await assertStudentAccess(actor, assessment.studentId);
   return assessment;
+}
+
+export async function assertMeasurementAccess(
+  actor: AuthenticatedActor,
+  measurementId: string
+) {
+  const measurement = await prisma.bodyMeasurement.findUnique({
+    where: { id: measurementId },
+    select: { assessmentId: true },
+  });
+
+  if (!measurement) throw forbiddenResource();
+
+  await assertAssessmentAccess(actor, measurement.assessmentId);
+}
+
+export async function assertProgressPhotoAccess(
+  actor: AuthenticatedActor,
+  progressPhotoId: string
+) {
+  const photo = await prisma.progressPhoto.findUnique({
+    where: { id: progressPhotoId },
+    select: { assessmentId: true },
+  });
+
+  if (!photo) throw forbiddenResource();
+
+  await assertAssessmentAccess(actor, photo.assessmentId);
 }
