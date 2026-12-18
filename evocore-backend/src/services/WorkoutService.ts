@@ -1,86 +1,97 @@
 import { prisma } from "../lib/prisma";
-import type { WorkoutCategory } from "@prisma/client";
+import type { WorkoutCategory, WorkoutPhase } from "@prisma/client";
 import { AppError } from "../errors/AppError";
 import { WorkoutRepository } from "../repositories/WorkoutRepository";
 
-const workoutCategories = [
-  "STRENGTH",
-  "RUNNING",
-  "CROSSFIT",
-  "HYROX",
-] as const satisfies readonly WorkoutCategory[];
+const workoutCategories = ["STRENGTH", "RUNNING", "CROSSFIT", "HYROX"] as const satisfies readonly WorkoutCategory[];
+const workoutPhases = ["BASE", "HYPERTROPHY", "STRENGTH", "DELOAD", "CONDITIONING"] as const satisfies readonly WorkoutPhase[];
 
 function isWorkoutCategory(value: unknown): value is WorkoutCategory {
   return workoutCategories.some((category) => category === value);
 }
 
+function isWorkoutPhase(value: unknown): value is WorkoutPhase {
+  return workoutPhases.some((phase) => phase === value);
+}
+
+type CreateWorkoutInput = {
+  studentId: string;
+  instructorId: string;
+  name: string;
+  notes?: string;
+  category?: unknown;
+  goal?: string;
+  startDate?: string;
+  endDate?: string;
+  durationWeeks?: number;
+  frequencyPerWeek?: number;
+  phase?: unknown;
+};
+
 export class WorkoutService {
+  private repository = new WorkoutRepository();
 
-  private repository =
-    new WorkoutRepository();
-
-  async create(data: {
-    studentId: string;
-    instructorId: string;
-    name: string;
-    notes?: string;
-    category?: unknown;
-  }, actorId: string) {
+  async create(data: CreateWorkoutInput, actorId: string) {
     const category = data.category ?? "STRENGTH";
     if (!isWorkoutCategory(category)) {
-      throw new AppError(
-        "Modalidade de treino inválida.",
-        400,
-        "INVALID_WORKOUT_CATEGORY"
-      );
+      throw new AppError("Modalidade de treino inválida.", 400, "INVALID_WORKOUT_CATEGORY");
     }
 
     if (!data.name?.trim()) {
-      throw new Error("Nome do treino é obrigatório");
+      throw new AppError("Nome do treino é obrigatório.", 400, "VALIDATION_ERROR");
     }
-
     if (!data.studentId) {
-      throw new Error("Aluno obrigatório");
+      throw new AppError("Aluno obrigatório.", 400, "VALIDATION_ERROR");
     }
-
     if (!data.instructorId) {
-      throw new Error("Instrutor obrigatório");
+      throw new AppError("Instrutor obrigatório.", 400, "VALIDATION_ERROR");
+    }
+    if (data.goal !== undefined && (typeof data.goal !== "string" || data.goal.length > 500)) {
+      throw new AppError("O objetivo deve ter até 500 caracteres.", 400, "INVALID_WORKOUT_GOAL");
+    }
+    if (data.durationWeeks !== undefined &&
+        (!Number.isInteger(data.durationWeeks) || data.durationWeeks < 1 || data.durationWeeks > 52)) {
+      throw new AppError("A duração deve estar entre 1 e 52 semanas.", 400, "INVALID_WORKOUT_DURATION");
+    }
+    if (data.frequencyPerWeek !== undefined &&
+        (!Number.isInteger(data.frequencyPerWeek) || data.frequencyPerWeek < 1 || data.frequencyPerWeek > 14)) {
+      throw new AppError("A frequência deve estar entre 1 e 14 sessões por semana.", 400, "INVALID_WORKOUT_FREQUENCY");
+    }
+    if (data.phase !== undefined && !isWorkoutPhase(data.phase)) {
+      throw new AppError("Fase de periodização inválida.", 400, "INVALID_WORKOUT_PHASE");
     }
 
-    const student =
-      await prisma.student.findUnique({
-        where: {
-          id: data.studentId
-        }
-      });
-
-    if (!student) {
-      throw new Error(
-        "Aluno não encontrado"
-      );
+    const startDate = data.startDate ? new Date(data.startDate) : undefined;
+    const endDate = data.endDate ? new Date(data.endDate) : undefined;
+    if (startDate && Number.isNaN(startDate.getTime())) {
+      throw new AppError("Data inicial inválida.", 400, "INVALID_WORKOUT_DATE");
+    }
+    if (endDate && Number.isNaN(endDate.getTime())) {
+      throw new AppError("Data final inválida.", 400, "INVALID_WORKOUT_DATE");
+    }
+    if (startDate && endDate && startDate > endDate) {
+      throw new AppError("A data final deve ser igual ou posterior à data inicial.", 400, "INVALID_WORKOUT_DATE_RANGE");
     }
 
-    const instructor =
-      await prisma.instructor.findUnique({
-        where: {
-          id: data.instructorId
-        }
-      });
+    const student = await prisma.student.findUnique({ where: { id: data.studentId } });
+    if (!student) throw new AppError("Aluno não encontrado.", 404, "STUDENT_NOT_FOUND");
 
-    if (!instructor) {
-      throw new Error(
-        "Instrutor não encontrado"
-      );
-    }
+    const instructor = await prisma.instructor.findUnique({ where: { id: data.instructorId } });
+    if (!instructor) throw new AppError("Instrutor não encontrado.", 404, "INSTRUCTOR_NOT_FOUND");
 
+    const { category: _category, startDate: _startDate, endDate: _endDate, phase: _phase, ...baseData } = data;
     const workoutData = {
-      ...data,
+      ...baseData,
+      name: data.name.trim(),
       category,
+      ...(startDate ? { startDate } : {}),
+      ...(endDate ? { endDate } : {}),
+      ...(data.phase ? { phase: data.phase } : {}),
+      ...(data.goal !== undefined ? { goal: data.goal.trim() || null } : {}),
     };
 
     return prisma.$transaction(async (tx) => {
       const workout = await this.repository.create(workoutData, tx);
-
       await tx.auditLog.create({
         data: {
           actorId,
@@ -94,7 +105,6 @@ export class WorkoutService {
           },
         },
       });
-
       return workout;
     });
   }
