@@ -3,6 +3,7 @@ import { WorkoutService } from "./WorkoutService";
 
 const mocks = vi.hoisted(() => ({
   findStudent: vi.fn(),
+  findWorkout: vi.fn(),
   findInstructor: vi.fn(),
   createWorkout: vi.fn(),
   findAllWorkout: vi.fn(),
@@ -16,6 +17,7 @@ vi.mock("../lib/prisma", () => ({
   prisma: {
     student: { findUnique: mocks.findStudent },
     instructor: { findUnique: mocks.findInstructor },
+    workout: { findFirst: mocks.findWorkout },
     $transaction: mocks.transaction,
   },
 }));
@@ -33,8 +35,8 @@ describe("WorkoutService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    mocks.findStudent.mockResolvedValue({ id: "student-1" });
-    mocks.findInstructor.mockResolvedValue({ id: "instructor-1" });
+    mocks.findStudent.mockResolvedValue({ id: "student-1", active: true, user: { active: true } });
+    mocks.findInstructor.mockResolvedValue({ id: "instructor-1", user: { active: true } });
 
     mocks.createWorkout.mockResolvedValue({
       id: "workout-1",
@@ -42,6 +44,7 @@ describe("WorkoutService", () => {
       category: "STRENGTH",
     });
 
+    mocks.findWorkout.mockResolvedValue({ id: "workout-1", studentId: "student-1", instructorId: "instructor-1" });
     mocks.findAllWorkout.mockResolvedValue([]);
     mocks.findByIdWorkout.mockResolvedValue({ id: "workout-1" });
     mocks.deleteWorkout.mockResolvedValue({ id: "workout-1" });
@@ -62,7 +65,8 @@ describe("WorkoutService", () => {
   it("defaults legacy workout requests to strength and records the category", async () => {
     const result = await new WorkoutService().create(
       validData,
-      "actor-1"
+      "actor-1",
+      "ADMIN"
     );
 
     expect(mocks.createWorkout).toHaveBeenCalledWith(
@@ -201,7 +205,7 @@ describe("WorkoutService", () => {
 
     mocks.findAllWorkout.mockResolvedValue(workouts);
 
-    const result = await new WorkoutService().findAll();
+    const result = await new WorkoutService().findAll("admin-1", "ADMIN");
 
     expect(result).toEqual(workouts);
     expect(mocks.findAllWorkout).toHaveBeenCalledTimes(1);
@@ -212,14 +216,14 @@ describe("WorkoutService", () => {
 
     mocks.findByIdWorkout.mockResolvedValue(workout);
 
-    const result = await new WorkoutService().findById("workout-1");
+    const result = await new WorkoutService().findById("workout-1", { id: "admin-1", role: "ADMIN" });
 
     expect(result).toEqual(workout);
     expect(mocks.findByIdWorkout).toHaveBeenCalledWith("workout-1");
   });
 
   it("deletes a workout by ID", async () => {
-    const result = await new WorkoutService().delete("workout-1");
+    const result = await new WorkoutService().delete("workout-1", { id: "admin-1", role: "ADMIN" });
 
     expect(mocks.deleteWorkout).toHaveBeenCalledWith("workout-1");
     expect(result).toEqual({ id: "workout-1" });
