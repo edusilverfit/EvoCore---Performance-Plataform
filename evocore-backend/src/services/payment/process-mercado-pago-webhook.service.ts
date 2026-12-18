@@ -92,14 +92,15 @@ export async function processMercadoPagoOrderWebhook(input: {
   if (
     attempt.paymentId !== order.external_reference ||
     toCents(order.total_amount) !== toCents(attempt.payment.amount) ||
-    (order.currency && order.currency !== "BRL")
+    ((order.currency ?? order.currency_id) &&
+      (order.currency ?? order.currency_id) !== "BRL")
   ) {
     console.error("[mercado-pago] Order validation mismatch", {
       orderId: order.id,
       paymentId: attempt.paymentId,
       amountMatches:
         toCents(order.total_amount) === toCents(attempt.payment.amount),
-      currency: order.currency ?? null,
+      currency: order.currency ?? order.currency_id ?? null,
     });
 
     await prisma.$transaction(async (tx) => {
@@ -184,6 +185,87 @@ export async function processMercadoPagoOrderWebhook(input: {
 
     const wasRefunded = order.status === "refunded";
 
+    // A provider-side settlement must never silently override a local
+    // cancellation. Record an explicit reconciliation event for an operator.
+    if (wasApproved && payment.status === "CANCELLED") {
+      await tx.paymentCheckoutAttempt.update({
+        where: { id: attempt!.id },
+        data: { providerStatusDetail: "paid_after_local_cancellation" },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: null,
+          action: "PAYMENT_RECONCILIATION_REQUIRED",
+          entityType: "PAYMENT",
+          entityId: payment.id,
+          metadata: {
+            source: "MERCADO_PAGO",
+            reason: "paid_after_local_cancellation",
+            providerOrderId: order.id,
+            providerPaymentId: transactionPayment?.id ?? null,
+            amount: order.total_paid_amount ?? order.total_amount,
+          },
+        },
+      });
+
+      await tx.mercadoPagoWebhookEvent.create({
+        data: {
+          id: input.eventId,
+          resourceId: order.id,
+          eventType: input.eventType,
+          action: input.action ?? null,
+        },
+      });
+
+      return {
+        duplicate: false,
+        matched: true,
+        reconciliationRequired: true,
+        paymentStatus: payment.status,
+      };
+    }
+
+    if (
+      order.status === "charged_back" ||
+      order.status_detail === "partially_refunded"
+    ) {
+      await tx.auditLog.create({
+        data: {
+          actorId: null,
+          action: "PAYMENT_RECONCILIATION_REQUIRED",
+          entityType: "PAYMENT",
+          entityId: payment.id,
+          metadata: {
+            source: "MERCADO_PAGO",
+            reason:
+              order.status === "charged_back"
+                ? "chargeback"
+                : "partial_refund",
+            providerOrderId: order.id,
+            providerStatus: order.status,
+            providerStatusDetail: order.status_detail ?? null,
+          },
+        },
+      });
+
+      await tx.mercadoPagoWebhookEvent.create({
+        data: {
+          id: input.eventId,
+          resourceId: order.id,
+          eventType: input.eventType,
+          action: input.action ?? null,
+        },
+      });
+
+      return {
+        duplicate: false,
+        matched: true,
+        reconciliationRequired: true,
+        providerStatus: order.status,
+      };
+    }
+
     if (wasApproved && payment.status !== "PAID" && payment.status !== "REFUNDED") {
       const paidPayment = await tx.payment.update({
         where: { id: payment.id },
@@ -228,10 +310,24 @@ export async function processMercadoPagoOrderWebhook(input: {
       };
     }
 
-    if (wasRefunded && payment.status === "PAID") {
+    if (wasRefunded && payment.status !== "REFUNDED" && payment.status !== "CANCELLED") {
       const refundedPayment = await tx.payment.update({
         where: { id: payment.id },
         data: { status: "REFUNDED" },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          actorId: null,
+          action: "PAYMENT_REFUNDED",
+          entityType: "PAYMENT",
+          entityId: payment.id,
+          metadata: {
+            source: "MERCADO_PAGO",
+            providerOrderId: order.id,
+            providerPaymentId: transactionPayment?.id ?? null,
+          },
+        },
       });
 
       await tx.mercadoPagoWebhookEvent.create({
