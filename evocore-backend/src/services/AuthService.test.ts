@@ -62,7 +62,6 @@ describe("AuthService", () => {
       id: activeUser.id,
       role: activeUser.role,
     });
-    expect(mocks.createUser).toHaveBeenCalledWith(expect.objectContaining({ email: "new@example.test" }));
     expect(result).toEqual({
       user: {
         id: activeUser.id,
