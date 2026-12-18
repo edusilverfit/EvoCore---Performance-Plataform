@@ -44,6 +44,10 @@ jobs:
         run: npm run prisma:generate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Validate Prisma schema and migrations
+        run: npx prisma validate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
       - name: Run backend tests
         run: npx vitest run --config vitest.config.ts
         env:
