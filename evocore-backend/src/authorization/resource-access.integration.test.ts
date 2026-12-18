@@ -1,17 +1,35 @@
+import { randomUUID } from "node:crypto";
 import express from "express";
 import jwt from "jsonwebtoken";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "../lib/prisma";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
+import { assessmentRoutes } from "../routes/assessment.routes";
+import { attendanceRoutes } from "../routes/attendance.routes";
+import { exerciseRoutes } from "../routes/exercise.routes";
+import { measurementRoutes } from "../routes/measurement.routes";
+import { progressPhotoRoutes } from "../routes/progressPhoto.routes";
 import { studentRoutes } from "../routes/student.routes";
 import { workoutRoutes } from "../routes/workout.routes";
 
 const JWT_SECRET = "evocore-postgres-integration-test-secret";
+
+const mocks = vi.hoisted(() => ({
+  uploadImage: vi.fn(),
+}));
+
+// Keep the PostgreSQL suite independent from Cloudinary credentials and
+// assert that unauthorized uploads never reach the external storage adapter.
+vi.mock("../services/UploadService", () => ({
+  UploadService: class {
+    uploadImage = mocks.uploadImage;
+  },
+}));
+
 
 let server: Server;
 let baseUrl: string;
@@ -26,6 +44,16 @@ let studentAUserId = "";
 let studentBUserId = "";
 let workoutAId = "";
 let workoutBId = "";
+let exerciseAId = "";
+let exerciseBId = "";
+let assessmentAId = "";
+let assessmentBId = "";
+let createdAssessmentId = "";
+let measurementAId = "";
+let measurementBId = "";
+let progressPhotoAId = "";
+let progressPhotoBId = "";
+let membershipPlanId = "";
 
 function createToken(userId: string, role: string) {
   return jwt.sign({ id: userId, role }, JWT_SECRET, {
@@ -63,7 +91,7 @@ async function createUser(name: string, role: "ADMIN" | "INSTRUCTOR" | "STUDENT"
   return user.id;
 }
 
-describe("PostgreSQL integration: instructor access boundaries", () => {
+describe("PostgreSQL integration: protected gym management modules", () => {
   beforeAll(async () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
 
@@ -96,7 +124,8 @@ describe("PostgreSQL integration: instructor access boundaries", () => {
     studentAId = studentA.id;
     studentBId = studentB.id;
 
-    const [workoutA, workoutB] = await Promise.all([
+    const now = new Date();
+    const [workoutA, workoutB, membershipPlan] = await Promise.all([
       prisma.workout.create({
         data: {
           name: "Workout owned by Instructor A",
@@ -115,16 +144,154 @@ describe("PostgreSQL integration: instructor access boundaries", () => {
         },
         select: { id: true },
       }),
+      prisma.membershipPlan.create({
+        data: {
+          name: `Integration plan ${randomUUID()}`,
+          price: 99.9,
+          durationMonths: 1,
+          active: true,
+        },
+        select: { id: true },
+      }),
     ]);
 
     workoutAId = workoutA.id;
     workoutBId = workoutB.id;
+    membershipPlanId = membershipPlan.id;
+
+    const [exerciseA, exerciseB] = await Promise.all([
+      prisma.exercise.create({
+        data: {
+          workoutId: workoutAId,
+          exerciseName: "Integration squat A",
+          sets: 3,
+          repetitions: 10,
+          restSeconds: 60,
+          exerciseOrder: 1,
+          weight: 30,
+        },
+        select: { id: true },
+      }),
+      prisma.exercise.create({
+        data: {
+          workoutId: workoutBId,
+          exerciseName: "Integration run B",
+          sets: 3,
+          repetitions: 10,
+          restSeconds: 60,
+          exerciseOrder: 1,
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    exerciseAId = exerciseA.id;
+    exerciseBId = exerciseB.id;
+
+    const [assessmentA, assessmentB] = await Promise.all([
+      prisma.physicalAssessment.create({
+        data: {
+          studentId: studentAId,
+          instructorId: instructorAId,
+          weight: 80,
+          height: 1.8,
+          bmi: 24.69,
+          observations: "Integration fixture A",
+        },
+        select: { id: true },
+      }),
+      prisma.physicalAssessment.create({
+        data: {
+          studentId: studentBId,
+          instructorId: instructorBId,
+          weight: 70,
+          height: 1.7,
+          bmi: 24.22,
+          observations: "Integration fixture B",
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    assessmentAId = assessmentA.id;
+    assessmentBId = assessmentB.id;
+
+    const [measurementA, measurementB, photoA, photoB] = await Promise.all([
+      prisma.bodyMeasurement.create({
+        data: {
+          assessmentId: assessmentAId,
+          chest: 100,
+          waist: 80,
+          abdomen: 85,
+        },
+        select: { id: true },
+      }),
+      prisma.bodyMeasurement.create({
+        data: {
+          assessmentId: assessmentBId,
+          chest: 95,
+          waist: 78,
+          abdomen: 82,
+        },
+        select: { id: true },
+      }),
+      prisma.progressPhoto.create({
+        data: {
+          assessmentId: assessmentAId,
+          frontPhotoUrl: "https://integration.evocore.test/student-a-front.jpg",
+          notes: "Integration fixture A",
+        },
+        select: { id: true },
+      }),
+      prisma.progressPhoto.create({
+        data: {
+          assessmentId: assessmentBId,
+          frontPhotoUrl: "https://integration.evocore.test/student-b-front.jpg",
+          notes: "Integration fixture B",
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    measurementAId = measurementA.id;
+    measurementBId = measurementB.id;
+    progressPhotoAId = photoA.id;
+    progressPhotoBId = photoB.id;
+
+    const startDate = new Date(now);
+    startDate.setDate(startDate.getDate() - 1);
+    const endDate = new Date(now);
+    endDate.setDate(endDate.getDate() + 30);
+
+    await prisma.enrollment.createMany({
+      data: [
+        {
+          studentId: studentAId,
+          planId: membershipPlanId,
+          startDate,
+          endDate,
+          status: "ACTIVE",
+        },
+        {
+          studentId: studentBId,
+          planId: membershipPlanId,
+          startDate,
+          endDate,
+          status: "ACTIVE",
+        },
+      ],
+    });
 
     const app = express();
     app.use(requestIdMiddleware);
     app.use(express.json());
     app.use("/students", studentRoutes);
     app.use("/workouts", workoutRoutes);
+    app.use("/assessments", assessmentRoutes);
+    app.use("/attendance", attendanceRoutes);
+    app.use("/exercises", exerciseRoutes);
+    app.use("/measurements", measurementRoutes);
+    app.use("/progress-photos", progressPhotoRoutes);
     app.use(errorMiddleware);
 
     server = await new Promise<Server>((resolve) => {
@@ -149,6 +316,14 @@ describe("PostgreSQL integration: instructor access boundaries", () => {
       studentAUserId,
       studentBUserId,
     ].filter(Boolean);
+    const instructorIds = [instructorAId, instructorBId].filter(Boolean);
+    const studentIds = [studentAId, studentBId].filter(Boolean);
+    const workoutIds = [workoutAId, workoutBId].filter(Boolean);
+    const assessmentIds = [
+      assessmentAId,
+      assessmentBId,
+      createdAssessmentId,
+    ].filter(Boolean);
 
     try {
       if (userIds.length) {
@@ -157,24 +332,43 @@ describe("PostgreSQL integration: instructor access boundaries", () => {
         });
       }
 
-      const instructorIds = [instructorAId, instructorBId].filter(Boolean);
-      const workoutIds = [workoutAId, workoutBId].filter(Boolean);
+      if (studentIds.length) {
+        await prisma.attendance.deleteMany({
+          where: { studentId: { in: studentIds } },
+        });
+        await prisma.exercisePerformance.deleteMany({
+          where: { studentId: { in: studentIds } },
+        });
+      }
 
-      // Remove every workout owned by the temporary instructors, including a
-      // workout left behind if an assertion fails halfway through a test.
       if (instructorIds.length) {
+        // Include workouts created by HTTP requests during the tests, not only
+        // the two initial fixtures, so teardown never leaves student FKs behind.
         await prisma.workout.deleteMany({
           where: { instructorId: { in: instructorIds } },
         });
-      }
-      if (workoutIds.length) {
+      } else if (workoutIds.length) {
         await prisma.workout.deleteMany({
           where: { id: { in: workoutIds } },
         });
       }
 
-      const studentIds = [studentAId, studentBId].filter(Boolean);
+      if (assessmentIds.length) {
+        await prisma.bodyMeasurement.deleteMany({
+          where: { assessmentId: { in: assessmentIds } },
+        });
+        await prisma.progressPhoto.deleteMany({
+          where: { assessmentId: { in: assessmentIds } },
+        });
+        await prisma.physicalAssessment.deleteMany({
+          where: { id: { in: assessmentIds } },
+        });
+      }
+
       if (studentIds.length) {
+        await prisma.enrollment.deleteMany({
+          where: { studentId: { in: studentIds } },
+        });
         await prisma.student.deleteMany({
           where: { id: { in: studentIds } },
         });
@@ -183,6 +377,12 @@ describe("PostgreSQL integration: instructor access boundaries", () => {
       if (instructorIds.length) {
         await prisma.instructor.deleteMany({
           where: { id: { in: instructorIds } },
+        });
+      }
+
+      if (membershipPlanId) {
+        await prisma.membershipPlan.deleteMany({
+          where: { id: membershipPlanId },
         });
       }
 
@@ -195,7 +395,7 @@ describe("PostgreSQL integration: instructor access boundaries", () => {
     }
   }, 30_000);
 
-  it("rejects unauthenticated requests before querying protected resources", async () => {
+  it("requires authentication before exposing protected resources", async () => {
     const response = await apiRequest("/workouts");
 
     expect(response.status).toBe(401);
@@ -299,10 +499,242 @@ describe("PostgreSQL integration: instructor access boundaries", () => {
       instructorId: instructorAId,
       studentId: studentAId,
     });
+  });
 
-    await prisma.auditLog.deleteMany({
-      where: { entityId: body.data.id, actorId: instructorAUserId },
+  it("creates physical assessments using the authenticated instructor, not a spoofed instructorId", async () => {
+    const response = await apiRequest(
+      "/assessments",
+      createToken(instructorAUserId, "INSTRUCTOR"),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          studentId: studentAId,
+          instructorId: instructorBId,
+          weight: 80,
+          height: 1.8,
+          observations: "Assessment created through the real HTTP route",
+        }),
+      }
+    );
+
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.success).toBe(true);
+
+    createdAssessmentId = body.data.id;
+    const persisted = await prisma.physicalAssessment.findUnique({
+      where: { id: createdAssessmentId },
+      select: { studentId: true, instructorId: true, bmi: true },
     });
-    await prisma.workout.delete({ where: { id: body.data.id } });
+
+    expect(persisted?.studentId).toBe(studentAId);
+    expect(persisted?.instructorId).toBe(instructorAId);
+    expect(Number(persisted?.bmi)).toBe(24.69);
+  });
+
+  it("allows an instructor to read their own assessment and hides another instructor's assessment", async () => {
+    const ownResponse = await apiRequest(
+      `/assessments/${assessmentAId}`,
+      createToken(instructorAUserId, "INSTRUCTOR")
+    );
+    const foreignResponse = await apiRequest(
+      `/assessments/${assessmentAId}`,
+      createToken(instructorBUserId, "INSTRUCTOR")
+    );
+
+    expect(ownResponse.status).toBe(200);
+    expect((await ownResponse.json()).data.id).toBe(assessmentAId);
+    expect(foreignResponse.status).toBe(404);
+    expect(await foreignResponse.json()).toMatchObject({
+      success: false,
+      code: "RESOURCE_NOT_FOUND",
+    });
+  });
+
+  it("restricts body measurements by their parent assessment", async () => {
+    const ownResponse = await apiRequest(
+      `/measurements/assessment/${assessmentAId}`,
+      createToken(instructorAUserId, "INSTRUCTOR")
+    );
+    expect(ownResponse.status).toBe(200);
+    expect((await ownResponse.json()).data.id).toBe(measurementAId);
+
+    const foreignRead = await apiRequest(
+      `/measurements/assessment/${assessmentAId}`,
+      createToken(instructorBUserId, "INSTRUCTOR")
+    );
+    expect(foreignRead.status).toBe(404);
+
+    const ownerUpdate = await apiRequest(
+      `/measurements/${measurementAId}`,
+      createToken(instructorAUserId, "INSTRUCTOR"),
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ waist: 77 }),
+      }
+    );
+    expect(ownerUpdate.status).toBe(200);
+
+    const foreignUpdate = await apiRequest(
+      `/measurements/${measurementAId}`,
+      createToken(instructorBUserId, "INSTRUCTOR"),
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ waist: 60 }),
+      }
+    );
+    expect(foreignUpdate.status).toBe(404);
+
+    const persisted = await prisma.bodyMeasurement.findUnique({
+      where: { id: measurementAId },
+      select: { waist: true },
+    });
+    expect(Number(persisted?.waist)).toBe(77);
+  });
+
+  it("restricts progress photos and checks authorization before accepting private uploads", async () => {
+    const ownResponse = await apiRequest(
+      `/progress-photos/assessment/${assessmentAId}`,
+      createToken(instructorAUserId, "INSTRUCTOR")
+    );
+    expect(ownResponse.status).toBe(200);
+    expect((await ownResponse.json()).data.id).toBe(progressPhotoAId);
+
+    const foreignUpdate = await apiRequest(
+      `/progress-photos/${progressPhotoAId}`,
+      createToken(instructorBUserId, "INSTRUCTOR"),
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ notes: "Unauthorized overwrite" }),
+      }
+    );
+    expect(foreignUpdate.status).toBe(404);
+
+    const form = new FormData();
+    form.set("assessmentId", assessmentBId);
+    form.set("notes", "This upload must be rejected before storage");
+    const foreignUpload = await apiRequest(
+      "/progress-photos/upload",
+      createToken(instructorAUserId, "INSTRUCTOR"),
+      { method: "POST", body: form }
+    );
+    expect(foreignUpload.status).toBe(404);
+    expect(mocks.uploadImage).not.toHaveBeenCalled();
+
+    const persisted = await prisma.progressPhoto.findUnique({
+      where: { id: progressPhotoAId },
+      select: { notes: true },
+    });
+    expect(persisted?.notes).toBe("Integration fixture A");
+  });
+
+  it("checks students into attendance only within the instructor's roster and scopes attendance summaries", async () => {
+    const checkIn = await apiRequest(
+      "/attendance/check-in",
+      createToken(instructorAUserId, "INSTRUCTOR"),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ studentId: studentAId }),
+      }
+    );
+    expect(checkIn.status).toBe(201);
+
+    const foreignCheckIn = await apiRequest(
+      "/attendance/check-in",
+      createToken(instructorBUserId, "INSTRUCTOR"),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ studentId: studentAId }),
+      }
+    );
+    expect(foreignCheckIn.status).toBe(404);
+
+    const duplicateCheckIn = await apiRequest(
+      "/attendance/check-in",
+      createToken(instructorAUserId, "INSTRUCTOR"),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ studentId: studentAId }),
+      }
+    );
+    expect(duplicateCheckIn.status).toBe(409);
+
+    const today = await apiRequest(
+      "/attendance/today",
+      createToken(instructorAUserId, "INSTRUCTOR")
+    );
+    expect(today.status).toBe(200);
+    const todayBody = await today.json();
+    expect(todayBody.data).toHaveLength(1);
+    expect(todayBody.data[0].student.id).toBe(studentAId);
+
+    const count = await apiRequest(
+      "/attendance/today/count",
+      createToken(instructorAUserId, "INSTRUCTOR")
+    );
+    expect(count.status).toBe(200);
+    expect((await count.json()).data.totalAttendances).toBe(1);
+
+    const ownHistory = await apiRequest(
+      `/attendance/student/${studentAId}`,
+      createToken(instructorAUserId, "INSTRUCTOR")
+    );
+    expect(ownHistory.status).toBe(200);
+    expect((await ownHistory.json()).data).toHaveLength(1);
+
+    const foreignHistory = await apiRequest(
+      `/attendance/student/${studentAId}`,
+      createToken(instructorBUserId, "INSTRUCTOR")
+    );
+    expect(foreignHistory.status).toBe(404);
+  });
+
+  it("records and reads exercise performance only for the owning instructor and derives studentId from the workout", async () => {
+    const record = await apiRequest(
+      `/exercises/${exerciseAId}/performance`,
+      createToken(instructorAUserId, "INSTRUCTOR"),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          setsCompleted: 4,
+          repetitionsCompleted: 10,
+          weight: 32.5,
+          perceivedExertion: 8,
+          notes: "Progress recorded in integration test",
+          studentId: studentBId,
+        }),
+      }
+    );
+
+    expect(record.status).toBe(201);
+    const recordBody = await record.json();
+    const persisted = await prisma.exercisePerformance.findUnique({
+      where: { id: recordBody.data.id },
+      select: { studentId: true, exerciseId: true, weight: true },
+    });
+    expect(persisted?.studentId).toBe(studentAId);
+    expect(persisted?.exerciseId).toBe(exerciseAId);
+    expect(Number(persisted?.weight)).toBe(32.5);
+
+    const ownHistory = await apiRequest(
+      `/exercises/${exerciseAId}/performance`,
+      createToken(instructorAUserId, "INSTRUCTOR")
+    );
+    expect(ownHistory.status).toBe(200);
+    expect((await ownHistory.json()).data).toHaveLength(1);
+
+    const foreignHistory = await apiRequest(
+      `/exercises/${exerciseAId}/performance`,
+      createToken(instructorBUserId, "INSTRUCTOR")
+    );
+    expect(foreignHistory.status).toBe(404);
   });
 });

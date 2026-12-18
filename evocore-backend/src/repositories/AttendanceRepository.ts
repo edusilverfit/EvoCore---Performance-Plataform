@@ -5,10 +5,17 @@ import { instructorStudentScope } from "../authorization/resource-access";
 export class AttendanceRepository {
   async create(studentId: string) {
     return prisma.$transaction(async (tx) => {
+      // pg_advisory_xact_lock returns PostgreSQL's void type, which the
+      // Prisma PostgreSQL adapter cannot deserialize as a query result.
+      // Materialize the lock operation and return a supported scalar instead.
       await tx.$queryRaw`
-        SELECT pg_advisory_xact_lock(
-          hashtextextended(${studentId}, 0)
+        WITH advisory_lock AS MATERIALIZED (
+          SELECT pg_advisory_xact_lock(
+            hashtextextended(${studentId}, 0)
+          )
         )
+        SELECT 1::int AS locked
+        FROM advisory_lock
       `;
 
       const startOfDay = new Date();
