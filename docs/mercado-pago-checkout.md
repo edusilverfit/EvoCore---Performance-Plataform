@@ -10,6 +10,7 @@ Configure no backend/Railway:
 | --- | --- |
 | `MERCADOPAGO_ACCESS_TOKEN` | Access Token privado da aplicação Mercado Pago. |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Assinatura secreta gerada na configuração de Webhooks da aplicação. |
+| `PUBLIC_APP_URL` | URL HTTPS pública do EvoCore para retorno do Checkout Pro. Opcional quando `RAILWAY_PUBLIC_DOMAIN` está disponível. |
 
 Use primeiro credenciais de teste. Não coloque o Access Token ou a assinatura secreta no frontend, em arquivos versionados ou em variáveis `VITE_*`.
 
@@ -31,7 +32,7 @@ URL da API de produção do EvoCore:
 https://evocore.up.railway.app/api/payments/mercado-pago/webhook
 ```
 
-O webhook precisa enviar `data.id` como query parameter, além dos headers `x-signature` e `x-request-id`. O backend valida HMAC-SHA256, tolerância de cinco minutos e consulta a order na API do Mercado Pago antes de atualizar qualquer cobrança.
+O webhook precisa enviar `data.id` como query parameter, além dos headers `x-signature` e `x-request-id`. O backend valida a assinatura HMAC-SHA256 e consulta a order na API do Mercado Pago antes de atualizar qualquer cobrança. A validação não impõe uma janela artificial de expiração à assinatura, permitindo retries legítimos do Mercado Pago; eventos já processados são deduplicados pelo identificador persistido no PostgreSQL.
 
 ## Fluxo implementado
 
@@ -41,7 +42,7 @@ O webhook precisa enviar `data.id` como query parameter, além dos headers `x-si
 4. O portal mostra o botão **Pagar com Mercado Pago**.
 5. O Mercado Pago notifica o EvoCore quando a order muda.
 6. O backend valida a assinatura, consulta `GET /v1/orders/{id}`, confere referência externa, valor e moeda, e então reconcilia o pagamento.
-7. Notificações repetidas são deduplicadas no PostgreSQL. Apenas uma order com status `processed` e detalhe `accredited` confirma a cobrança como paga. Orders reembolsadas atualizam o status para `REFUNDED`.
+7. Notificações repetidas são deduplicadas no PostgreSQL. Apenas uma order com status `processed` e detalhe `accredited` confirma a cobrança como paga. Orders reembolsadas atualizam o status para `REFUNDED`. Ao cancelar uma cobrança ou matrícula, o EvoCore também consulta e cancela primeiro os checkouts remotos ainda abertos. Se o Mercado Pago já estiver processando ou tiver concluído a cobrança, o cancelamento local é bloqueado para evitar divergência. Uma aprovação que chegar depois de um cancelamento local gera um evento de auditoria para conciliação manual.
 
 O retorno do navegador ao EvoCore nunca é usado como prova de pagamento.
 
