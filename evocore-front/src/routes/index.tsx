@@ -25,6 +25,7 @@ import InstructorRequests from "../pages/InstructorRequests";
 import AccessControl from "../pages/AccessControl";
 import ExerciseLibrary from "../pages/ExerciseLibrary";
 import StudentPortal from "../pages/StudentPortal";
+import MembershipPlans from "../pages/MembershipPlans";
 
 export function AppRoutes() {
   return (
@@ -49,6 +50,11 @@ export function AppRoutes() {
         <Route
           path="/instructor-requests"
           element={<ProtectedRoute allowedRoles={["ADMIN"]}><InstructorRequests /></ProtectedRoute>}
+        />
+
+        <Route
+          path="/membership-plans"
+          element={<ProtectedRoute allowedRoles={["ADMIN"]}><MembershipPlans /></ProtectedRoute>}
         />
 
         <Route
