@@ -3,6 +3,7 @@ import { AssessmentService } from "./AssessmentService";
 
 const mocks = vi.hoisted(() => ({
   findStudent: vi.fn(),
+  findExistingAssessment: vi.fn(),
   findInstructor: vi.fn(),
   createAssessment: vi.fn(),
   findAssessmentById: vi.fn(),
@@ -14,6 +15,7 @@ vi.mock("../lib/prisma", () => ({
   prisma: {
     student: { findUnique: mocks.findStudent },
     instructor: { findUnique: mocks.findInstructor },
+    physicalAssessment: { findUnique: mocks.findExistingAssessment },
   },
 }));
 
@@ -30,9 +32,10 @@ describe("AssessmentService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    mocks.findStudent.mockResolvedValue({ id: "student-1" });
-    mocks.findInstructor.mockResolvedValue({ id: "instructor-1" });
+    mocks.findStudent.mockResolvedValue({ id: "student-1", active: true, user: { active: true } });
+    mocks.findInstructor.mockResolvedValue({ id: "instructor-1", user: { active: true } });
 
+    mocks.findExistingAssessment.mockResolvedValue({ id: "assessment-1", studentId: "student-1" });
     mocks.createAssessment.mockImplementation(async (assessment) => assessment);
     mocks.findAssessmentById.mockResolvedValue({ id: "assessment-1" });
     mocks.findAssessmentsByStudent.mockResolvedValue([]);
@@ -54,7 +57,7 @@ describe("AssessmentService", () => {
       new AssessmentService().create({
         studentId: "student-1",
       })
-    ).rejects.toThrow("instructorId é obrigatório");
+    ).rejects.toThrow("Instrutor obrigatório.");
 
     expect(mocks.findStudent).not.toHaveBeenCalled();
   });
@@ -141,7 +144,7 @@ describe("AssessmentService", () => {
       })
     ).rejects.toMatchObject({
       statusCode: 404,
-      message: "Aluno não encontrado",
+      message: "Aluno não encontrado ou inativo.",
     });
 
     expect(mocks.findInstructor).not.toHaveBeenCalled();
@@ -157,14 +160,14 @@ describe("AssessmentService", () => {
       })
     ).rejects.toMatchObject({
       statusCode: 404,
-      message: "Instrutor não encontrado",
+      message: "Instrutor não encontrado ou inativo.",
     });
 
     expect(mocks.createAssessment).not.toHaveBeenCalled();
   });
 
   it("finds an assessment by ID", async () => {
-    const result = await new AssessmentService().findById("assessment-1");
+    const result = await new AssessmentService().findById("assessment-1", { id: "admin-1", role: "ADMIN" });
 
     expect(mocks.findAssessmentById).toHaveBeenCalledWith("assessment-1");
     expect(result).toEqual({ id: "assessment-1" });
@@ -175,14 +178,14 @@ describe("AssessmentService", () => {
 
     mocks.findAssessmentsByStudent.mockResolvedValue(assessments);
 
-    const result = await new AssessmentService().findByStudent("student-1");
+    const result = await new AssessmentService().findByStudent("student-1", { id: "admin-1", role: "ADMIN" });
 
     expect(mocks.findAssessmentsByStudent).toHaveBeenCalledWith("student-1");
     expect(result).toEqual(assessments);
   });
 
   it("deletes an assessment by ID", async () => {
-    const result = await new AssessmentService().delete("assessment-1");
+    const result = await new AssessmentService().delete("assessment-1", { id: "admin-1", role: "ADMIN" });
 
     expect(mocks.deleteAssessment).toHaveBeenCalledWith("assessment-1");
     expect(result).toEqual({ id: "assessment-1" });
