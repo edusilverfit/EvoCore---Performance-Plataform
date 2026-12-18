@@ -97,9 +97,15 @@ export async function getStudentPortalService(userId: string) {
   }
 
   const now = new Date();
-  const overduePayments = student.payments.filter(
-    (payment) => payment.status === "OVERDUE" || (payment.status === "PENDING" && payment.dueDate < now),
-  );
+  const overduePayments = await prisma.payment.count({
+    where: {
+      studentId: student.id,
+      OR: [
+        { status: "OVERDUE" },
+        { status: "PENDING", dueDate: { lt: now } },
+      ],
+    },
+  });
 
   return {
     student: {
@@ -117,7 +123,7 @@ export async function getStudentPortalService(userId: string) {
       totalAttendances: student._count.attendance,
       totalAssessments: student._count.assessments,
       totalPayments: student._count.payments,
-      overduePayments: overduePayments.length,
+      overduePayments,
     },
   };
 }
