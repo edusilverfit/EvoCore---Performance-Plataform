@@ -97,8 +97,10 @@ model Enrollment {
   planId    String
   startDate DateTime
   endDate   DateTime
-  status    EnrollmentStatus
-  createdAt DateTime         @default(now())
+  status        EnrollmentStatus
+  billingAmount       Decimal          @db.Decimal(10, 2)
+  billingInstallments Int
+  createdAt           DateTime         @default(now())
   updatedAt DateTime         @updatedAt
   plan      MembershipPlan   @relation(fields: [planId], references: [id])
   student   Student          @relation(fields: [studentId], references: [id])
@@ -116,14 +118,16 @@ model Payment {
   amount       Decimal       @db.Decimal(10, 2)
   dueDate      DateTime
   paidAt       DateTime?
-  status       PaymentStatus @default(PENDING)
-  createdAt    DateTime      @default(now())
+  status            PaymentStatus @default(PENDING)
+  installmentNumber Int?
+  createdAt         DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   enrollment   Enrollment?   @relation(fields: [enrollmentId], references: [id])
   student      Student       @relation(fields: [studentId], references: [id])
 
   @@index([studentId])
   @@index([status])
+  @@unique([enrollmentId, installmentNumber])
   @@map("payments")
 }
 

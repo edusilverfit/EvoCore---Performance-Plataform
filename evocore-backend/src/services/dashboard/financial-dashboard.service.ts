@@ -234,7 +234,10 @@ export async function financialDashboardService() {
   for (const payment of payments) {
     const amount = Number(payment.amount);
 
-    totalRevenue += amount;
+    // Cancelled invoices are historical records, not collectible revenue.
+    if (payment.status !== "CANCELLED") {
+      totalRevenue += amount;
+    }
 
     if (payment.status === "PAID") {
       receivedRevenue += amount;

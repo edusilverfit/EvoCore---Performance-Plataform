@@ -408,7 +408,9 @@ describe("PostgreSQL integration: financial modules", () => {
     const expected = ledger.reduce(
       (totals, payment) => {
         const amount = Number(payment.amount);
-        totals.totalRevenue += amount;
+        if (payment.status !== "CANCELLED") {
+          totals.totalRevenue += amount;
+        }
 
         if (payment.status === "PAID") {
           totals.receivedRevenue += amount;

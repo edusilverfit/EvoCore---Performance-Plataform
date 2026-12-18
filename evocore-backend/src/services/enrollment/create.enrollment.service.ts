@@ -1,5 +1,7 @@
 import { prisma } from "../../lib/prisma";
 import { AppError } from "../../errors/AppError";
+import { ensureRecurringInstallments } from "../payment/recurring-payment.service";
+import { addMonthsPreservingMonthEnd } from "../payment/recurring-billing.utils";
 
 interface CreateEnrollmentDTO {
   studentId: string;
@@ -9,79 +11,79 @@ interface CreateEnrollmentDTO {
 export async function createEnrollmentService(
   data: CreateEnrollmentDTO
 ) {
-  const student =
-    await prisma.student.findUnique({
-      where: {
-        id: data.studentId,
-      },
+  return prisma.$transaction(async (tx) => {
+    // Serialize enrollment creation per student. The lock is transaction-scoped
+    // and returns a scalar because PostgreSQL's advisory-lock function returns void.
+    await tx.$queryRaw`
+      WITH advisory_lock AS MATERIALIZED (
+        SELECT pg_advisory_xact_lock(
+          hashtextextended(${data.studentId}, 0)
+        )
+      )
+      SELECT 1::int AS locked
+      FROM advisory_lock
+    `;
+
+    const student = await tx.student.findUnique({
+      where: { id: data.studentId },
     });
 
-  if (!student) {
-    throw new AppError(
-      "Aluno não encontrado.",
-      404
-    );
-  }
+    if (!student || !student.active) {
+      throw new AppError("Aluno não encontrado ou inativo.", 404);
+    }
 
-  const plan =
-    await prisma.membershipPlan.findUnique({
-      where: {
-        id: data.planId,
-      },
+    const plan = await tx.membershipPlan.findUnique({
+      where: { id: data.planId },
     });
 
-  if (!plan) {
-    throw new AppError(
-      "Plano não encontrado.",
-      404
-    );
-  }
+    if (!plan || !plan.active) {
+      throw new AppError("Plano não encontrado ou inativo.", 404);
+    }
 
-  const activeEnrollment =
-    await prisma.enrollment.findFirst({
+    const activeEnrollment = await tx.enrollment.findFirst({
       where: {
         studentId: data.studentId,
         status: "ACTIVE",
       },
     });
 
-  if (activeEnrollment) {
-    throw new AppError(
-      "Aluno já possui matrícula ativa.",
-      409
-    );
-  }
+    if (activeEnrollment) {
+      throw new AppError(
+        "Aluno já possui matrícula ativa.",
+        409
+      );
+    }
 
-  const startDate = new Date();
-
-  const endDate = new Date(startDate);
-
-  endDate.setMonth(
-    endDate.getMonth() +
-      plan.durationMonths
-  );
-
-  return prisma.enrollment.create({
-    data: {
-      studentId: data.studentId,
-
-      planId: data.planId,
-
+    const startDate = new Date();
+    const endDate = addMonthsPreservingMonthEnd(
       startDate,
+      plan.durationMonths
+    );
 
-      endDate,
-
-      status: "ACTIVE",
-    },
-
-    include: {
-      student: {
-        include: {
-          user: true,
-        },
+    const enrollment = await tx.enrollment.create({
+      data: {
+        studentId: data.studentId,
+        planId: data.planId,
+        startDate,
+        endDate,
+        status: "ACTIVE",
+        // Freeze the negotiated monthly amount for the full enrollment term.
+        billingAmount: plan.price,
+        billingInstallments: plan.durationMonths,
       },
+      include: {
+        student: {
+          include: {
+            user: true,
+          },
+        },
+        plan: true,
+      },
+    });
 
-      plan: true,
-    },
+    // Enrollment and every scheduled charge commit or roll back together.
+    await ensureRecurringInstallments(tx, enrollment);
+
+    return enrollment;
   });
 }

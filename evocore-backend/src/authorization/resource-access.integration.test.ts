@@ -271,6 +271,8 @@ describe("PostgreSQL integration: protected gym management modules", () => {
           startDate,
           endDate,
           status: "ACTIVE",
+          billingAmount: 99.9,
+          billingInstallments: 1,
         },
         {
           studentId: studentBId,
@@ -278,6 +280,8 @@ describe("PostgreSQL integration: protected gym management modules", () => {
           startDate,
           endDate,
           status: "ACTIVE",
+          billingAmount: 99.9,
+          billingInstallments: 1,
         },
       ],
     });
