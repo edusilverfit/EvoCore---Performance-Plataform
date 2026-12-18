@@ -1,0 +1,69 @@
+import { AppError } from "../errors/AppError";
+import { prisma } from "../lib/prisma";
+
+export interface ExercisePerformanceInput {
+  setsCompleted: number;
+  repetitionsCompleted: number;
+  weight?: number | null;
+  perceivedExertion?: number | null;
+  notes?: string | null;
+}
+
+export class ExercisePerformanceService {
+  async record(exerciseId: string, data: ExercisePerformanceInput) {
+    const exercise = await prisma.exercise.findUnique({
+      where: { id: exerciseId },
+      select: { id: true, workout: { select: { studentId: true } } },
+    });
+    if (!exercise) {
+      throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
+    }
+
+    if (!Number.isInteger(data?.setsCompleted) || data.setsCompleted < 1 || data.setsCompleted > 30) {
+      throw new AppError("Informe uma quantidade válida de séries concluídas.", 400, "INVALID_PERFORMANCE");
+    }
+    if (!Number.isInteger(data?.repetitionsCompleted) || data.repetitionsCompleted < 1 || data.repetitionsCompleted > 100) {
+      throw new AppError("Informe uma quantidade válida de repetições concluídas.", 400, "INVALID_PERFORMANCE");
+    }
+    if (data.weight !== undefined && data.weight !== null &&
+        (typeof data.weight !== "number" || !Number.isFinite(data.weight) || data.weight < 0 || data.weight > 1000)) {
+      throw new AppError("A carga deve estar entre 0 e 1000 kg.", 400, "INVALID_PERFORMANCE_WEIGHT");
+    }
+    if (data.perceivedExertion !== undefined && data.perceivedExertion !== null &&
+        (typeof data.perceivedExertion !== "number" || data.perceivedExertion < 1 || data.perceivedExertion > 10)) {
+      throw new AppError("A percepção de esforço deve estar entre 1 e 10.", 400, "INVALID_PERCEIVED_EXERTION");
+    }
+    if (data.notes !== undefined && data.notes !== null &&
+        (typeof data.notes !== "string" || data.notes.length > 1000)) {
+      throw new AppError("As observações devem ter até 1000 caracteres.", 400, "INVALID_PERFORMANCE_NOTES");
+    }
+
+    return prisma.exercisePerformance.create({
+      data: {
+        exerciseId,
+        studentId: exercise.workout.studentId,
+        setsCompleted: data.setsCompleted,
+        repetitionsCompleted: data.repetitionsCompleted,
+        weight: data.weight ?? null,
+        perceivedExertion: data.perceivedExertion ?? null,
+        notes: data.notes?.trim() || null,
+      },
+    });
+  }
+
+  async list(exerciseId: string) {
+    const exercise = await prisma.exercise.findUnique({
+      where: { id: exerciseId },
+      select: { id: true },
+    });
+    if (!exercise) {
+      throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
+    }
+
+    return prisma.exercisePerformance.findMany({
+      where: { exerciseId },
+      orderBy: { performedAt: "desc" },
+      take: 30,
+    });
+  }
+}
