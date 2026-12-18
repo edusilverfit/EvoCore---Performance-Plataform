@@ -4,14 +4,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "start": "cd evocore-backend && tsx src/server.ts",
+    "start": "npm --prefix evocore-backend start",
     "lint": "cd evocore-front && oxlint",
     "test": "npm run test:backend",
     "test:backend": "cd evocore-backend && npx vitest run --config vitest.config.ts",
     "backup:run": "cd evocore-backend && tsx src/services/backup/run-backup.ts",
     "backup:decrypt": "cd evocore-backend && tsx src/services/backup/decrypt-backup.ts",
     "prisma:generate": "cd evocore-backend && prisma generate",
-    "prisma:migrate": "cd evocore-backend && prisma migrate dev"
+    "prisma:migrate": "cd evocore-backend && prisma migrate dev",
+    "dev:backend": "cd evocore-backend && tsx watch src/server.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
