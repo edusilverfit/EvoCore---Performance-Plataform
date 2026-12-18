@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import MembershipPlans from "./index";
 
@@ -17,7 +18,7 @@ vi.mock("../../utils/toast", () => ({
   showSuccess,
 }));
 vi.mock("../../components/ManagementLayout", () => ({
-  default: ({ children, title }: { children: React.ReactNode; title: string }) => (
+  default: ({ children, title }: { children: ReactNode; title: string }) => (
     <main><h1>{title}</h1>{children}</main>
   ),
 }));
