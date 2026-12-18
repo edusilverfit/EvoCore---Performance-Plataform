@@ -3,9 +3,10 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "prisma migrate deploy && tsx src/server.ts",
+    "start": "npm run prisma:deploy && tsx src/server.ts",
     "prisma:generate": "prisma generate",
-    "dev": "tsx watch src/server.ts"
+    "dev": "tsx watch src/server.ts",
+    "prisma:deploy": "node scripts/baseline-existing-db.mjs && prisma migrate deploy"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
