@@ -53,6 +53,11 @@ export function AppRoutes() {
         />
 
         <Route
+          path="/membership-plans"
+          element={<ProtectedRoute allowedRoles={["ADMIN"]}><MembershipPlans /></ProtectedRoute>}
+        />
+
+        <Route
           path="/students"
           element={<ProtectedRoute allowedRoles={["ADMIN"]}><Students /></ProtectedRoute>}
         />
