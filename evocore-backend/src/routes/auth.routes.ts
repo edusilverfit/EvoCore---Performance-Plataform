@@ -5,6 +5,7 @@ import { authorize } from "../middlewares/authorize.middleware";
 import {
   adminAccountRateLimiter,
   loginRateLimiter,
+  publicRegistrationRateLimiter,
 } from "../middlewares/rate-limit.middleware";
 
 const authRoutes = Router();
@@ -16,6 +17,12 @@ authRoutes.post(
   authorize(["ADMIN"]),
   adminAccountRateLimiter,
   controller.register
+);
+
+authRoutes.post(
+  "/register-student",
+  publicRegistrationRateLimiter,
+  controller.registerStudent
 );
 
 authRoutes.post(
