@@ -48,6 +48,8 @@ jobs:
         run: npx prisma validate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Type-check backend
+        run: npx tsc --noEmit
       - name: Run backend tests
         run: npx vitest run --config vitest.config.ts
         env:
