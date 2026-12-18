@@ -33,7 +33,7 @@ describe("ProtectedRoute", () => {
   it("redirects authenticated users without permission to their default route", () => {
     renderProtectedRoute({ role: "STUDENT" });
 
-    expect(screen.getByText("Redirected to /notifications")).toBeInTheDocument();
+    expect(screen.getByText("Redirected to /student-portal")).toBeInTheDocument();
   });
 
   it("renders the protected content for an allowed role", () => {
