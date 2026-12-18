@@ -5,12 +5,13 @@ import {
 } from "../controllers/instructor-registration-request.controller";
 import { authMiddleware } from "../middlewares/auth.middleware";
 import { authorize } from "../middlewares/authorize.middleware";
-
+import { publicRegistrationRateLimiter } from "../middlewares/rate-limit.middleware";
 
 const instructorRegistrationRequestRoutes = Router();
 
 instructorRegistrationRequestRoutes.post(
   "/",
+  publicRegistrationRateLimiter,
   InstructorRegistrationRequestController.create
 );
 
@@ -48,7 +49,5 @@ instructorRegistrationRequestRoutes.patch(
   authorize(["ADMIN"]),
   InstructorRegistrationRequestController.correctEmail
 );
-
-
 
 export { instructorRegistrationRequestRoutes };
