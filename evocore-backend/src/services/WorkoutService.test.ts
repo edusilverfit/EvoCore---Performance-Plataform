@@ -102,7 +102,7 @@ describe("WorkoutService", () => {
           ...validData,
           category,
         },
-        "actor-1"
+        "actor-1", "ADMIN"
       );
 
       expect(mocks.createWorkout).toHaveBeenCalledWith(
@@ -119,7 +119,7 @@ describe("WorkoutService", () => {
           ...validData,
           category: "SWIMMING",
         },
-        "actor-1"
+        "actor-1", "ADMIN"
       )
     ).rejects.toMatchObject({
       statusCode: 400,
@@ -136,7 +136,7 @@ describe("WorkoutService", () => {
           ...validData,
           name: "   ",
         },
-        "actor-1"
+        "actor-1", "ADMIN"
       )
     ).rejects.toThrow("Nome do treino é obrigatório");
   });
@@ -148,7 +148,7 @@ describe("WorkoutService", () => {
           ...validData,
           name: undefined as unknown as string,
         },
-        "actor-1"
+        "actor-1", "ADMIN"
       )
     ).rejects.toThrow("Nome do treino é obrigatório");
   });
@@ -160,7 +160,7 @@ describe("WorkoutService", () => {
           ...validData,
           studentId: "",
         },
-        "actor-1"
+        "actor-1", "ADMIN"
       )
     ).rejects.toThrow("Aluno obrigatório");
   });
@@ -172,7 +172,7 @@ describe("WorkoutService", () => {
           ...validData,
           instructorId: "",
         },
-        "actor-1"
+        "actor-1", "ADMIN"
       )
     ).rejects.toThrow("Instrutor obrigatório");
   });
@@ -181,7 +181,7 @@ describe("WorkoutService", () => {
     mocks.findStudent.mockResolvedValue(null);
 
     await expect(
-      new WorkoutService().create(validData, "actor-1")
+      new WorkoutService().create(validData, "actor-1", "ADMIN")
     ).rejects.toThrow("Aluno não encontrado");
 
     expect(mocks.findInstructor).not.toHaveBeenCalled();
@@ -191,7 +191,7 @@ describe("WorkoutService", () => {
     mocks.findInstructor.mockResolvedValue(null);
 
     await expect(
-      new WorkoutService().create(validData, "actor-1")
+      new WorkoutService().create(validData, "actor-1", "ADMIN")
     ).rejects.toThrow("Instrutor não encontrado");
 
     expect(mocks.createWorkout).not.toHaveBeenCalled();
