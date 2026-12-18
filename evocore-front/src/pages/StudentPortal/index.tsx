@@ -83,6 +83,16 @@ export default function StudentPortal() {
   const [error, setError] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
   const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
+  const checkoutReturn = new URLSearchParams(window.location.search).get("payment");
+
+  const checkoutReturnMessage =
+    checkoutReturn === "success"
+      ? "O checkout foi concluído. Estamos aguardando a confirmação oficial do Mercado Pago."
+      : checkoutReturn === "pending"
+        ? "Seu pagamento está pendente. O histórico será atualizado assim que o Mercado Pago confirmar."
+        : checkoutReturn === "failure"
+          ? "O pagamento não foi concluído. Você pode tentar novamente pelo histórico financeiro."
+          : "";
 
   useEffect(() => {
     let active = true;
@@ -135,6 +145,15 @@ export default function StudentPortal() {
 
   return (
     <ManagementLayout title="Meu EvoCore" description="Acompanhe seus treinos, evolução física, frequência e pagamentos.">
+      {checkoutReturnMessage && (
+        <p
+          role="status"
+          className="mb-5 rounded-xl border border-sky-500/30 bg-sky-500/10 p-4 text-sm text-sky-200"
+        >
+          {checkoutReturnMessage}
+        </p>
+      )}
+
       <section className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-950 p-5">
         <div className="flex items-center gap-4">
           <div className="rounded-2xl bg-sky-500/10 p-3 text-sky-400"><UserRound size={28} /></div>
