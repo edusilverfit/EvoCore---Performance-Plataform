@@ -23,6 +23,7 @@ import InstructorRegistration from "../pages/InstructorRegistration";
 import InstructorRequests from "../pages/InstructorRequests";
 import AccessControl from "../pages/AccessControl";
 import ExerciseLibrary from "../pages/ExerciseLibrary";
+import StudentPortal from "../pages/StudentPortal";
 
 
 
@@ -101,6 +102,11 @@ export function AppRoutes() {
         <Route
           path="/assessment-agenda"
           element={<ProtectedRoute allowedRoles={["ADMIN"]}><AssessmentAgenda /></ProtectedRoute>}
+        />
+
+        <Route
+          path="/student-portal"
+          element={<ProtectedRoute allowedRoles={["STUDENT"]}><StudentPortal /></ProtectedRoute>}
         />
 
         <Route
