@@ -280,8 +280,8 @@ export default function Dashboard() {
                       <p className="text-sm text-slate-400">{formatCurrency(payment.amount)}</p>
                     </Link>
                     <div className="shrink-0 text-right">
-                      <span className={`text-xs font-semibold ${payment.status === "PAID" ? "text-green-400" : payment.status === "OVERDUE" ? "text-red-400" : "text-amber-300"}`}>
-                        {payment.status === "PAID" ? "Pago" : payment.status === "OVERDUE" ? "Atrasado" : payment.status === "CANCELLED" ? "Cancelado" : "Pendente"}
+                      <span className={`text-xs font-semibold ${payment.status === "PAID" ? "text-green-400" : payment.status === "OVERDUE" ? "text-red-400" : payment.status === "CANCELLED" || payment.status === "REFUNDED" ? "text-slate-400" : "text-amber-300"}`}>
+                        {payment.status === "PAID" ? "Pago" : payment.status === "OVERDUE" ? "Atrasado" : payment.status === "CANCELLED" ? "Cancelado" : payment.status === "REFUNDED" ? "Reembolsado" : "Pendente"}
                       </span>
                       <p className="text-xs text-slate-500">{formatDate(payment.createdAt)}</p>
                     </div>

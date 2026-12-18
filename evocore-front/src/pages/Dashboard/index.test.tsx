@@ -253,6 +253,7 @@ it("should display the correct labels for different payment statuses", () => {
     { status: "OVERDUE", label: "Atrasado" },
     { status: "CANCELLED", label: "Cancelado" },
     { status: "PENDING", label: "Pendente" },
+    { status: "REFUNDED", label: "Reembolsado" },
   ] as const;
 
   statuses.forEach(({ status, label }) => {

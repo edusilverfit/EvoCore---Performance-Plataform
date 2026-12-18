@@ -25,6 +25,15 @@ export async function getStudentPortalService(userId: string) {
           paidAt: true,
           status: true,
           enrollment: { select: { plan: { select: { name: true } } } },
+          checkoutAttempts: {
+            where: { provider: "MERCADO_PAGO" },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+            select: {
+              checkoutUrl: true,
+              providerStatus: true,
+            },
+          },
         },
       },
       attendance: {
@@ -117,7 +126,24 @@ export async function getStudentPortalService(userId: string) {
     activeEnrollment: student.enrollments[0] ?? null,
     workouts: student.workouts,
     assessments: student.assessments,
-    payments: student.payments,
+    payments: student.payments.map((payment) => {
+      const latestCheckout = payment.checkoutAttempts[0];
+      const checkoutIsOpen =
+        latestCheckout?.providerStatus &&
+        ["created", "processing", "action_required"].includes(
+          latestCheckout.providerStatus.toLowerCase()
+        );
+
+      return {
+        id: payment.id,
+        amount: payment.amount,
+        dueDate: payment.dueDate,
+        paidAt: payment.paidAt,
+        status: payment.status,
+        enrollment: payment.enrollment,
+        checkoutUrl: checkoutIsOpen ? latestCheckout.checkoutUrl : null,
+      };
+    }),
     attendance: student.attendance,
     metrics: {
       totalAttendances: student._count.attendance,

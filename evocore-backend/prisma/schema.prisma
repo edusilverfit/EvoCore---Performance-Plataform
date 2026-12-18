@@ -122,13 +122,48 @@ model Payment {
   installmentNumber Int?
   createdAt         DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
-  enrollment   Enrollment?   @relation(fields: [enrollmentId], references: [id])
-  student      Student       @relation(fields: [studentId], references: [id])
+  enrollment      Enrollment?              @relation(fields: [enrollmentId], references: [id])
+  student         Student                  @relation(fields: [studentId], references: [id])
+  checkoutAttempts PaymentCheckoutAttempt[]
 
   @@index([studentId])
   @@index([status])
   @@unique([enrollmentId, installmentNumber])
   @@map("payments")
+}
+
+enum PaymentProvider {
+  MERCADO_PAGO
+}
+
+model PaymentCheckoutAttempt {
+  id                    String          @id @default(uuid())
+  paymentId             String
+  provider              PaymentProvider @default(MERCADO_PAGO)
+  idempotencyKey        String          @unique
+  externalOrderId       String?         @unique
+  checkoutUrl           String?
+  providerStatus        String?
+  providerStatusDetail  String?
+  providerPaymentId     String?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  payment               Payment         @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId, createdAt])
+  @@map("payment_checkout_attempts")
+}
+
+model MercadoPagoWebhookEvent {
+  id          String   @id
+  resourceId  String
+  eventType   String
+  action      String?
+  processedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([resourceId, createdAt])
+  @@map("mercadopago_webhook_events")
 }
 
 model Attendance {
@@ -324,6 +359,7 @@ enum PaymentStatus {
   PAID
   OVERDUE
   CANCELLED
+  REFUNDED
 }
 
 enum EnrollmentStatus {
@@ -365,6 +401,8 @@ enum AuditAction {
   STUDENT_UPDATED
   WORKOUT_CREATED
   PAYMENT_MARKED_PAID
+  PAYMENT_REFUNDED
+  PAYMENT_RECONCILIATION_REQUIRED
 
   STUDENT_QR_CODE_REGENERATED
 }
