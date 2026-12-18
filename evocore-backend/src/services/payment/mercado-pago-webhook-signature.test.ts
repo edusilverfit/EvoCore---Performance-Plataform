@@ -50,7 +50,6 @@ describe("validateMercadoPagoWebhookSignature", () => {
         requestId: "different-request",
         dataId: "order-123",
         secret,
-        now,
       })
     ).toBe(false);
 
@@ -60,7 +59,6 @@ describe("validateMercadoPagoWebhookSignature", () => {
         requestId: "request-123",
         dataId: "different-order",
         secret,
-        now,
       })
     ).toBe(false);
   });
