@@ -3,16 +3,18 @@ import express from "express";
 import jwt from "jsonwebtoken";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   createMercadoPagoOrder: vi.fn(),
   getMercadoPagoOrder: vi.fn(),
+  cancelMercadoPagoOrder: vi.fn(),
 }));
 
 vi.mock("../services/payment/mercado-pago.client", () => ({
   createMercadoPagoOrder: mocks.createMercadoPagoOrder,
   getMercadoPagoOrder: mocks.getMercadoPagoOrder,
+  cancelMercadoPagoOrder: mocks.cancelMercadoPagoOrder,
 }));
 
 import { prisma } from "../lib/prisma";
@@ -23,30 +25,33 @@ import { paymentRoutes } from "../routes/payment.routes";
 const JWT_SECRET = "evocore-mercado-pago-integration-jwt";
 const WEBHOOK_SECRET = "evocore-mercado-pago-integration-webhook";
 const ORDER_ID = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
+const CANCEL_ORDER_ID = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
 
 let server: Server;
 let baseUrl: string;
+let adminUserId = "";
 let studentUserId = "";
 let otherStudentUserId = "";
 let studentId = "";
 let otherStudentId = "";
 let paymentId = "";
 let otherPaymentId = "";
+const webhookEventIds: string[] = [];
 
-function createToken(userId: string) {
-  return jwt.sign({ id: userId, role: "STUDENT" }, JWT_SECRET, {
+function createToken(userId: string, role: "ADMIN" | "STUDENT" = "STUDENT") {
+  return jwt.sign({ id: userId, role }, JWT_SECRET, {
     algorithm: "HS256",
     expiresIn: "5m",
   });
 }
 
-async function createUser(name: string) {
+async function createUser(name: string, role: "ADMIN" | "STUDENT" = "STUDENT") {
   return prisma.user.create({
     data: {
       name,
       email: `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${randomUUID()}@integration.evocore.test`,
       password: "not-a-real-password-hash",
-      role: "STUDENT",
+      role,
       active: true,
     },
     select: { id: true },
@@ -77,6 +82,7 @@ function webhookRequest(
   eventId: string,
   options: { signature?: string; requestId?: string } = {}
 ) {
+  webhookEventIds.push(eventId);
   const requestId = options.requestId ?? randomUUID();
   const timestamp = String(Date.now());
 
@@ -98,14 +104,22 @@ function webhookRequest(
 }
 
 describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
+  beforeEach(() => {
+    mocks.createMercadoPagoOrder.mockReset();
+    mocks.getMercadoPagoOrder.mockReset();
+    mocks.cancelMercadoPagoOrder.mockReset();
+  });
+
   beforeAll(async () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
     vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", WEBHOOK_SECRET);
 
-    const [studentUser, otherStudentUser] = await Promise.all([
+    const [adminUser, studentUser, otherStudentUser] = await Promise.all([
+      createUser("Mercado Pago Admin", "ADMIN"),
       createUser("Mercado Pago Student"),
       createUser("Mercado Pago Other Student"),
     ]);
+    adminUserId = adminUser.id;
     studentUserId = studentUser.id;
     otherStudentUserId = otherStudentUser.id;
 
@@ -170,7 +184,16 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     try {
       const paymentIds = [paymentId, otherPaymentId].filter(Boolean);
 
+      if (webhookEventIds.length) {
+        await prisma.mercadoPagoWebhookEvent.deleteMany({
+          where: { id: { in: webhookEventIds } },
+        });
+      }
+
       if (paymentIds.length) {
+        await prisma.auditLog.deleteMany({
+          where: { entityId: { in: paymentIds } },
+        });
         await prisma.paymentCheckoutAttempt.deleteMany({
           where: { paymentId: { in: paymentIds } },
         });
@@ -179,7 +202,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
         });
       }
 
-      const userIds = [studentUserId, otherStudentUserId].filter(Boolean);
+      const userIds = [adminUserId, studentUserId, otherStudentUserId].filter(Boolean);
       if (studentId || otherStudentId) {
         await prisma.student.deleteMany({
           where: { id: { in: [studentId, otherStudentId].filter(Boolean) } },
@@ -254,6 +277,66 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       code: "RESOURCE_NOT_FOUND",
     });
     expect(mocks.createMercadoPagoOrder).toHaveBeenCalledOnce();
+  });
+
+  it("cancels the remote order before cancelling its local invoice", async () => {
+    mocks.createMercadoPagoOrder.mockResolvedValue({
+      id: CANCEL_ORDER_ID,
+      type: "online",
+      status: "created",
+      status_detail: "created",
+      external_reference: otherPaymentId,
+      total_amount: "89.90",
+      checkout_url: `https://www.mercadopago.com.br/checkout/v1/redirect?order_id=${CANCEL_ORDER_ID}`,
+    });
+
+    const checkoutResponse = await apiRequest(
+      `/api/payments/${otherPaymentId}/checkout`,
+      createToken(otherStudentUserId),
+      { method: "POST" }
+    );
+    expect(checkoutResponse.status).toBe(200);
+
+    mocks.getMercadoPagoOrder.mockResolvedValue({
+      id: CANCEL_ORDER_ID,
+      type: "online",
+      status: "created",
+      status_detail: "created",
+      external_reference: otherPaymentId,
+      total_amount: "89.90",
+    });
+    mocks.cancelMercadoPagoOrder.mockResolvedValue({
+      id: CANCEL_ORDER_ID,
+      type: "online",
+      status: "canceled",
+      status_detail: "canceled",
+      external_reference: otherPaymentId,
+      total_amount: "89.90",
+    });
+
+    const cancelResponse = await apiRequest(
+      `/api/payments/${otherPaymentId}/cancel`,
+      createToken(adminUserId, "ADMIN"),
+      { method: "PATCH" }
+    );
+
+    expect(cancelResponse.status).toBe(200);
+    expect((await cancelResponse.json()).data.status).toBe("CANCELLED");
+    expect(mocks.getMercadoPagoOrder).toHaveBeenCalledWith(CANCEL_ORDER_ID);
+    expect(mocks.cancelMercadoPagoOrder).toHaveBeenCalledWith(
+      CANCEL_ORDER_ID,
+      expect.stringMatching(/-cancel$/)
+    );
+
+    const localPayment = await prisma.payment.findUniqueOrThrow({
+      where: { id: otherPaymentId },
+    });
+    expect(localPayment.status).toBe("CANCELLED");
+
+    const attempt = await prisma.paymentCheckoutAttempt.findFirstOrThrow({
+      where: { paymentId: otherPaymentId },
+    });
+    expect(attempt.providerStatus).toBe("canceled");
   });
 
   it("rejects forged webhook signatures before querying the provider", async () => {
@@ -344,6 +427,54 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       },
     });
     expect(auditCount).toBe(1);
+  });
+
+  it("flags a provider payment approved after the local invoice was cancelled", async () => {
+    const eventId = `evt-${randomUUID()}`;
+    mocks.getMercadoPagoOrder.mockResolvedValue({
+      id: CANCEL_ORDER_ID,
+      type: "online",
+      status: "processed",
+      status_detail: "accredited",
+      external_reference: otherPaymentId,
+      total_amount: "89.90",
+      total_paid_amount: "89.90",
+      currency_id: "BRL",
+      transactions: {
+        payments: [
+          {
+            id: "MP-PAYMENT-CANCELLED-RACE",
+            status: "processed",
+            status_detail: "accredited",
+          },
+        ],
+      },
+    });
+
+    const response = await apiRequest(
+      `/api/payments/mercado-pago/webhook?data.id=${CANCEL_ORDER_ID}`,
+      undefined,
+      webhookRequest(CANCEL_ORDER_ID, eventId)
+    );
+
+    expect(response.status).toBe(200);
+    const cancelledPayment = await prisma.payment.findUniqueOrThrow({
+      where: { id: otherPaymentId },
+    });
+    expect(cancelledPayment.status).toBe("CANCELLED");
+
+    const reconciliationAudit = await prisma.auditLog.findFirst({
+      where: {
+        entityType: "PAYMENT",
+        entityId: otherPaymentId,
+        action: "PAYMENT_RECONCILIATION_REQUIRED",
+      },
+    });
+    expect(reconciliationAudit?.metadata).toMatchObject({
+      source: "MERCADO_PAGO",
+      reason: "paid_after_local_cancellation",
+      providerOrderId: CANCEL_ORDER_ID,
+    });
   });
 
   it("does not settle an invoice when the provider amount differs", async () => {
