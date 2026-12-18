@@ -27,6 +27,7 @@ vi.mock("bcrypt", () => ({
 
 describe("createStudentService", () => {
   beforeEach(() => {
+    vi.clearAllMocks();
     mocks.findUserByEmail.mockResolvedValue(null);
     mocks.hashPassword.mockResolvedValue("hashed-password");
     mocks.createUser.mockResolvedValue({
@@ -98,12 +99,37 @@ describe("createStudentService", () => {
         entityId: "student-1",
         metadata: {
           fields: ["name", "email", "phone", "birthDate", "address"],
+          source: "ADMIN",
         },
       },
     });
     expect(result.student.id).toBe("student-1");
     expect(result.qrCode).toBeTruthy();
     expect(mocks.transaction).toHaveBeenCalledOnce();
+  });
+
+  it("records self-registration with no acting user", async () => {
+    await createStudentService(
+      {
+        name: "Ana",
+        email: "ana@example.test",
+        password: "plain-password",
+      },
+      null
+    );
+
+    expect(mocks.createAuditLog).toHaveBeenCalledWith({
+      data: {
+        actorId: null,
+        action: "STUDENT_CREATED",
+        entityType: "STUDENT",
+        entityId: "student-1",
+        metadata: {
+          fields: ["name", "email"],
+          source: "SELF_REGISTRATION",
+        },
+      },
+    });
   });
 
   it("rejects an existing email without starting a transaction", async () => {

@@ -15,11 +15,13 @@ interface CreateStudentDTO {
 
 export async function createStudentService(
   data: CreateStudentDTO,
-  actorId: string
+  actorId: string | null
 ) {
+  const normalizedEmail = data.email.trim().toLowerCase();
+
   const existingUser = await prisma.user.findUnique({
     where: {
-      email: data.email.toLowerCase(),
+      email: normalizedEmail,
     },
   });
 
@@ -31,19 +33,14 @@ export async function createStudentService(
     );
   }
 
-  const hashedPassword = await bcrypt.hash(
-    data.password,
-    10
-  );
-
-  // Gera o QR Code individual
+  const hashedPassword = await bcrypt.hash(data.password, 10);
   const { tokenHash, qrCode } = await generateStudentQrCode();
 
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
       data: {
-        name: data.name,
-        email: data.email.toLowerCase(),
+        name: data.name.trim(),
+        email: normalizedEmail,
         password: hashedPassword,
         role: "STUDENT",
       },
@@ -77,6 +74,7 @@ export async function createStudentService(
           fields: Object.keys(data).filter(
             (field) => field !== "password"
           ),
+          source: actorId ? "ADMIN" : "SELF_REGISTRATION",
         },
       },
     });

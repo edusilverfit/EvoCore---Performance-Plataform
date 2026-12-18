@@ -6,6 +6,23 @@ export const registerSchema = z.object({
   password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres"),
 });
 
+export const registerStudentSchema = z.object({
+  name: z.string().trim().min(3, "Informe seu nome completo.").max(120),
+  email: z
+    .string()
+    .trim()
+    .email("Informe um e-mail válido.")
+    .max(254)
+    .transform((email) => email.toLowerCase()),
+  password: z
+    .string()
+    .min(8, "A senha deve conter pelo menos 8 caracteres.")
+    .refine(
+      (password) => Buffer.byteLength(password, "utf8") <= 72,
+      "A senha deve conter no máximo 72 bytes."
+    ),
+});
+
 export const loginSchema = z.object({
   email: z.string().email("E-mail inválido"),
   password: z.string().min(6),

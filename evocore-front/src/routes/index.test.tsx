@@ -7,6 +7,10 @@ vi.mock("../pages/Login/login", () => ({
   default: () => <div>Login Page</div>,
 }));
 
+vi.mock("../pages/StudentRegistration", () => ({
+  default: () => <div>Student Registration Page</div>,
+}));
+
 vi.mock("../pages/Dashboard", () => ({
   default: () => <div>Dashboard Page</div>,
 }));
@@ -59,10 +63,7 @@ vi.mock("./ProtectedRoute", () => ({
     children: ReactNode;
     allowedRoles: string[];
   }) => (
-    <div
-      data-testid="protected-route"
-      data-roles={allowedRoles.join(",")}
-    >
+    <div data-testid="protected-route" data-roles={allowedRoles.join(",")}>
       {children}
     </div>
   ),
@@ -80,91 +81,80 @@ describe("AppRoutes", () => {
 
   it("should render Login at the root route", () => {
     renderAtRoute("/");
-
     expect(screen.getByText("Login Page")).toBeInTheDocument();
   });
 
   it("should render Login at /login", () => {
     renderAtRoute("/login");
-
     expect(screen.getByText("Login Page")).toBeInTheDocument();
+  });
+
+  it("should render the public student registration page", () => {
+    renderAtRoute("/student-registration");
+    expect(screen.getByText("Student Registration Page")).toBeInTheDocument();
+    expect(screen.queryByTestId("protected-route")).not.toBeInTheDocument();
   });
 
   it("should render Dashboard at /dashboard", () => {
     renderAtRoute("/dashboard");
-
     expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
-    expect(screen.getByTestId("protected-route"))
-      .toHaveAttribute("data-roles", "ADMIN");
+    expect(screen.getByTestId("protected-route")).toHaveAttribute("data-roles", "ADMIN");
   });
 
   it("should render Students at /students", () => {
     renderAtRoute("/students");
-
     expect(screen.getByText("Students Page")).toBeInTheDocument();
   });
 
   it("should render Student Profile at /students/:id", () => {
     renderAtRoute("/students/123");
-
     expect(screen.getByText("Student Profile Page")).toBeInTheDocument();
   });
 
   it("should render Workouts with ADMIN and INSTRUCTOR permissions", () => {
     renderAtRoute("/workouts");
-
     expect(screen.getByText("Workouts Page")).toBeInTheDocument();
-    expect(screen.getByTestId("protected-route"))
-      .toHaveAttribute("data-roles", "ADMIN,INSTRUCTOR");
+    expect(screen.getByTestId("protected-route")).toHaveAttribute("data-roles", "ADMIN,INSTRUCTOR");
   });
 
   it("should render Assessments at /assessments", () => {
     renderAtRoute("/assessments");
-
     expect(screen.getByText("Assessments Page")).toBeInTheDocument();
   });
 
   it("should render Assessment Agenda at /assessment-agenda", () => {
     renderAtRoute("/assessment-agenda");
-
     expect(screen.getByText("Assessment Agenda Page")).toBeInTheDocument();
   });
 
   it("should render Notifications at /notifications", () => {
     renderAtRoute("/notifications");
-
     expect(screen.getByText("Notification Center Page")).toBeInTheDocument();
-    expect(screen.getByTestId("protected-route"))
-      .toHaveAttribute("data-roles", "ADMIN,INSTRUCTOR,STUDENT");
+    expect(screen.getByTestId("protected-route")).toHaveAttribute("data-roles", "ADMIN,INSTRUCTOR,STUDENT");
   });
 
   it("should render Evolution at /evolution", () => {
     renderAtRoute("/evolution");
-
     expect(screen.getByText("Evolution Page")).toBeInTheDocument();
   });
 
   it("should render Reports at /reports", () => {
     renderAtRoute("/reports");
-
     expect(screen.getByText("Reports Page")).toBeInTheDocument();
   });
 
   it("should render AI Chat at /ai", () => {
     renderAtRoute("/ai");
-
     expect(screen.getByText("AI Chat Page")).toBeInTheDocument();
   });
 
   it("should render Settings at /settings", () => {
     renderAtRoute("/settings");
-
     expect(screen.getByText("Settings Page")).toBeInTheDocument();
   });
 
   it("should redirect unknown routes to Login", async () => {
     renderAtRoute("/rota-inexistente");
-
     expect(await screen.findByText("Login Page")).toBeInTheDocument();
   });
 });
