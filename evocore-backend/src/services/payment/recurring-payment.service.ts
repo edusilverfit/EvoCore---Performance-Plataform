@@ -20,7 +20,7 @@ export async function ensureRecurringInstallments(
   enrollment: EnrollmentWithPlan
 ) {
   const data = Array.from(
-    { length: enrollment.plan.durationMonths },
+    { length: enrollment.billingInstallments },
     (_, index) => ({
       studentId: enrollment.studentId,
       enrollmentId: enrollment.id,
