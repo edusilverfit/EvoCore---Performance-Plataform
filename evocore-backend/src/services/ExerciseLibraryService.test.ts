@@ -75,7 +75,7 @@ describe("ExerciseLibraryService", () => {
   });
 
   it("updates only supplied fields", async () => {
-    mocks.findUnique.mockResolvedValue({ id: "catalog-1", active: true });
+    mocks.findUnique.mockResolvedValue({ id: "catalog-1", name: "Supino reto", active: true });
     await new ExerciseLibraryService().update("catalog-1", {
       name: "  Supino inclinado ",
       active: false,
