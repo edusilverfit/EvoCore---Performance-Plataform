@@ -2,9 +2,13 @@ import { createHash } from "node:crypto";
 import { prisma } from "../../lib/prisma";
 import { getMercadoPagoOrder } from "./mercado-pago.client";
 
-function toCents(value: string | number | undefined): number | null {
+function toCents(
+  value: string | number | { toString(): string } | undefined
+): number | null {
   if (value === undefined) return null;
-  const amount = Number(value);
+  const amount = Number(
+    typeof value === "object" ? value.toString() : value
+  );
   return Number.isFinite(amount) ? Math.round(amount * 100) : null;
 }
 
