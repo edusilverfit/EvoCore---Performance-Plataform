@@ -21,7 +21,6 @@ describe("validateMercadoPagoWebhookSignature", () => {
         requestId: "request-123",
         dataId: "order-123",
         secret,
-        now,
       })
     ).toBe(true);
   });
@@ -36,7 +35,6 @@ describe("validateMercadoPagoWebhookSignature", () => {
         requestId: "request-123",
         dataId: "order-123",
         secret,
-        now,
       })
     ).toBe(true);
   });
@@ -67,9 +65,8 @@ describe("validateMercadoPagoWebhookSignature", () => {
     ).toBe(false);
   });
 
-  it("rejects expired timestamps, malformed hashes and missing fields", () => {
-    const now = Date.now();
-    const staleTimestamp = String(now - 10 * 60 * 1000);
+  it("accepts legitimately signed delayed retries and rejects malformed hashes or missing fields", () => {
+    const staleTimestamp = String(Date.now() - 24 * 60 * 60 * 1000);
 
     expect(
       validateMercadoPagoWebhookSignature({
@@ -77,17 +74,15 @@ describe("validateMercadoPagoWebhookSignature", () => {
         requestId: "request-123",
         dataId: "order-123",
         secret,
-        now,
       })
-    ).toBe(false);
+    ).toBe(true);
 
     expect(
       validateMercadoPagoWebhookSignature({
-        signature: `ts=${now},v1=not-a-valid-hash`,
+        signature: `ts=${Date.now()},v1=not-a-valid-hash`,
         requestId: "request-123",
         dataId: "order-123",
         secret,
-        now,
       })
     ).toBe(false);
 
@@ -97,7 +92,6 @@ describe("validateMercadoPagoWebhookSignature", () => {
         requestId: "request-123",
         dataId: "order-123",
         secret,
-        now,
       })
     ).toBe(false);
   });
