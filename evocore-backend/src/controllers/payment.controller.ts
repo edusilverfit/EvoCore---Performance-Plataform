@@ -60,10 +60,6 @@ export class PaymentController {
     }
 
     const dataId = req.query["data.id"];
-    const eventId =
-      req.body && (typeof req.body.id === "string" || typeof req.body.id === "number")
-        ? String(req.body.id)
-        : "";
     const eventType =
       typeof req.body?.type === "string" ? req.body.type : "";
     const action =
@@ -76,7 +72,7 @@ export class PaymentController {
       secret,
     });
 
-    if (!validSignature || !eventId || typeof dataId !== "string") {
+    if (!validSignature || typeof dataId !== "string") {
       return res.status(401).json({
         success: false,
         code: "INVALID_PAYMENT_WEBHOOK_SIGNATURE",
@@ -88,7 +84,6 @@ export class PaymentController {
     }
 
     await processMercadoPagoOrderWebhook({
-      eventId,
       resourceId: dataId,
       eventType,
       action,
