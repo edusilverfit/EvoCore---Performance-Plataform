@@ -24,6 +24,7 @@ export default function ExerciseLibrary() {
   const [description, setDescription] = useState("");
   const [instructions, setInstructions] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -60,6 +61,7 @@ export default function ExerciseLibrary() {
         description: description.trim() || undefined,
         instructions: instructions.trim() || undefined,
         videoUrl: videoUrl.trim() || undefined,
+        imageUrl: imageUrl.trim() || undefined,
       });
       setItems((current) => [...current, response.data.data].sort((a, b) => a.name.localeCompare(b.name)));
       setName("");
@@ -68,6 +70,7 @@ export default function ExerciseLibrary() {
       setDescription("");
       setInstructions("");
       setVideoUrl("");
+      setImageUrl("");
       showSuccess("Exercício adicionado à biblioteca.");
     } catch (err) {
       const message = getErrorMessage(err, "Não foi possível cadastrar o exercício.");
@@ -116,6 +119,7 @@ export default function ExerciseLibrary() {
               {items.map((item) => (
                 <li key={item.id} className="flex items-start justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
                   <div className="min-w-0">
+                    {item.imageUrl && <img src={item.imageUrl} alt={item.name} loading="lazy" className="mb-3 h-28 w-full rounded-lg object-cover" />}
                     <h3 className="font-semibold text-white">{item.name}</h3>
                     <p className="mt-1 text-xs text-sky-300">{item.muscleGroup}{item.equipment ? ` · ${item.equipment}` : ""}</p>
                     {item.description && <p className="mt-2 text-sm text-slate-400">{item.description}</p>}
@@ -146,6 +150,9 @@ export default function ExerciseLibrary() {
           </label>
           <label className="block text-sm text-slate-300">Instruções de execução
             <textarea rows={3} maxLength={2000} value={instructions} onChange={(event) => setInstructions(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
+          </label>
+          <label className="block text-sm text-slate-300">URL da imagem demonstrativa
+            <input type="url" maxLength={500} value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="https://" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
           </label>
           <label className="block text-sm text-slate-300">URL do vídeo demonstrativo
             <input type="url" maxLength={500} value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="https://" className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
