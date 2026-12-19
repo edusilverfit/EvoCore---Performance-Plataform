@@ -8,6 +8,7 @@ const controllerMocks = vi.hoisted(() => ({
   register: vi.fn(),
   registerStudent: vi.fn(),
   login: vi.fn(),
+  listGyms: vi.fn(),
 }));
 
 vi.mock("../controllers/auth.controller", () => ({
@@ -28,6 +29,11 @@ vi.mock("../controllers/auth.controller", () => ({
     login = (req: Request, res: Response) => {
       controllerMocks.login(req, res);
       return res.status(200).json({ token: "token" });
+    };
+
+    listGyms = (req: Request, res: Response) => {
+      controllerMocks.listGyms(req, res);
+      return res.status(200).json({ success: true, data: [] });
     };
   },
 }));
@@ -80,6 +86,12 @@ describe("authentication routes", () => {
       data: { user: { role: "STUDENT" } },
     });
     expect(controllerMocks.registerStudent).toHaveBeenCalledOnce();
+  });
+
+  it("requires authentication to list the current user gym memberships", async () => {
+    const response = await fetch(`${baseUrl}/auth/gyms`);
+    expect(response.status).toBe(401);
+    expect(controllerMocks.listGyms).not.toHaveBeenCalled();
   });
 
   it("keeps privileged account registration protected by an admin session", async () => {

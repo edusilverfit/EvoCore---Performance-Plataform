@@ -2,9 +2,32 @@ import { UserRepository } from "../repositories/UserRepository.js";
 import { PasswordService } from "./PasswordService";
 import { TokenService } from "./TokenService";
 import { AppError } from "../errors/AppError";
+import { prisma } from "../lib/prisma";
 
 export class AuthService {
   private repository = new UserRepository();
+
+  async listGyms(userId: string) {
+    return prisma.gymMembership.findMany({
+      where: {
+        userId,
+        status: "ACTIVE",
+        gym: { active: true },
+      },
+      select: {
+        id: true,
+        role: true,
+        gym: {
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "asc" },
+    });
+  }
 
   async register(data: {
     name: string;
@@ -51,7 +74,6 @@ export class AuthService {
       role,
     });
 
-    // Never return a password hash from the registration endpoint.
     return {
       id: user.id,
       name: user.name,

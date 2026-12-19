@@ -32,9 +32,7 @@ import { isOriginAllowed, resolveAllowedOrigins } from "./config/cors";
 const app = express();
 const allowedOrigins = resolveAllowedOrigins();
 
-// Trust the single Railway ingress proxy so req.ip identifies the original client.
 app.set("trust proxy", 1);
-
 app.use(helmet());
 
 app.use((req, _res, next) => {
@@ -50,13 +48,12 @@ app.use(
       if (isOriginAllowed(origin, allowedOrigins)) {
         return callback(null, true);
       }
-
       return callback(
         new AppError("Origem não autorizada.", 403, "ORIGIN_NOT_ALLOWED")
       );
     },
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id", "X-Gym-Slug"],
     maxAge: 600,
   })
 );
