@@ -145,7 +145,7 @@ export class WorkoutSessionService {
       if (Object.keys(exercise).some((key) => !["exerciseId", "exerciseName", "sets"].includes(key))) throw invalidResults();
       if (typeof exercise.exerciseId !== "string" || seenExercises.has(exercise.exerciseId)) throw invalidResults();
       const prescription = prescribedById.get(exercise.exerciseId);
-      if (!prescription || exercise.exerciseName !== prescription.exerciseName || !Array.isArray(exercise.sets) || exercise.sets.length !== prescription.sets || exercise.sets.length > 20) throw invalidResults();
+      if (!prescription || exercise.exerciseName !== prescription.exerciseName || !Array.isArray(exercise.sets) || exercise.sets.length !== prescription.sets || exercise.sets.length > 30) throw invalidResults();
       seenExercises.add(exercise.exerciseId);
       const seenSetNumbers = new Set<number>();
       for (const rawSet of exercise.sets) {
