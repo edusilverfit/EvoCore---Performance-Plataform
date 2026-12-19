@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import type { WorkoutCategory, WorkoutPhase } from "@prisma/client";
 import { AppError } from "../errors/AppError";
