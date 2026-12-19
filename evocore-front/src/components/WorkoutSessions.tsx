@@ -5,6 +5,7 @@ import { getErrorMessage, showError, showSuccess } from "../utils/toast";
 type Session = {
   id: string;
   scheduledAt: string;
+  startedAt: string | null;
   status: "SCHEDULED" | "COMPLETED" | "CANCELLED";
   completedAt: string | null;
   notes: string | null;
@@ -25,7 +26,8 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
   const [scheduledAt, setScheduledAt] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
-  const [startingId, setStartingId] = useState<string | null>(null);\n  const [completingId, setCompletingId] = useState<string | null>(null);
+  const [startingId, setStartingId] = useState<string | null>(null);
+  const [completingId, setCompletingId] = useState<string | null>(null);
 
   const loadSessions = useCallback(async () => {
     try {
