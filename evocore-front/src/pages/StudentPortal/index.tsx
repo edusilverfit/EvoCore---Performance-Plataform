@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Activity, CalendarCheck, CreditCard, Dumbbell, TrendingUp, UserRound } from "lucide-react";
 import ManagementLayout from "../../components/ManagementLayout";
+import ExercisePerformanceTracker from "../../components/ExercisePerformanceTracker";
 import { api } from "../../services/api";
 import { getErrorMessage } from "../../utils/toast";
 
@@ -211,6 +212,7 @@ export default function StudentPortal() {
                   <p className="text-sm font-medium text-white">{exercise.exerciseName}</p>
                   <p className="mt-1 text-xs text-slate-400">{exercise.sets} × {exercise.repetitions} · {exercise.restSeconds}s descanso{exercise.weight ? ` · ${exercise.weight} kg` : ""}</p>
                   {exercise.performances[0] && <p className="mt-1 text-xs text-emerald-300">Último registro: {exercise.performances[0].weight ?? "—"} kg em {date(exercise.performances[0].performedAt)}</p>}
+                  <ExercisePerformanceTracker exerciseId={exercise.id} />
                 </li>
               ))}</ul>
             </article>
