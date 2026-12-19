@@ -66,3 +66,21 @@ A migração será aditiva e em fases, sem executar em produção durante desenv
 ## Limites desta ADR
 
 Esta proposta não afirma que o sistema já é multi-tenant. Nenhuma migration, alteração de produção, credencial, pagamento ou deploy foi executado. A decisão final da arquitetura deve ser revisada antes da primeira alteração de schema.
+
+
+## Implementação — Fase B1 (19/12/2026)
+
+- O schema Prisma agora possui `gymId String?` e relação opcional com `Gym` nas 18 entidades operacionais/auxiliares: AuditLog, Student, Instructor, MembershipPlan, Enrollment, Payment, PaymentCheckoutAttempt, MercadoPagoWebhookEvent, Attendance, Workout, WorkoutSession, ExerciseLibraryItem, ExercisePerformance, PhysicalAssessment, AssessmentAppointment, Notification, InstructorRegistrationRequest e InstructorInvitation.
+- Cada entidade recebeu índice em `gymId`; a migration cria FK para `Gym.id` com `ON DELETE RESTRICT`.
+- A migration `20261219230000_add_gym_scope_columns` é estritamente aditiva: não preenche dados existentes, não remove relações antigas e não torna os campos obrigatórios.
+- Student/Instructor ainda preservam a unicidade global de `userId`. A conversão para perfis por academia requer uma fase separada que atualize todos os usos 1:1 e faça reconciliação dos dados.
+- Relações filhas que podem derivar o tenant (Exercise, BodyMeasurement e ProgressPhoto) ainda não receberam `gymId` direto; seu isolamento deverá ser garantido por relações compostas e consultas tenant-aware na fase de integridade.
+- A Fase B1 não habilita o uso multi-tenant nas rotas. Não ativar `requireGymContext` globalmente até concluir o escopo dos serviços.
+- Nenhum backfill, aplicação em banco, deploy ou alteração de produção foi executado.
+
+### Critérios pendentes antes de avançar
+1. Validar schema e migration em PostgreSQL isolado pelo CI.
+2. Inventariar o banco legado em cópia isolada e identificar a academia de origem de cada registro.
+3. Projetar constraints compostas para impedir referências cruzadas (Enrollment→Student/Plan, Payment→Student/Enrollment, Workout→Student/Instructor, WorkoutSession→Workout/Student).
+4. Migrar Student/Instructor para cardinalidade por academia sem quebrar autenticação nem histórico.
+5. Atualizar todos os serviços e rotas para exigir contexto e filtrar por `gymId`.
