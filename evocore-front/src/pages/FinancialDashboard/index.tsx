@@ -1,4 +1,4 @@
-import { AlertCircle, Clock3, DollarSign, Wallet } from "lucide-react";
+import { AlertCircle, Clock3, DollarSign, Wallet, type LucideIcon } from "lucide-react";
 import ManagementLayout from "../../components/ManagementLayout";
 import RevenueChart from "../../components/RevenueChart";
 import { useDashboard } from "../../hooks/useDashboard";
@@ -33,7 +33,7 @@ function MetricCard({
   title: string;
   value: string;
   description: string;
-  icon: typeof DollarSign;
+  icon: LucideIcon;
   tone: "green" | "amber" | "red" | "sky";
 }) {
   const tones = {
@@ -144,7 +144,7 @@ export default function FinancialDashboard() {
               <h2 className="text-lg font-bold text-white">Movimentações recentes</h2>
               <p className="mt-1 text-sm text-slate-400">Últimas cobranças registradas no sistema.</p>
             </div>
-            {data?.recentPayments.length ? (
+            {data && data.recentPayments.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[600px] text-left text-sm">
                   <thead className="bg-slate-900/70 text-xs uppercase tracking-wide text-slate-500">
