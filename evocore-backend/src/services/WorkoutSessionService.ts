@@ -29,7 +29,9 @@ export class WorkoutSessionService {
     });
     if (!workout) throw new AppError("Treino não encontrado.", 404, "WORKOUT_NOT_FOUND");
 
-    const prescriptionSnapshot = workout.exercises.map((exercise) => ({
+    const prescriptionSnapshot = {
+      modalityConfig: workout.modalityConfig ?? null,
+      exercises: workout.exercises.map((exercise) => ({
       id: exercise.id,
       exerciseName: exercise.exerciseName,
       sets: exercise.sets,
@@ -39,7 +41,8 @@ export class WorkoutSessionService {
       executionNotes: exercise.executionNotes,
       exerciseOrder: exercise.exerciseOrder,
       libraryItemId: exercise.libraryItemId,
-    })) as Prisma.InputJsonValue;
+      })),
+    } as Prisma.InputJsonValue;
 
     return prisma.workoutSession.create({
       data: {
