@@ -23,7 +23,12 @@ function isWorkoutPhase(value: unknown): value is WorkoutPhase {
 type ModalityConfig = Record<string, unknown>;
 
 function validateModalityConfig(category: WorkoutCategory, value: unknown): ModalityConfig | undefined {
-  if (value === undefined || value === null) return undefined;
+  if (value === undefined || value === null) {
+    if (["CROSSFIT", "FUNCTIONAL", "HYROX"].includes(category)) {
+      throw new AppError("Preencha a configuração específica da modalidade.", 400, "INVALID_MODALITY_CONFIG");
+    }
+    return undefined;
+  }
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new AppError("Configuração da modalidade inválida.", 400, "INVALID_MODALITY_CONFIG");
   }
