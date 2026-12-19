@@ -52,6 +52,38 @@ export class WorkoutSessionService {
     });
   }
 
+  async start(sessionId: string, actor: Actor) {
+    const session = await prisma.workoutSession.findUnique({
+      where: { id: sessionId },
+      select: { id: true, workoutId: true, studentId: true, status: true, startedAt: true },
+    });
+    if (!session) throw new AppError("Sessão não encontrada.", 404, "SESSION_NOT_FOUND");
+
+    await assertWorkoutAccess(actor, session.workoutId);
+    if (actor.role === "STUDENT") {
+      const ownsSession = await prisma.student.findFirst({
+        where: { id: session.studentId, userId: actor.id },
+        select: { id: true },
+      });
+      if (!ownsSession) throw new AppError("Recurso não encontrado.", 404, "RESOURCE_NOT_FOUND");
+    }
+    if (session.status !== WorkoutSessionStatus.SCHEDULED) {
+      throw new AppError("Somente sessões agendadas podem ser iniciadas.", 409, "SESSION_NOT_SCHEDULED");
+    }
+    if (session.startedAt) {
+      throw new AppError("Esta sessão já foi iniciada.", 409, "SESSION_ALREADY_STARTED");
+    }
+
+    const updated = await prisma.workoutSession.updateMany({
+      where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED, startedAt: null },
+      data: { startedAt: new Date() },
+    });
+    if (updated.count !== 1) {
+      throw new AppError("A sessão já foi iniciada por outra operação.", 409, "SESSION_STATE_CONFLICT");
+    }
+    return prisma.workoutSession.findUnique({ where: { id: sessionId } });
+  }
+
   async list(workoutId: string, actor: Actor) {
     await assertWorkoutAccess(actor, workoutId);
     return prisma.workoutSession.findMany({
@@ -63,7 +95,7 @@ export class WorkoutSessionService {
   async complete(sessionId: string, results: unknown, actor: Actor, notes?: unknown) {
     const session = await prisma.workoutSession.findUnique({
       where: { id: sessionId },
-      select: { id: true, workoutId: true, status: true },
+      select: { id: true, workoutId: true, studentId: true, status: true },
     });
     if (!session) throw new AppError("Sessão não encontrada.", 404, "SESSION_NOT_FOUND");
     await assertWorkoutAccess(actor, session.workoutId);
