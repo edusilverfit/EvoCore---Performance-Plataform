@@ -59,6 +59,7 @@ model Student {
   assessments     PhysicalAssessment[]
   user            User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   workouts        Workout[]
+  workoutSessions WorkoutSession[]
   exercisePerformances ExercisePerformance[]
 
   @@map("students")
@@ -190,10 +191,12 @@ model Workout {
   durationWeeks Int?
   frequencyPerWeek Int?
   trainingDays Json?
+  split        String?
   phase        WorkoutPhase?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
   exercises    Exercise[]
+  sessions     WorkoutSession[]
   instructor   Instructor      @relation(fields: [instructorId], references: [id])
   student      Student         @relation(fields: [studentId], references: [id])
 
@@ -218,6 +221,33 @@ model Exercise {
 
   @@index([libraryItemId])
   @@map("exercises")
+}
+
+enum WorkoutSessionStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model WorkoutSession {
+  id                    String               @id @default(uuid())
+  workoutId             String
+  studentId             String
+  scheduledAt           DateTime
+  startedAt             DateTime?
+  completedAt           DateTime?
+  status                WorkoutSessionStatus @default(SCHEDULED)
+  prescriptionSnapshot  Json
+  results               Json?
+  notes                 String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  workout               Workout              @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  student               Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, scheduledAt, status])
+  @@index([workoutId, scheduledAt])
+  @@map("workout_sessions")
 }
 
 model ExerciseLibraryItem {
