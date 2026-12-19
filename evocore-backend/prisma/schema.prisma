@@ -29,6 +29,8 @@ model User {
 
 model AuditLog {
   id         String          @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   action     AuditAction
   entityType AuditEntityType
   entityId   String
@@ -40,11 +42,14 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([entityType, entityId, createdAt])
   @@index([action, createdAt])
+  @@index([gymId])
   @@map("audit_logs")
 }
 
 model Student {
   id              String                  @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   userId          String                  @unique
   qrCodeTokenHash String?                 @unique
   phone           String?
@@ -62,12 +67,15 @@ model Student {
   workouts        Workout[]
   workoutSessions WorkoutSession[]
   exercisePerformances ExercisePerformance[]
+  @@index([gymId])
 
   @@map("students")
 }
 
 model Instructor {
   id           String                  @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   userId       String                  @unique
   specialty    String?
   createdAt    DateTime                @default(now())
@@ -76,12 +84,15 @@ model Instructor {
   user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   assessments  PhysicalAssessment[]
   workouts     Workout[]
+  @@index([gymId])
 
   @@map("instructors")
 }
 
 model MembershipPlan {
   id             String       @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   name           String
   price          Decimal      @db.Decimal(10, 2)
   durationMonths Int
@@ -89,12 +100,15 @@ model MembershipPlan {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   enrollments    Enrollment[]
+  @@index([gymId])
 
   @@map("membership_plans")
 }
 
 model Enrollment {
   id        String           @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId String
   planId    String
   startDate DateTime
@@ -110,11 +124,14 @@ model Enrollment {
 
   @@index([studentId])
   @@index([planId])
+  @@index([gymId])
   @@map("enrollments")
 }
 
 model Payment {
   id           String        @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId    String
   enrollmentId String?
   amount       Decimal       @db.Decimal(10, 2)
@@ -131,6 +148,7 @@ model Payment {
   @@index([studentId])
   @@index([status])
   @@unique([enrollmentId, installmentNumber])
+  @@index([gymId])
   @@map("payments")
 }
 
@@ -140,6 +158,8 @@ enum PaymentProvider {
 
 model PaymentCheckoutAttempt {
   id                    String          @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   paymentId             String
   provider              PaymentProvider @default(MERCADO_PAGO)
   idempotencyKey        String          @unique
@@ -153,11 +173,14 @@ model PaymentCheckoutAttempt {
   payment               Payment         @relation(fields: [paymentId], references: [id], onDelete: Cascade)
 
   @@index([paymentId, createdAt])
+  @@index([gymId])
   @@map("payment_checkout_attempts")
 }
 
 model MercadoPagoWebhookEvent {
   id          String   @id
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   resourceId  String
   eventType   String
   action      String?
@@ -165,22 +188,28 @@ model MercadoPagoWebhookEvent {
   createdAt   DateTime @default(now())
 
   @@index([resourceId, createdAt])
+  @@index([gymId])
   @@map("mercadopago_webhook_events")
 }
 
 model Attendance {
   id        String   @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId String
   checkInAt DateTime @default(now())
   student   Student  @relation(fields: [studentId], references: [id])
 
   @@index([studentId])
   @@index([checkInAt])
+  @@index([gymId])
   @@map("attendance")
 }
 
 model Workout {
   id           String          @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId    String
   instructorId String
   name         String
@@ -203,6 +232,7 @@ model Workout {
   student      Student         @relation(fields: [studentId], references: [id])
 
   @@index([studentId])
+  @@index([gymId])
   @@map("workouts")
 }
 
@@ -235,6 +265,8 @@ enum WorkoutSessionStatus {
 
 model WorkoutSession {
   id                    String               @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   workoutId             String
   studentId             String
   scheduledAt           DateTime
@@ -251,11 +283,14 @@ model WorkoutSession {
 
   @@index([studentId, scheduledAt, status])
   @@index([workoutId, scheduledAt])
+  @@index([gymId])
   @@map("workout_sessions")
 }
 
 model ExerciseLibraryItem {
   id           String     @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   name         String     @unique
   muscleGroup  String
   equipment    String?
@@ -269,11 +304,14 @@ model ExerciseLibraryItem {
   exercises    Exercise[]
 
   @@index([muscleGroup, active])
+  @@index([gymId])
   @@map("exercise_library")
 }
 
 model ExercisePerformance {
   id                    String   @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   exerciseId            String
   studentId             String
   performedAt           DateTime @default(now())
@@ -287,11 +325,14 @@ model ExercisePerformance {
 
   @@index([exerciseId, performedAt])
   @@index([studentId, performedAt])
+  @@index([gymId])
   @@map("exercise_performances")
 }
 
 model PhysicalAssessment {
   id                String           @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId         String
   instructorId      String
   weight            Decimal?         @db.Decimal(5, 2)
@@ -306,12 +347,15 @@ model PhysicalAssessment {
   instructor        Instructor       @relation(fields: [instructorId], references: [id])
   student           Student          @relation(fields: [studentId], references: [id])
   photos            ProgressPhoto?
+  @@index([gymId])
 
   @@map("physical_assessments")
 }
 
 model AssessmentAppointment {
   id              String                      @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId       String
   instructorId    String
   scheduledAt     DateTime
@@ -326,11 +370,14 @@ model AssessmentAppointment {
   @@index([scheduledAt, status])
   @@index([studentId])
   @@index([instructorId])
+  @@index([gymId])
   @@map("assessment_appointments")
 }
 
 model Notification {
   id        String           @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   userId    String
   sourceKey String
   type      NotificationType
@@ -343,6 +390,7 @@ model Notification {
 
   @@unique([userId, sourceKey])
   @@index([userId, readAt, createdAt])
+  @@index([gymId])
   @@map("notifications")
 }
 
@@ -386,6 +434,24 @@ model Gym {
   updatedAt   DateTime        @updatedAt
   users       User[]          @relation("GymToUser")
   memberships GymMembership[]
+  auditLogs                     AuditLog[]
+  students                      Student[]
+  instructors                   Instructor[]
+  membershipPlans               MembershipPlan[]
+  enrollments                   Enrollment[]
+  payments                      Payment[]
+  paymentCheckoutAttempts       PaymentCheckoutAttempt[]
+  mercadoPagoWebhookEvents      MercadoPagoWebhookEvent[]
+  attendanceRecords             Attendance[]
+  workouts                      Workout[]
+  workoutSessions               WorkoutSession[]
+  exerciseLibraryItems          ExerciseLibraryItem[]
+  exercisePerformances          ExercisePerformance[]
+  physicalAssessments           PhysicalAssessment[]
+  assessmentAppointments        AssessmentAppointment[]
+  notifications                 Notification[]
+  instructorRegistrationRequests InstructorRegistrationRequest[]
+  instructorInvitations         InstructorInvitation[]
 
 }
 
@@ -486,6 +552,8 @@ enum InstructorRequestStatus {
 
 model InstructorRegistrationRequest {
   id        String  @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   name      String
   email     String
   specialty String?
@@ -502,11 +570,14 @@ model InstructorRegistrationRequest {
 
   @@index([email, status])
   @@index([status, createdAt])
+  @@index([gymId])
   @@map("instructor_registration_requests")
 }
 
 model InstructorInvitation {
   id        String    @id @default(uuid())
+  gymId     String?
+  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   userId    String    @unique
   tokenHash String    @unique
   expiresAt DateTime
@@ -516,5 +587,6 @@ model InstructorInvitation {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([expiresAt])
+  @@index([gymId])
   @@map("instructor_invitations")
 }
