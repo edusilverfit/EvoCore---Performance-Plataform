@@ -84,3 +84,24 @@ Esta proposta não afirma que o sistema já é multi-tenant. Nenhuma migration, 
 3. Projetar constraints compostas para impedir referências cruzadas (Enrollment→Student/Plan, Payment→Student/Enrollment, Workout→Student/Instructor, WorkoutSession→Workout/Student).
 4. Migrar Student/Instructor para cardinalidade por academia sem quebrar autenticação nem histórico.
 5. Atualizar todos os serviços e rotas para exigir contexto e filtrar por `gymId`.
+
+
+## Implementação — Fase B2.1 (20/12/2026)
+
+- Adicionadas chaves candidatas compostas `(id, gymId)` aos modelos Student, MembershipPlan, Enrollment e Payment.
+- Criada a migration `20261220010000_add_composite_tenant_constraints`.
+- A migration adiciona FKs compostas para:
+  - Enrollment → Student e MembershipPlan;
+  - Payment → Student e Enrollment;
+  - PaymentCheckoutAttempt → Payment.
+- As FKs compostas são complementares às FKs simples existentes. Quando `gymId` estiver preenchido, o PostgreSQL exige que o registro referenciado tenha o mesmo `gymId`.
+- Como `gymId` permanece nullable, registros legados ainda sem tenant passam pela regra de compatibilidade (comportamento MATCH SIMPLE do PostgreSQL). Isso é transitório e não equivale a isolamento completo.
+- Nenhum backfill, NOT NULL, execução em banco de produção, deploy ou merge foi realizado.
+- A migration ainda precisa ser executada e testada no PostgreSQL isolado pelo CI antes de ser considerada validada.
+
+### Próxima validação
+
+1. Confirmar que a geração/validação Prisma aceita as chaves compostas.
+2. Aplicar todas as migrations em PostgreSQL efêmero.
+3. Adicionar testes negativos de integridade: matrícula com aluno/plano de academias diferentes; pagamento com aluno/matrícula de academias diferentes; checkout attempt apontando para pagamento de outra academia.
+4. Só então ampliar a mesma estratégia para Workout, WorkoutSession e demais relações.
