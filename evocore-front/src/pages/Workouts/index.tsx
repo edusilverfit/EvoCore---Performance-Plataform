@@ -24,7 +24,8 @@ type WorkoutRecord = {
   endDate?: string | null;
   durationWeeks?: number | null;
   frequencyPerWeek?: number | null;
-  trainingDays?: string[] | null;\n  split?: string | null;
+  trainingDays?: string[] | null;
+  split?: string | null;
   createdAt?: string;
   studentId: string;
   instructorId: string;
@@ -68,7 +69,8 @@ export default function Workouts() {
   const [endDate, setEndDate] = useState("");
   const [durationWeeks, setDurationWeeks] = useState("");
   const [frequencyPerWeek, setFrequencyPerWeek] = useState("");
-  const [trainingDays, setTrainingDays] = useState<string[]>([]);\n  const [split, setSplit] = useState("");
+  const [trainingDays, setTrainingDays] = useState<string[]>([]);
+  const [split, setSplit] = useState("");
   const [studentId, setStudentId] = useState("");
   const [instructorId, setInstructorId] = useState("");
 
@@ -127,7 +129,8 @@ export default function Workouts() {
         endDate: endDate || undefined,
         durationWeeks: durationWeeks ? Number(durationWeeks) : undefined,
         frequencyPerWeek: frequencyPerWeek ? Number(frequencyPerWeek) : undefined,
-        trainingDays,\n        split: split || undefined,
+        trainingDays,
+        split: split || undefined,
       });
 
       const created = response.data.data;
@@ -150,7 +153,8 @@ export default function Workouts() {
       setEndDate("");
       setDurationWeeks("");
       setFrequencyPerWeek("");
-      setTrainingDays([]);\n      setSplit("");
+      setTrainingDays([]);
+      setSplit("");
       showSuccess("Treino criado com sucesso.");
     } catch (err) {
       const message = getErrorMessage(err, "Não foi possível criar o treino.");
@@ -299,7 +303,14 @@ export default function Workouts() {
           Frequência semanal
           <input type="number" min="1" max="14" value={frequencyPerWeek} onChange={(event) => setFrequencyPerWeek(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
         </label>
-        <label className="text-sm text-slate-300">\n          Divisão do treino\n          <select value={split} onChange={(event) => setSplit(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white">\n            <option value="">Não definida</option>\n            {["A", "B", "C", "D", "E"].map((value) => <option key={value} value={value}>Treino {value}</option>)}\n          </select>\n        </label>\n        <fieldset className="rounded-xl border border-slate-800 p-4 md:col-span-2">
+        <label className="text-sm text-slate-300">
+          Divisão do treino
+          <select value={split} onChange={(event) => setSplit(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white">
+            <option value="">Não definida</option>
+            {["A", "B", "C", "D", "E"].map((value) => <option key={value} value={value}>Treino {value}</option>)}
+          </select>
+        </label>
+        <fieldset className="rounded-xl border border-slate-800 p-4 md:col-span-2">
           <legend className="px-2 text-sm font-medium text-slate-300">Calendário semanal</legend>
           <p className="mb-3 text-xs text-slate-500">Selecione os dias em que este treino será realizado.</p>
           <div className="flex flex-wrap gap-2">
@@ -375,7 +386,8 @@ export default function Workouts() {
                   Instrutor:{" "}
                   {workout.instructor?.user?.name || workout.instructorId}
                 </p>
-                {workout.split && <p className="mt-2 text-sm font-semibold text-sky-300">Divisão: {workout.split}</p>}\n                {workout.goal && <p className="mt-3 text-sm text-slate-300"><span className="text-slate-500">Objetivo:</span> {workout.goal}</p>}
+                {workout.split && <p className="mt-2 text-sm font-semibold text-sky-300">Divisão: {workout.split}</p>}
+                {workout.goal && <p className="mt-3 text-sm text-slate-300"><span className="text-slate-500">Objetivo:</span> {workout.goal}</p>}
                 {(workout.phase || workout.durationWeeks || workout.frequencyPerWeek || workout.startDate || workout.endDate) && (
                   <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-400">
                     {workout.phase && <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">{workout.phase}</span>}
