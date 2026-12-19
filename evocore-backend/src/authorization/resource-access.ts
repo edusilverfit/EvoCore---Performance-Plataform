@@ -69,12 +69,14 @@ export async function assertWorkoutAccess(
       id: workoutId,
       ...(actor.role === "INSTRUCTOR"
         ? { instructor: { is: { userId: actor.id } } }
-        : {}),
+        : actor.role === "STUDENT"
+          ? { student: { is: { userId: actor.id } } }
+          : {}),
     },
     select: { id: true, studentId: true, instructorId: true },
   });
 
-  if (!workout || (actor.role !== "ADMIN" && actor.role !== "INSTRUCTOR")) {
+  if (!workout || !["ADMIN", "INSTRUCTOR", "STUDENT"].includes(actor.role)) {
     throw forbiddenResource();
   }
 
