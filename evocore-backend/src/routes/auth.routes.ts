@@ -31,4 +31,6 @@ authRoutes.post(
   controller.login
 );
 
+authRoutes.get("/gyms", authMiddleware, controller.listGyms);
+
 export { authRoutes };
