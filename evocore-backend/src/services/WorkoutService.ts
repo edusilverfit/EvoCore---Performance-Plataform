@@ -32,6 +32,7 @@ type CreateWorkoutInput = {
   durationWeeks?: number;
   frequencyPerWeek?: number;
   trainingDays?: string[];
+  split?: string;
   phase?: unknown;
 };
 
@@ -72,6 +73,10 @@ export class WorkoutService {
       new Set(data.trainingDays).size !== data.trainingDays.length
     )) {
       throw new AppError("Selecione dias da semana válidos, sem repetições.", 400, "INVALID_TRAINING_DAYS");
+    }
+
+    if (data.split !== undefined && !["A", "B", "C", "D", "E"].includes(data.split)) {
+      throw new AppError("A divisão do treino deve ser A, B, C, D ou E.", 400, "INVALID_WORKOUT_SPLIT");
     }
 
     if (data.phase !== undefined && !isWorkoutPhase(data.phase)) {
@@ -136,6 +141,7 @@ export class WorkoutService {
       ...(data.phase ? { phase: data.phase } : {}),
       ...(data.goal !== undefined ? { goal: data.goal.trim() || null } : {}),
       ...(data.trainingDays !== undefined ? { trainingDays: data.trainingDays } : {}),
+      ...(data.split !== undefined ? { split: data.split } : {}),
     };
 
     return prisma.$transaction(async (tx) => {
