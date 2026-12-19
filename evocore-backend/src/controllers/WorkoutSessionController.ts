@@ -23,6 +23,14 @@ export class WorkoutSessionController {
     return res.status(200).json({ success: true, data });
   };
 
+  start = async (req: Request<{ sessionId: string }>, res: Response) => {
+    const data = await this.service.start(req.params.sessionId, {
+      id: getAuthenticatedUserId(req),
+      role: req.user?.role ?? "",
+    });
+    return res.status(200).json({ success: true, data });
+  };
+
   complete = async (req: Request<{ sessionId: string }>, res: Response) => {
     const data = await this.service.complete(
       req.params.sessionId,
