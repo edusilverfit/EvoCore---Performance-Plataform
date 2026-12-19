@@ -6,3 +6,7 @@ export const createEnrollmentSchema =
 
     planId: z.string().uuid(),
   });
+
+export const createStudentEnrollmentSchema = z.object({
+  planId: z.string().uuid(),
+});
