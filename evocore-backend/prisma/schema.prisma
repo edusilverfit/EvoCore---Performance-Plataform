@@ -387,7 +387,6 @@ model Gym {
   users       User[]          @relation("GymToUser")
   memberships GymMembership[]
 
-  @@map("gyms")
 }
 
 model GymMembership {
