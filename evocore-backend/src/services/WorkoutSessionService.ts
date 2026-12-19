@@ -95,7 +95,7 @@ export class WorkoutSessionService {
   async complete(sessionId: string, results: unknown, actor: Actor, notes?: unknown) {
     const session = await prisma.workoutSession.findUnique({
       where: { id: sessionId },
-      select: { id: true, workoutId: true, studentId: true, status: true },
+      select: { id: true, workoutId: true, studentId: true, status: true, startedAt: true, prescriptionSnapshot: true },
     });
     if (!session) throw new AppError("Sessão não encontrada.", 404, "SESSION_NOT_FOUND");
     await assertWorkoutAccess(actor, session.workoutId);
@@ -109,14 +109,47 @@ export class WorkoutSessionService {
     if (session.status !== WorkoutSessionStatus.SCHEDULED) {
       throw new AppError("Somente sessões agendadas podem ser concluídas.", 409, "SESSION_NOT_SCHEDULED");
     }
-    if (results !== undefined) {
-      if (results === null || typeof results !== "object" || Array.isArray(results)) {
-        throw new AppError("Os resultados devem ser enviados em formato de objeto.", 400, "INVALID_SESSION_RESULTS");
-      }
-      if (JSON.stringify(results).length > 20000) {
-        throw new AppError("Os resultados excedem o limite permitido.", 400, "INVALID_SESSION_RESULTS");
+    if (!session.startedAt) {
+      throw new AppError("Inicie a sessão antes de registrar os resultados.", 409, "SESSION_NOT_STARTED");
+    }
+    const invalidResults = () => new AppError("Os resultados dos exercícios são inválidos.", 400, "INVALID_SESSION_RESULTS");
+    if (!results || typeof results !== "object" || Array.isArray(results)) throw invalidResults();
+    const payload = results as { exercises?: unknown };
+    const prescribed = Array.isArray(session.prescriptionSnapshot) ? session.prescriptionSnapshot : [];
+    if (!Array.isArray(payload.exercises) || payload.exercises.length !== prescribed.length || payload.exercises.length > 100) {
+      throw invalidResults();
+    }
+    const prescribedById = new Map<string, { exerciseName: string; sets: number }>();
+    for (const item of prescribed) {
+      if (!item || typeof item !== "object" || !("id" in item) || !("exerciseName" in item) || !("sets" in item)) throw invalidResults();
+      const value = item as { id: unknown; exerciseName: unknown; sets: unknown };
+      if (typeof value.id !== "string" || typeof value.exerciseName !== "string" || !Number.isInteger(value.sets) || Number(value.sets) < 1) throw invalidResults();
+      prescribedById.set(value.id, { exerciseName: value.exerciseName, sets: Number(value.sets) });
+    }
+    const seenExercises = new Set<string>();
+    for (const rawExercise of payload.exercises) {
+      if (!rawExercise || typeof rawExercise !== "object" || Array.isArray(rawExercise)) throw invalidResults();
+      const exercise = rawExercise as Record<string, unknown>;
+      if (Object.keys(exercise).some((key) => !["exerciseId", "exerciseName", "sets"].includes(key))) throw invalidResults();
+      if (typeof exercise.exerciseId !== "string" || seenExercises.has(exercise.exerciseId)) throw invalidResults();
+      const prescription = prescribedById.get(exercise.exerciseId);
+      if (!prescription || exercise.exerciseName !== prescription.exerciseName || !Array.isArray(exercise.sets) || exercise.sets.length !== prescription.sets || exercise.sets.length > 20) throw invalidResults();
+      seenExercises.add(exercise.exerciseId);
+      const seenSetNumbers = new Set<number>();
+      for (const rawSet of exercise.sets) {
+        if (!rawSet || typeof rawSet !== "object" || Array.isArray(rawSet)) throw invalidResults();
+        const set = rawSet as Record<string, unknown>;
+        if (Object.keys(set).some((key) => !["setNumber", "repsCompleted", "loadKg", "restSeconds", "rpe", "completed"].includes(key))) throw invalidResults();
+        if (!Number.isInteger(set.setNumber) || Number(set.setNumber) < 1 || Number(set.setNumber) > prescription.sets || seenSetNumbers.has(Number(set.setNumber))) throw invalidResults();
+        if (!Number.isInteger(set.repsCompleted) || Number(set.repsCompleted) < 0 || Number(set.repsCompleted) > 1000) throw invalidResults();
+        if (typeof set.loadKg !== "number" || !Number.isFinite(set.loadKg) || set.loadKg < 0 || set.loadKg > 2000) throw invalidResults();
+        if (set.restSeconds !== undefined && (!Number.isInteger(set.restSeconds) || Number(set.restSeconds) < 0 || Number(set.restSeconds) > 3600)) throw invalidResults();
+        if (set.rpe !== undefined && (typeof set.rpe !== "number" || !Number.isFinite(set.rpe) || set.rpe < 1 || set.rpe > 10)) throw invalidResults();
+        if (typeof set.completed !== "boolean") throw invalidResults();
+        seenSetNumbers.add(Number(set.setNumber));
       }
     }
+    if (seenExercises.size !== prescribedById.size || JSON.stringify(results).length > 20000) throw invalidResults();
     if (notes !== undefined && (typeof notes !== "string" || notes.length > 1000)) {
       throw new AppError("As observações devem ter até 1000 caracteres.", 400, "INVALID_SESSION_NOTES");
     }
