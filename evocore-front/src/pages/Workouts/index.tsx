@@ -123,7 +123,7 @@ export default function Workouts() {
     setSaving(true);
 
     try {
-      const stationRows = stationLines.split("\\n").map((line) => line.trim()).filter(Boolean);
+      const stationRows = stationLines.split("\n").map((line) => line.trim()).filter(Boolean);
       const modalityConfig = category === "CROSSFIT"
         ? { format: modalityFormat, durationMinutes: Number(durationMinutes), ...(rounds ? { rounds: Number(rounds) } : {}) }
         : category === "FUNCTIONAL"
