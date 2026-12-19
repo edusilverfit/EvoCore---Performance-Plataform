@@ -2,6 +2,24 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../services/api";
 import { getErrorMessage, showError, showSuccess } from "../utils/toast";
 
+type PrescriptionExercise = {
+  id: string;
+  exerciseName: string;
+  sets: number;
+  repetitions: number;
+  restSeconds: number;
+  weight: string | null;
+  executionNotes: string | null;
+};
+type SessionSet = {
+  setNumber: number;
+  repsCompleted: number;
+  loadKg: number;
+  restSeconds: number;
+  rpe: number | undefined;
+  completed: boolean;
+};
+type SessionResults = { exercises: Array<{ exerciseId: string; exerciseName: string; sets: SessionSet[] }> };
 type Session = {
   id: string;
   scheduledAt: string;
@@ -10,15 +28,28 @@ type Session = {
   completedAt: string | null;
   notes: string | null;
   results: unknown;
+  prescriptionSnapshot: PrescriptionExercise[];
 };
-
 type Props = { workoutId: string; allowScheduling?: boolean };
 
-const statusLabels = {
-  SCHEDULED: "Agendada",
-  COMPLETED: "Concluída",
-  CANCELLED: "Cancelada",
-};
+const statusLabels = { SCHEDULED: "Agendada", COMPLETED: "Concluída", CANCELLED: "Cancelada" };
+
+function createInitialResults(session: Session): SessionResults {
+  return {
+    exercises: (session.prescriptionSnapshot ?? []).map((exercise) => ({
+      exerciseId: exercise.id,
+      exerciseName: exercise.exerciseName,
+      sets: Array.from({ length: exercise.sets }, (_, index) => ({
+        setNumber: index + 1,
+        repsCompleted: exercise.repetitions,
+        loadKg: Number(exercise.weight ?? 0),
+        restSeconds: exercise.restSeconds,
+        rpe: undefined,
+        completed: true,
+      })),
+    })),
+  };
+}
 
 export default function WorkoutSessions({ workoutId, allowScheduling = false }: Props) {
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -28,6 +59,7 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
   const [saving, setSaving] = useState(false);
   const [startingId, setStartingId] = useState<string | null>(null);
   const [completingId, setCompletingId] = useState<string | null>(null);
+  const [activeResults, setActiveResults] = useState<Record<string, SessionResults>>({});
 
   const loadSessions = useCallback(async () => {
     try {
@@ -74,13 +106,23 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
     }
   }
 
-  async function complete(sessionId: string) {
-    setCompletingId(sessionId);
+  function updateSet(session: Session, exerciseIndex: number, setIndex: number, patch: Partial<SessionSet>) {
+    setActiveResults((current) => {
+      const results = current[session.id] ?? createInitialResults(session);
+      const exercises = results.exercises.map((exercise, index) => index === exerciseIndex
+        ? { ...exercise, sets: exercise.sets.map((set, currentSet) => currentSet === setIndex ? { ...set, ...patch } : set) }
+        : exercise);
+      return { ...current, [session.id]: { exercises } };
+    });
+  }
+
+  async function complete(session: Session) {
+    const results = activeResults[session.id] ?? createInitialResults(session);
+    setCompletingId(session.id);
     try {
-      await api.patch(`/workout-sessions/${sessionId}/complete`, {
-        results: { completed: true },
-      });
-      showSuccess("Treino registrado como concluído.");
+      await api.patch(`/workout-sessions/${session.id}/complete`, { results });
+      showSuccess("Resultados registrados e treino concluído.");
+      setActiveResults((current) => { const next = { ...current }; delete next[session.id]; return next; });
       await loadSessions();
     } catch (error) {
       showError(getErrorMessage(error, "Não foi possível concluir a sessão."));
@@ -94,16 +136,12 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
       <h4 className="font-semibold text-white">Agenda e histórico de sessões</h4>
       {allowScheduling && (
         <form onSubmit={schedule} className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <label className="text-xs text-slate-400">
-            Data e horário
-            <input required type="datetime-local" value={scheduledAt}
-              onChange={(event) => setScheduledAt(event.target.value)}
+          <label className="text-xs text-slate-400">Data e horário
+            <input required type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-sm text-white" />
           </label>
-          <label className="text-xs text-slate-400">
-            Observações do agendamento
-            <input maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)}
-              placeholder="Opcional"
+          <label className="text-xs text-slate-400">Observações do agendamento
+            <input maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Opcional"
               className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-sm text-white" />
           </label>
           <button disabled={saving || !scheduledAt} className="self-end rounded-lg bg-sky-500 px-3 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
@@ -113,33 +151,79 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
       )}
       {loading ? <p className="mt-3 text-sm text-slate-500">Carregando sessões...</p> :
         sessions.length === 0 ? <p className="mt-3 text-sm text-slate-500">Nenhuma sessão agendada.</p> :
-        <ul className="mt-3 space-y-2">
-          {sessions.map((session) => (
-            <li key={session.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-950 p-3">
-              <div>
-                <p className="text-sm text-slate-200">{new Date(session.scheduledAt).toLocaleString("pt-BR")}</p>
-                <p className={`mt-1 text-xs ${session.status === "COMPLETED" ? "text-emerald-300" : session.status === "CANCELLED" ? "text-slate-500" : "text-amber-300"}`}>
-                  {statusLabels[session.status]}
-                </p>
-                {session.notes && <p className="mt-1 text-xs text-slate-400">{session.notes}</p>}
-              </div>
-              {session.status === "SCHEDULED" && !session.startedAt && (
-                <button type="button" onClick={() => void start(session.id)} disabled={startingId === session.id}
-                  className="rounded-lg border border-sky-500/40 px-3 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/10 disabled:opacity-50">
-                  {startingId === session.id ? "Iniciando..." : "Iniciar treino"}
-                </button>
-              )}
-              {session.startedAt && (
-                <p className="text-xs text-slate-400">Iniciado em {new Date(session.startedAt).toLocaleString("pt-BR")}</p>
-              )}
-              {session.status === "SCHEDULED" && session.startedAt && (
-                <button type="button" onClick={() => void complete(session.id)} disabled={completingId === session.id}
-                  className="rounded-lg border border-emerald-500/40 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50">
-                  {completingId === session.id ? "Salvando..." : "Concluir treino"}
-                </button>
-              )}
-            </li>
-          ))}
+        <ul className="mt-3 space-y-3">
+          {sessions.map((session) => {
+            const results = activeResults[session.id] ?? createInitialResults(session);
+            return (
+              <li key={session.id} className="rounded-lg bg-slate-950 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm text-slate-200">{new Date(session.scheduledAt).toLocaleString("pt-BR")}</p>
+                    <p className={`mt-1 text-xs ${session.status === "COMPLETED" ? "text-emerald-300" : session.status === "CANCELLED" ? "text-slate-500" : "text-amber-300"}`}>
+                      {statusLabels[session.status]}
+                    </p>
+                    {session.notes && <p className="mt-1 text-xs text-slate-400">{session.notes}</p>}
+                    {session.startedAt && <p className="mt-1 text-xs text-slate-400">Iniciado em {new Date(session.startedAt).toLocaleString("pt-BR")}</p>}
+                  </div>
+                  {session.status === "SCHEDULED" && !session.startedAt && (
+                    <button type="button" onClick={() => void start(session.id)} disabled={startingId === session.id}
+                      className="rounded-lg border border-sky-500/40 px-3 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/10 disabled:opacity-50">
+                      {startingId === session.id ? "Iniciando..." : "Iniciar treino"}
+                    </button>
+                  )}
+                </div>
+                {session.status === "SCHEDULED" && session.startedAt && (
+                  <div className="mt-4 space-y-4">
+                    <h5 className="text-sm font-semibold text-white">Registrar resultados por exercício</h5>
+                    {results.exercises.map((exercise, exerciseIndex) => (
+                      <fieldset key={exercise.exerciseId} className="rounded-lg border border-slate-800 p-3">
+                        <legend className="px-1 text-sm font-medium text-slate-200">{exercise.exerciseName}</legend>
+                        <div className="space-y-3">
+                          {exercise.sets.map((set, setIndex) => (
+                            <div key={set.setNumber} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                              <span className="col-span-2 self-center text-xs text-slate-400 sm:col-span-1">Série {set.setNumber}</span>
+                              <label className="text-xs text-slate-400">Reps
+                                <input type="number" min="0" max="1000" value={set.repsCompleted}
+                                  onChange={(event) => updateSet(session, exerciseIndex, setIndex, { repsCompleted: Number(event.target.value) })}
+                                  className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm text-white" />
+                              </label>
+                              <label className="text-xs text-slate-400">Carga (kg)
+                                <input type="number" min="0" max="2000" step="0.25" value={set.loadKg}
+                                  onChange={(event) => updateSet(session, exerciseIndex, setIndex, { loadKg: Number(event.target.value) })}
+                                  className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm text-white" />
+                              </label>
+                              <label className="text-xs text-slate-400">Descanso (s)
+                                <input type="number" min="0" max="3600" value={set.restSeconds}
+                                  onChange={(event) => updateSet(session, exerciseIndex, setIndex, { restSeconds: Number(event.target.value) })}
+                                  className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm text-white" />
+                              </label>
+                              <label className="text-xs text-slate-400">RPE (1–10)
+                                <input type="number" min="1" max="10" step="0.5" value={set.rpe ?? ""}
+                                  onChange={(event) => updateSet(session, exerciseIndex, setIndex, { rpe: event.target.value === "" ? undefined : Number(event.target.value) })}
+                                  className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-sm text-white" />
+                              </label>
+                              <label className="col-span-2 flex items-center gap-2 text-xs text-slate-300 sm:col-span-5">
+                                <input type="checkbox" checked={set.completed}
+                                  onChange={(event) => updateSet(session, exerciseIndex, setIndex, { completed: event.target.checked })} />
+                                Série concluída
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                        {session.prescriptionSnapshot.find((item) => item.id === exercise.exerciseId)?.executionNotes && (
+                          <p className="mt-2 text-xs text-slate-400">{session.prescriptionSnapshot.find((item) => item.id === exercise.exerciseId)?.executionNotes}</p>
+                        )}
+                      </fieldset>
+                    ))}
+                    <button type="button" onClick={() => void complete(session)} disabled={completingId === session.id}
+                      className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
+                      {completingId === session.id ? "Salvando resultados..." : "Salvar resultados e concluir"}
+                    </button>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>}
     </section>
   );
