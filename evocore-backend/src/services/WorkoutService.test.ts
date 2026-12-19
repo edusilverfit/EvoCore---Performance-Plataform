@@ -101,6 +101,9 @@ describe("WorkoutService", () => {
         {
           ...validData,
           category,
+          ...(category === "CROSSFIT" ? { modalityConfig: { format: "AMRAP", durationMinutes: 20 } } : {}),
+          ...(category === "FUNCTIONAL" ? { modalityConfig: { format: "CIRCUIT", rounds: 3, workSeconds: 40, restSeconds: 20, stations: [{ name: "Agachamento" }] } } : {}),
+          ...(category === "HYROX" ? { modalityConfig: { format: "HYROX", stations: [{ name: "SkiErg", distanceMeters: 1000 }] } } : {}),
         },
         "actor-1", "ADMIN"
       );
