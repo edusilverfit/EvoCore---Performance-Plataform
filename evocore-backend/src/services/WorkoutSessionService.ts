@@ -138,6 +138,7 @@ export class WorkoutSessionService {
       prescribedById.set(value.id, { exerciseName: value.exerciseName, sets: Number(value.sets) });
     }
     const seenExercises = new Set<string>();
+    let completedSetCount = 0;
     for (const rawExercise of payload.exercises) {
       if (!rawExercise || typeof rawExercise !== "object" || Array.isArray(rawExercise)) throw invalidResults();
       const exercise = rawExercise as Record<string, unknown>;
@@ -156,17 +157,18 @@ export class WorkoutSessionService {
         if (typeof set.loadKg !== "number" || !Number.isFinite(set.loadKg) || set.loadKg < 0 || set.loadKg > 2000) throw invalidResults();
         if (set.restSeconds !== undefined && (!isInteger(set.restSeconds) || set.restSeconds < 0 || set.restSeconds > 3600)) throw invalidResults();
         if (set.rpe !== undefined && (typeof set.rpe !== "number" || !Number.isFinite(set.rpe) || set.rpe < 1 || set.rpe > 10)) throw invalidResults();
-        if (typeof set.completed !== "boolean") throw invalidResults();
+        if (typeof set.completed !== "boolean" || (set.completed && set.repsCompleted < 1)) throw invalidResults();
+        if (set.completed) completedSetCount += 1;
         seenSetNumbers.add(set.setNumber);
       }
     }
-    if (seenExercises.size !== prescribedById.size || JSON.stringify(results).length > 20000) throw invalidResults();
+    if (seenExercises.size !== prescribedById.size || completedSetCount === 0 || JSON.stringify(results).length > 20000) throw invalidResults();
     if (notes !== undefined && (typeof notes !== "string" || notes.length > 1000)) {
       throw new AppError("As observações devem ter até 1000 caracteres.", 400, "INVALID_SESSION_NOTES");
     }
 
     const updated = await prisma.workoutSession.updateMany({
-      where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED },
+      where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED, startedAt: { not: null } },
       data: {
         status: WorkoutSessionStatus.COMPLETED,
         completedAt: new Date(),
