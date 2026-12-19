@@ -21,6 +21,8 @@ type SessionSet = {
 };
 type SessionResults = { exercises: StoredExerciseResult[] };
 type StoredExerciseResult = { exerciseId: string; exerciseName: string; sets: SessionSet[] };
+type ModalityConfig = { format?: string; durationMinutes?: number; rounds?: number; workSeconds?: number; restSeconds?: number; stations?: Array<{ name: string; order?: number; distanceMeters?: number; loadKg?: number; targetSeconds?: number }> };
+type PrescriptionSnapshot = { modalityConfig?: ModalityConfig | null; exercises: PrescriptionExercise[] } | PrescriptionExercise[];
 type Session = {
   id: string;
   scheduledAt: string;
@@ -29,15 +31,23 @@ type Session = {
   completedAt: string | null;
   notes: string | null;
   results: unknown;
-  prescriptionSnapshot: PrescriptionExercise[];
+  prescriptionSnapshot: PrescriptionSnapshot;
 };
 type Props = { workoutId: string; allowScheduling?: boolean };
 
 const statusLabels = { SCHEDULED: "Agendada", COMPLETED: "Concluída", CANCELLED: "Cancelada" };
 
+function getPrescriptionExercises(session: Session): PrescriptionExercise[] {
+  return Array.isArray(session.prescriptionSnapshot) ? session.prescriptionSnapshot : session.prescriptionSnapshot.exercises ?? [];
+}
+
+function getModalityConfig(session: Session): ModalityConfig | null {
+  return Array.isArray(session.prescriptionSnapshot) ? null : session.prescriptionSnapshot.modalityConfig ?? null;
+}
+
 function createInitialResults(session: Session): SessionResults {
   return {
-    exercises: (session.prescriptionSnapshot ?? []).map((exercise) => ({
+    exercises: getPrescriptionExercises(session).map((exercise) => ({
       exerciseId: exercise.id,
       exerciseName: exercise.exerciseName,
       sets: Array.from({ length: exercise.sets }, (_, index) => ({
@@ -164,6 +174,12 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
                       {statusLabels[session.status]}
                     </p>
                     {session.notes && <p className="mt-1 text-xs text-slate-400">{session.notes}</p>}
+                    {getModalityConfig(session) && <div className="mt-2 rounded-md border border-violet-500/20 bg-violet-500/5 p-2 text-xs text-violet-200">
+                      <p className="font-semibold">Prescrição: {getModalityConfig(session)?.format}</p>
+                      {getModalityConfig(session)?.durationMinutes && <p>Duração: {getModalityConfig(session)?.durationMinutes} min</p>}
+                      {getModalityConfig(session)?.rounds && <p>Rounds: {getModalityConfig(session)?.rounds}</p>}
+                      {getModalityConfig(session)?.stations?.map((station) => <p key={`${station.order}-${station.name}`}>{station.order}. {station.name}{station.distanceMeters ? ` · ${station.distanceMeters} m` : ""}{station.loadKg !== undefined ? ` · ${station.loadKg} kg` : ""}{station.targetSeconds ? ` · ${station.targetSeconds}s` : ""}</p>)}
+                    </div>}
                     {session.startedAt && <p className="mt-1 text-xs text-slate-400">Iniciado em {new Date(session.startedAt).toLocaleString("pt-BR")}</p>}
                   </div>
                   {session.status === "SCHEDULED" && !session.startedAt && (
@@ -242,7 +258,7 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
                             </div>
                           ))}
                         </div>
-                        {session.prescriptionSnapshot.find((item) => item.id === exercise.exerciseId)?.executionNotes && (
+                        {getPrescriptionExercises(session).find((item) => item.id === exercise.exerciseId)?.executionNotes && (
                           <p className="mt-2 text-xs text-slate-400">{session.prescriptionSnapshot.find((item) => item.id === exercise.exerciseId)?.executionNotes}</p>
                         )}
                       </fieldset>
