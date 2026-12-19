@@ -12,6 +12,10 @@ type PortalData = {
     endDate: string;
     plan: { name: string; price: number | string; durationMonths: number };
   };
+  pendingEnrollment: null | {
+    endDate: string;
+    plan: { name: string; price: number | string; durationMonths: number };
+  };
   workouts: Array<{
     id: string;
     name: string;
@@ -81,6 +85,10 @@ const paymentLabels = {
 
 export default function StudentPortal() {
   const [data, setData] = useState<PortalData | null>(null);
+  const [availablePlans, setAvailablePlans] = useState<Array<{ id: string; name: string; price: number | string; durationMonths: number }>>([]);
+  const [selectedPlanId, setSelectedPlanId] = useState("");
+  const [enrollmentBusy, setEnrollmentBusy] = useState(false);
+  const [enrollmentError, setEnrollmentError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
@@ -98,6 +106,9 @@ export default function StudentPortal() {
 
   useEffect(() => {
     let active = true;
+    api.get<{ data: Array<{ id: string; name: string; price: number | string; durationMonths: number }> }>("/api/plans/public")
+      .then((response) => { if (active) setAvailablePlans(response.data.data); })
+      .catch(() => { if (active) setAvailablePlans([]); });
     api.get<{ data: PortalData }>("/students/me/portal")
       .then((response) => {
         if (active) setData(response.data.data);
@@ -110,6 +121,22 @@ export default function StudentPortal() {
       });
     return () => { active = false; };
   }, []);
+
+  async function requestEnrollment() {
+    if (!selectedPlanId) return;
+    setEnrollmentBusy(true);
+    setEnrollmentError("");
+    try {
+      await api.post("/api/enrollments/me", { planId: selectedPlanId });
+      const response = await api.get<{ data: PortalData }>("/students/me/portal");
+      setData(response.data.data);
+      setSelectedPlanId("");
+    } catch (err) {
+      setEnrollmentError(getErrorMessage(err, "Não foi possível iniciar sua matrícula."));
+    } finally {
+      setEnrollmentBusy(false);
+    }
+  }
 
   async function createCheckout(paymentId: string) {
     setCheckoutBusyId(paymentId);
@@ -183,6 +210,54 @@ export default function StudentPortal() {
           </article>
         ))}
       </section>
+
+      {!data.activeEnrollment && (
+        <section className="mb-7 rounded-2xl border border-slate-800 bg-slate-950 p-5">
+          <div className="mb-4 flex items-center gap-2">
+            <CreditCard className="text-sky-400" />
+            <h2 className="text-lg font-semibold">Contratar um plano</h2>
+          </div>
+          {data.pendingEnrollment ? (
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4">
+              <p className="font-semibold text-amber-200">Contratação aguardando pagamento</p>
+              <p className="mt-1 text-sm text-slate-300">
+                {data.pendingEnrollment.plan.name} · {currency(data.pendingEnrollment.plan.price)} · {data.pendingEnrollment.plan.durationMonths} meses.
+                Sua matrícula será ativada após a confirmação do primeiro pagamento pelo Mercado Pago.
+              </p>
+            </div>
+          ) : availablePlans.length ? (
+            <>
+              <p className="mb-4 text-sm text-slate-400">Escolha uma das opções disponíveis. A matrícula só será ativada após a aprovação do primeiro pagamento.</p>
+              {enrollmentError && <p role="alert" className="mb-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{enrollmentError}</p>}
+              <div className="grid gap-3 md:grid-cols-2">
+                {availablePlans.map((plan) => (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    onClick={() => setSelectedPlanId(plan.id)}
+                    aria-pressed={selectedPlanId === plan.id}
+                    className={"rounded-xl border p-4 text-left transition " + (selectedPlanId === plan.id ? "border-sky-400 bg-sky-500/10" : "border-slate-800 bg-slate-900 hover:border-slate-600")}
+                  >
+                    <span className="block font-semibold text-white">{plan.name}</span>
+                    <span className="mt-1 block text-lg font-bold text-sky-300">{currency(plan.price)}</span>
+                    <span className="text-xs text-slate-400">{plan.durationMonths} {plan.durationMonths === 1 ? "mês" : "meses"}</span>
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={requestEnrollment}
+                disabled={!selectedPlanId || enrollmentBusy}
+                className="mt-4 rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {enrollmentBusy ? "Criando contratação..." : "Continuar para pagamento"}
+              </button>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">Não há planos disponíveis para contratação no momento.</p>
+          )}
+        </section>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-2">
         <section className="rounded-2xl border border-slate-800 bg-slate-950 p-5">
