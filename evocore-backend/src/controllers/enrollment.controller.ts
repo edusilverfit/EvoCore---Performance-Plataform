@@ -7,8 +7,25 @@ import { createEnrollmentService } from "../services/enrollment/create.enrollmen
 import { listEnrollmentsService } from "../services/enrollment/list-enrollment.service";
 
 import { cancelEnrollmentService } from "../services/enrollment/cancel-enrollment.service";
+import { createStudentEnrollmentService } from "../services/enrollment/create-student-enrollment.service";
+import { createStudentEnrollmentSchema } from "../validators/enrollment.validator";
+import { getAuthenticatedUserId } from "../utils/get-authenticated-user-id";
 
 export class EnrollmentController {
+  static async createForStudent(req: Request, res: Response) {
+    const data = createStudentEnrollmentSchema.parse(req.body);
+    const enrollment = await createStudentEnrollmentService(
+      getAuthenticatedUserId(req),
+      data.planId
+    );
+
+    return res.status(201).json({
+      success: true,
+      message: "Solicitação de matrícula criada. Conclua o primeiro pagamento para ativar seu plano.",
+      data: enrollment,
+    });
+  }
+
   static async create(
     req: Request,
     res: Response
