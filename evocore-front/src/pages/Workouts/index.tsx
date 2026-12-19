@@ -71,6 +71,12 @@ export default function Workouts() {
   const [frequencyPerWeek, setFrequencyPerWeek] = useState("");
   const [trainingDays, setTrainingDays] = useState<string[]>([]);
   const [split, setSplit] = useState("");
+  const [modalityFormat, setModalityFormat] = useState("AMRAP");
+  const [durationMinutes, setDurationMinutes] = useState("20");
+  const [rounds, setRounds] = useState("3");
+  const [workSeconds, setWorkSeconds] = useState("40");
+  const [restSeconds, setRestSeconds] = useState("20");
+  const [stationLines, setStationLines] = useState("");
   const [studentId, setStudentId] = useState("");
   const [instructorId, setInstructorId] = useState("");
 
@@ -117,6 +123,17 @@ export default function Workouts() {
     setSaving(true);
 
     try {
+      const stationRows = stationLines.split("\\n").map((line) => line.trim()).filter(Boolean);
+      const modalityConfig = category === "CROSSFIT"
+        ? { format: modalityFormat, durationMinutes: Number(durationMinutes), ...(rounds ? { rounds: Number(rounds) } : {}) }
+        : category === "FUNCTIONAL"
+          ? { format: "CIRCUIT", rounds: Number(rounds), workSeconds: Number(workSeconds), restSeconds: Number(restSeconds), stations: stationRows.map((name) => ({ name })) }
+          : category === "HYROX"
+            ? { format: "HYROX", stations: stationRows.map((line) => {
+                const [name, distance, load, time] = line.split("|").map((value) => value.trim());
+                return { name, ...(distance ? { distanceMeters: Number(distance) } : {}), ...(load ? { loadKg: Number(load) } : {}), ...(time ? { targetSeconds: Number(time) } : {}) };
+              }) }
+            : undefined;
       const response = await api.post<{ data: WorkoutRecord }>("/workouts", {
         name: name.trim(),
         category,
@@ -131,6 +148,7 @@ export default function Workouts() {
         frequencyPerWeek: frequencyPerWeek ? Number(frequencyPerWeek) : undefined,
         trainingDays,
         split: split || undefined,
+        modalityConfig,
       });
 
       const created = response.data.data;
@@ -155,6 +173,12 @@ export default function Workouts() {
       setFrequencyPerWeek("");
       setTrainingDays([]);
       setSplit("");
+      setModalityFormat("AMRAP");
+      setDurationMinutes("20");
+      setRounds("3");
+      setWorkSeconds("40");
+      setRestSeconds("20");
+      setStationLines("");
       showSuccess("Treino criado com sucesso.");
     } catch (err) {
       const message = getErrorMessage(err, "Não foi possível criar o treino.");
@@ -310,6 +334,40 @@ export default function Workouts() {
             {["A", "B", "C", "D", "E"].map((value) => <option key={value} value={value}>Treino {value}</option>)}
           </select>
         </label>
+        {(category === "CROSSFIT" || category === "FUNCTIONAL" || category === "HYROX") && (
+          <fieldset className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4 md:col-span-2">
+            <legend className="px-2 text-sm font-semibold text-violet-200">Prescrição específica da modalidade</legend>
+            {category === "CROSSFIT" && <div className="grid gap-3 sm:grid-cols-3">
+              <label className="text-sm text-slate-300">Formato WOD
+                <select value={modalityFormat} onChange={(event) => setModalityFormat(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-white">
+                  <option value="AMRAP">AMRAP</option><option value="EMOM">EMOM</option><option value="FOR_TIME">For Time</option>
+                </select>
+              </label>
+              <label className="text-sm text-slate-300">Duração / time cap (min)
+                <input type="number" min="1" max="240" required value={durationMinutes} onChange={(event) => setDurationMinutes(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-white" />
+              </label>
+              <label className="text-sm text-slate-300">Rounds (opcional)
+                <input type="number" min="1" max="100" value={rounds} onChange={(event) => setRounds(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-white" />
+              </label>
+            </div>}
+            {category === "FUNCTIONAL" && <div className="grid gap-3 sm:grid-cols-3">
+              <label className="text-sm text-slate-300">Rounds
+                <input type="number" min="1" max="20" required value={rounds} onChange={(event) => setRounds(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-white" />
+              </label>
+              <label className="text-sm text-slate-300">Execução por estação (s)
+                <input type="number" min="1" max="3600" required value={workSeconds} onChange={(event) => setWorkSeconds(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-white" />
+              </label>
+              <label className="text-sm text-slate-300">Intervalo (s)
+                <input type="number" min="0" max="3600" required value={restSeconds} onChange={(event) => setRestSeconds(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-white" />
+              </label>
+            </div>}
+            {(category === "FUNCTIONAL" || category === "HYROX") && <label className="mt-3 block text-sm text-slate-300">
+              {category === "FUNCTIONAL" ? "Estações (uma por linha)" : "Estações Hyrox (nome | distância em metros | carga em kg | tempo-alvo em segundos)"}
+              <textarea required rows={4} value={stationLines} onChange={(event) => setStationLines(event.target.value)} placeholder={category === "FUNCTIONAL" ? "Agachamento\nFlexão\nPrancha" : "SkiErg | 1000\nSled Push | 50 | 152\nFarmer Carry | 200 | 24"}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
+            </label>}
+          </fieldset>
+        )}
         <fieldset className="rounded-xl border border-slate-800 p-4 md:col-span-2">
           <legend className="px-2 text-sm font-medium text-slate-300">Calendário semanal</legend>
           <p className="mb-3 text-xs text-slate-500">Selecione os dias em que este treino será realizado.</p>
