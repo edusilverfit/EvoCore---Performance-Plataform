@@ -2,13 +2,13 @@
 -- Existing Gym.users implicit relation is intentionally retained during the transition.
 CREATE TYPE "MembershipStatus" AS ENUM ('ACTIVE', 'SUSPENDED', 'REVOKED');
 
-ALTER TABLE "gyms"
+ALTER TABLE "Gym"
   ADD COLUMN "slug" TEXT,
   ADD COLUMN "active" BOOLEAN NOT NULL DEFAULT true,
   ADD COLUMN "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ADD COLUMN "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP;
 
-CREATE UNIQUE INDEX "gyms_slug_key" ON "gyms"("slug");
+CREATE UNIQUE INDEX "gyms_slug_key" ON "Gym"("slug");
 
 CREATE TABLE "gym_memberships" (
   "id" TEXT NOT NULL,
@@ -30,7 +30,7 @@ CREATE INDEX "gym_memberships_gymId_role_status_idx"
 
 ALTER TABLE "gym_memberships"
   ADD CONSTRAINT "gym_memberships_gymId_fkey"
-  FOREIGN KEY ("gymId") REFERENCES "gyms"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  FOREIGN KEY ("gymId") REFERENCES "Gym"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "gym_memberships"
   ADD CONSTRAINT "gym_memberships_userId_fkey"
