@@ -18,6 +18,11 @@ workoutSessionRoutes.get(
   controller.list
 );
 workoutSessionRoutes.patch(
+  "/workout-sessions/:sessionId/start",
+  authorize(["ADMIN", "INSTRUCTOR", "STUDENT"]),
+  controller.start
+);
+workoutSessionRoutes.patch(
   "/workout-sessions/:sessionId/complete",
   authorize(["ADMIN", "INSTRUCTOR", "STUDENT"]),
   controller.complete
