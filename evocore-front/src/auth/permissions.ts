@@ -20,6 +20,7 @@ function isAppRole(value: unknown): value is AppRole {
 
 export const routePermissions = {
   dashboard: ["ADMIN"],
+  financialDashboard: ["ADMIN"],
   students: ["ADMIN"],
   studentPortal: ["STUDENT"],
   studentProfile: ["ADMIN"],
