@@ -44,6 +44,10 @@ vi.mock("../../utils/toast", () => ({
   showSuccess: vi.fn(),
 }));
 
+vi.mock("../../components/WorkoutSessions", () => ({
+  default: () => null,
+}));
+
 vi.mock("../../components/ManagementLayout", () => ({
   default: ({
     children,

@@ -12,6 +12,8 @@ export interface ExerciseInput {
   exerciseOrder: number;
   weight?: number | null;
   executionNotes?: string | null;
+  intensity?: string | null;
+  difficulty?: string | null;
   libraryItemId?: string | null;
 }
 
@@ -42,6 +44,14 @@ function validateExercise(data: Partial<ExerciseInput>, requireAll = false) {
   if (data.weight !== undefined && data.weight !== null &&
       (typeof data.weight !== "number" || !Number.isFinite(data.weight) || data.weight < 0)) {
     throw new AppError("A carga deve ser um número igual ou maior que zero.", 400, "INVALID_EXERCISE_WEIGHT");
+  }
+
+  for (const field of ["intensity", "difficulty"] as const) {
+    const value = data[field];
+    if (value !== undefined && value !== null && (typeof value !== "string" || value.trim().length > 80)) {
+      throw new AppError("Intensidade e dificuldade devem ter até 80 caracteres.", 400, "INVALID_EXERCISE_PRESCRIPTION");
+    }
+    if (typeof value === "string") data[field] = value.trim() || null;
   }
 
   if (data.executionNotes !== undefined && data.executionNotes !== null &&
@@ -97,7 +107,7 @@ export class ExerciseService {
 
     const allowedFields: (keyof ExerciseInput)[] = [
       "exerciseName", "sets", "repetitions", "restSeconds",
-      "exerciseOrder", "weight", "executionNotes", "libraryItemId",
+      "exerciseOrder", "weight", "executionNotes", "intensity", "difficulty", "libraryItemId",
     ];
     const safeData: Partial<ExerciseInput> = {};
     for (const field of allowedFields) {
