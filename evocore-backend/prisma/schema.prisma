@@ -397,6 +397,7 @@ enum PaymentStatus {
 }
 
 enum EnrollmentStatus {
+  PENDING
   ACTIVE
   EXPIRED
   CANCELLED
