@@ -251,6 +251,14 @@ export class WorkoutService {
 
   async delete(id: string, actor: AuthenticatedActor) {
     await assertWorkoutAccess(actor, id);
+    const sessionCount = await prisma.workoutSession.count({ where: { workoutId: id } });
+    if (sessionCount > 0) {
+      throw new AppError(
+        "Este treino possui sessões registradas. Arquive-o em vez de excluí-lo para preservar o histórico.",
+        409,
+        "WORKOUT_HAS_SESSION_HISTORY"
+      );
+    }
     return this.repository.delete(id);
   }
 }
