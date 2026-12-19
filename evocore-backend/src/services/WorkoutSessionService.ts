@@ -119,11 +119,12 @@ export class WorkoutSessionService {
     if (!Array.isArray(payload.exercises) || payload.exercises.length !== prescribed.length || payload.exercises.length > 100) {
       throw invalidResults();
     }
+    const isInteger = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value);
     const prescribedById = new Map<string, { exerciseName: string; sets: number }>();
     for (const item of prescribed) {
       if (!item || typeof item !== "object" || !("id" in item) || !("exerciseName" in item) || !("sets" in item)) throw invalidResults();
       const value = item as { id: unknown; exerciseName: unknown; sets: unknown };
-      if (typeof value.id !== "string" || typeof value.exerciseName !== "string" || !Number.isInteger(value.sets) || Number(value.sets) < 1) throw invalidResults();
+      if (typeof value.id !== "string" || typeof value.exerciseName !== "string" || !isInteger(value.sets) || value.sets < 1) throw invalidResults();
       prescribedById.set(value.id, { exerciseName: value.exerciseName, sets: Number(value.sets) });
     }
     const seenExercises = new Set<string>();
@@ -140,13 +141,13 @@ export class WorkoutSessionService {
         if (!rawSet || typeof rawSet !== "object" || Array.isArray(rawSet)) throw invalidResults();
         const set = rawSet as Record<string, unknown>;
         if (Object.keys(set).some((key) => !["setNumber", "repsCompleted", "loadKg", "restSeconds", "rpe", "completed"].includes(key))) throw invalidResults();
-        if (!Number.isInteger(set.setNumber) || Number(set.setNumber) < 1 || Number(set.setNumber) > prescription.sets || seenSetNumbers.has(Number(set.setNumber))) throw invalidResults();
-        if (!Number.isInteger(set.repsCompleted) || Number(set.repsCompleted) < 0 || Number(set.repsCompleted) > 1000) throw invalidResults();
+        if (!isInteger(set.setNumber) || set.setNumber < 1 || set.setNumber > prescription.sets || seenSetNumbers.has(set.setNumber)) throw invalidResults();
+        if (!isInteger(set.repsCompleted) || set.repsCompleted < 0 || set.repsCompleted > 1000) throw invalidResults();
         if (typeof set.loadKg !== "number" || !Number.isFinite(set.loadKg) || set.loadKg < 0 || set.loadKg > 2000) throw invalidResults();
-        if (set.restSeconds !== undefined && (!Number.isInteger(set.restSeconds) || Number(set.restSeconds) < 0 || Number(set.restSeconds) > 3600)) throw invalidResults();
+        if (set.restSeconds !== undefined && (!isInteger(set.restSeconds) || set.restSeconds < 0 || set.restSeconds > 3600)) throw invalidResults();
         if (set.rpe !== undefined && (typeof set.rpe !== "number" || !Number.isFinite(set.rpe) || set.rpe < 1 || set.rpe > 10)) throw invalidResults();
         if (typeof set.completed !== "boolean") throw invalidResults();
-        seenSetNumbers.add(Number(set.setNumber));
+        seenSetNumbers.add(set.setNumber);
       }
     }
     if (seenExercises.size !== prescribedById.size || JSON.stringify(results).length > 20000) throw invalidResults();
