@@ -9,6 +9,13 @@ import { authorize } from "../middlewares/authorize.middleware";
 const enrollmentRoutes = Router();
 
 enrollmentRoutes.post(
+  "/me",
+  authMiddleware,
+  authorize(["STUDENT"]),
+  EnrollmentController.createForStudent
+);
+
+enrollmentRoutes.post(
   "/",
   authMiddleware,
   authorize(["ADMIN"]),
