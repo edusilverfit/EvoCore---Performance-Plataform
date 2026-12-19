@@ -34,6 +34,8 @@ describe("ExerciseService", () => {
     exerciseOrder: 0,
     weight: 20,
     executionNotes: "  Controle a descida  ",
+    intensity: "  Moderada  ",
+    difficulty: "  Intermediária  ",
   };
 
   beforeEach(() => {
@@ -53,6 +55,8 @@ describe("ExerciseService", () => {
       ...validInput,
       exerciseName: "Supino reto",
       executionNotes: "Controle a descida",
+      intensity: "Moderada",
+      difficulty: "Intermediária",
     });
   });
 
@@ -64,6 +68,12 @@ describe("ExerciseService", () => {
   it("rejects invalid training parameters", async () => {
     await expect(new ExerciseService().create({ ...validInput, sets: 0 }, { id: "admin-1", role: "ADMIN" }))
       .rejects.toMatchObject({ statusCode: 400, code: "INVALID_EXERCISE_PARAMETERS" });
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects intensity or difficulty values longer than 80 characters", async () => {
+    await expect(new ExerciseService().create({ ...validInput, intensity: "x".repeat(81) }, { id: "admin-1", role: "ADMIN" }))
+      .rejects.toMatchObject({ statusCode: 400, code: "INVALID_EXERCISE_PRESCRIPTION" });
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
