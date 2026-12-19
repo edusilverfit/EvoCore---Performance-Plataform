@@ -309,6 +309,13 @@ export async function processMercadoPagoOrderWebhook(input: {
         },
       });
 
+      if (payment.enrollmentId && payment.installmentNumber === 1) {
+        await tx.enrollment.updateMany({
+          where: { id: payment.enrollmentId, status: "PENDING" },
+          data: { status: "ACTIVE" },
+        });
+      }
+
       await tx.auditLog.create({
         data: {
           actorId: null,
@@ -347,6 +354,16 @@ export async function processMercadoPagoOrderWebhook(input: {
         where: { id: payment.id },
         data: { status: "REFUNDED" },
       });
+
+      if (payment.enrollmentId && payment.installmentNumber === 1) {
+        await tx.enrollment.updateMany({
+          where: {
+            id: payment.enrollmentId,
+            status: { in: ["PENDING", "ACTIVE"] },
+          },
+          data: { status: "CANCELLED" },
+        });
+      }
 
       await tx.auditLog.create({
         data: {
