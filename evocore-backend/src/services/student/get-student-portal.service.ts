@@ -11,7 +11,7 @@ export async function getStudentPortalService(userId: string) {
         select: { name: true, email: true, active: true },
       },
       enrollments: {
-        where: { status: "ACTIVE" },
+        where: { status: { in: ["ACTIVE", "PENDING"] } },
         include: { plan: { select: { name: true, price: true, durationMonths: true } } },
         orderBy: { endDate: "desc" },
       },
@@ -123,7 +123,8 @@ export async function getStudentPortalService(userId: string) {
       email: student.user.email,
       active: student.active && student.user.active,
     },
-    activeEnrollment: student.enrollments[0] ?? null,
+    activeEnrollment: student.enrollments.find((enrollment) => enrollment.status === "ACTIVE") ?? null,
+    pendingEnrollment: student.enrollments.find((enrollment) => enrollment.status === "PENDING") ?? null,
     workouts: student.workouts,
     assessments: student.assessments,
     payments: student.payments.map((payment) => {

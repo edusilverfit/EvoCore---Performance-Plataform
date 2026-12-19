@@ -400,6 +400,7 @@ enum EnrollmentStatus {
   ACTIVE
   EXPIRED
   CANCELLED
+  PENDING
 }
 
 enum AssessmentAppointmentStatus {

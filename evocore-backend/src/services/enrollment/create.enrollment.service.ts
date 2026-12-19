@@ -43,13 +43,15 @@ export async function createEnrollmentService(
     const activeEnrollment = await tx.enrollment.findFirst({
       where: {
         studentId: data.studentId,
-        status: "ACTIVE",
+        status: { in: ["ACTIVE", "PENDING"] },
       },
     });
 
     if (activeEnrollment) {
       throw new AppError(
-        "Aluno já possui matrícula ativa.",
+        activeEnrollment.status === "ACTIVE"
+          ? "Aluno já possui matrícula ativa."
+          : "Aluno já possui uma contratação aguardando pagamento.",
         409
       );
     }

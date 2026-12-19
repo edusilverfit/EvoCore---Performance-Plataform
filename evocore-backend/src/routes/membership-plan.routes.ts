@@ -5,6 +5,9 @@ import { MembershipPlanController } from "../controllers/membership-plan.control
 
 const membershipPlanRoutes = Router();
 
+// Public catalog: only active plans and no administrative mutation data.
+membershipPlanRoutes.get("/public", MembershipPlanController.listPublic);
+
 membershipPlanRoutes.use(authMiddleware, authorize(["ADMIN"]));
 membershipPlanRoutes.post("/", MembershipPlanController.create);
 membershipPlanRoutes.get("/", MembershipPlanController.list);
