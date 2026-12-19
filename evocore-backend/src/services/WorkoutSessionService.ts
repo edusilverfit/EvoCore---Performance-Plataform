@@ -118,7 +118,12 @@ export class WorkoutSessionService {
     const invalidResults = () => new AppError("Os resultados dos exercícios são inválidos.", 400, "INVALID_SESSION_RESULTS");
     if (!results || typeof results !== "object" || Array.isArray(results)) throw invalidResults();
     const payload = results as { exercises?: unknown };
-    const prescribed = Array.isArray(session.prescriptionSnapshot) ? session.prescriptionSnapshot : [];
+    const snapshot = session.prescriptionSnapshot as unknown;
+    const prescribed = Array.isArray(snapshot)
+      ? snapshot
+      : snapshot && typeof snapshot === "object" && "exercises" in snapshot && Array.isArray((snapshot as { exercises: unknown }).exercises)
+        ? (snapshot as { exercises: unknown[] }).exercises
+        : [];
     if (!Array.isArray(payload.exercises) || payload.exercises.length !== prescribed.length || payload.exercises.length > 100) {
       throw invalidResults();
     }
