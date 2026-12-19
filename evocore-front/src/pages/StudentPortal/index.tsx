@@ -216,6 +216,7 @@ export default function StudentPortal() {
                   <ExercisePerformanceTracker exerciseId={exercise.id} />
                 </li>
               ))}</ul>
+              <WorkoutSessions workoutId={workout.id} />
             </article>
           ))}</div> : <p className="text-sm text-slate-500">Nenhum treino prescrito até o momento.</p>}
         </section>
