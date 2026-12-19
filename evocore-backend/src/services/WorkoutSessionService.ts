@@ -30,6 +30,7 @@ export class WorkoutSessionService {
     if (!workout) throw new AppError("Treino não encontrado.", 404, "WORKOUT_NOT_FOUND");
 
     const prescriptionSnapshot = {
+      category: workout.category,
       modalityConfig: workout.modalityConfig ?? null,
       exercises: workout.exercises.map((exercise) => ({
       id: exercise.id,
@@ -130,6 +131,49 @@ export class WorkoutSessionService {
       throw invalidResults();
     }
     const isInteger = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value);
+    const snapshotObject = snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)
+      ? snapshot as { category?: unknown; modalityConfig?: unknown }
+      : {};
+    const config = snapshotObject.modalityConfig && typeof snapshotObject.modalityConfig === "object"
+      ? snapshotObject.modalityConfig as Record<string, unknown>
+      : null;
+    const modalityResults = (results as Record<string, unknown>).modalityResults;
+    if (config?.format === "AMRAP" || config?.format === "EMOM") {
+      const value = modalityResults as Record<string, unknown> | null;
+      if (!value || Array.isArray(value) || Object.keys(value).some((key) => !["roundsCompleted", "repsCompleted"].includes(key)) ||
+          !isInteger(value.roundsCompleted) || value.roundsCompleted < 0 || value.roundsCompleted > 10000 ||
+          !isInteger(value.repsCompleted) || value.repsCompleted < 0 || value.repsCompleted > 100000) throw invalidResults();
+    } else if (config?.format === "FOR_TIME") {
+      const value = modalityResults as Record<string, unknown> | null;
+      if (!value || Array.isArray(value) || Object.keys(value).some((key) => !["roundsCompleted", "repsCompleted", "completionTimeSeconds"].includes(key)) ||
+          !isInteger(value.completionTimeSeconds) || value.completionTimeSeconds < 1 || value.completionTimeSeconds > 86400 ||
+          (value.roundsCompleted !== undefined && (!isInteger(value.roundsCompleted) || value.roundsCompleted < 0 || value.roundsCompleted > 10000)) ||
+          (value.repsCompleted !== undefined && (!isInteger(value.repsCompleted) || value.repsCompleted < 0 || value.repsCompleted > 100000))) throw invalidResults();
+    } else if (config?.format === "CIRCUIT" || config?.format === "HYROX") {
+      const value = modalityResults as Record<string, unknown> | null;
+      const stations = Array.isArray(config.stations) ? config.stations : [];
+      if (!value || Array.isArray(value) || Object.keys(value).some((key) => key !== "stationResults") ||
+          !Array.isArray(value.stationResults) || value.stationResults.length !== stations.length || stations.length === 0) throw invalidResults();
+      const seen = new Set<number>();
+      let completedStations = 0;
+      for (const raw of value.stationResults) {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw invalidResults();
+        const station = raw as Record<string, unknown>;
+        const allowed = config.format === "CIRCUIT"
+          ? ["stationOrder", "completed", "durationSeconds", "repsCompleted"]
+          : ["stationOrder", "completed", "durationSeconds", "distanceMeters", "loadKg"];
+        if (Object.keys(station).some((key) => !allowed.includes(key)) ||
+            !isInteger(station.stationOrder) || station.stationOrder < 1 || station.stationOrder > stations.length ||
+            seen.has(station.stationOrder) || typeof station.completed !== "boolean") throw invalidResults();
+        if (station.durationSeconds !== undefined && (!isInteger(station.durationSeconds) || station.durationSeconds < 0 || station.durationSeconds > 86400)) throw invalidResults();
+        if (station.repsCompleted !== undefined && (!isInteger(station.repsCompleted) || station.repsCompleted < 0 || station.repsCompleted > 100000)) throw invalidResults();
+        if (station.distanceMeters !== undefined && (typeof station.distanceMeters !== "number" || !Number.isFinite(station.distanceMeters) || station.distanceMeters < 0 || station.distanceMeters > 50000)) throw invalidResults();
+        if (station.loadKg !== undefined && (typeof station.loadKg !== "number" || !Number.isFinite(station.loadKg) || station.loadKg < 0 || station.loadKg > 1000)) throw invalidResults();
+        if (station.completed) completedStations++;
+        seen.add(station.stationOrder);
+      }
+      if (completedStations === 0) throw invalidResults();
+    }
     const prescribedById = new Map<string, { exerciseName: string; sets: number }>();
     for (const item of prescribed) {
       if (!item || typeof item !== "object" || !("id" in item) || !("exerciseName" in item) || !("sets" in item)) throw invalidResults();
