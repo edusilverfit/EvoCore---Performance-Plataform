@@ -13,6 +13,8 @@ type ExerciseRecord = {
   restSeconds: number;
   weight: number | null;
   executionNotes: string | null;
+  intensity?: string | null;
+  difficulty?: string | null;
   exerciseOrder: number;
   libraryItem?: { id: string; name: string; muscleGroup: string } | null;
 };
@@ -36,6 +38,8 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
   const [restSeconds, setRestSeconds] = useState("60");
   const [weight, setWeight] = useState("");
   const [notes, setNotes] = useState("");
+  const [intensity, setIntensity] = useState("");
+  const [difficulty, setDifficulty] = useState("");
 
   useEffect(() => {
     if (!expanded) return;
@@ -80,6 +84,8 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
         exerciseOrder: exercises.length + 1,
         weight: weight.trim() ? Number(weight) : undefined,
         executionNotes: notes.trim() || undefined,
+        intensity: intensity.trim() || undefined,
+        difficulty: difficulty.trim() || undefined,
       });
 
       setExercises((current) => [...current, data.data].sort((a, b) => a.exerciseOrder - b.exerciseOrder));
@@ -87,6 +93,8 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
       setLibraryItemId("");
       setWeight("");
       setNotes("");
+      setIntensity("");
+      setDifficulty("");
       showSuccess("Exercício adicionado ao treino.");
     } catch (error) {
       showError(getErrorMessage(error, "Não foi possível adicionar o exercício."));
@@ -162,6 +170,14 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
               <input type="number" min="0" max="1000" step="0.5" value={weight} onChange={(event) => setWeight(event.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white" />
             </label>
+            <label className="text-xs text-slate-400">Intensidade
+              <input maxLength={80} value={intensity} onChange={(event) => setIntensity(event.target.value)} placeholder="Ex.: moderada, 70% de 1RM"
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white" />
+            </label>
+            <label className="text-xs text-slate-400">Dificuldade
+              <input maxLength={80} value={difficulty} onChange={(event) => setDifficulty(event.target.value)} placeholder="Ex.: intermediária"
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white" />
+            </label>
             <label className="text-xs text-slate-400 sm:col-span-2">Orientações
               <textarea rows={2} maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-sm text-white" />
@@ -187,6 +203,8 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
                       {exercise.sets} séries × {exercise.repetitions} repetições · {exercise.restSeconds}s descanso
                       {exercise.weight !== null && exercise.weight !== undefined ? ` · ${exercise.weight} kg` : ""}
                     </p>
+                    {exercise.intensity && <p className="mt-1 text-xs text-sky-300">Intensidade: {exercise.intensity}</p>}
+                    {exercise.difficulty && <p className="mt-1 text-xs text-amber-300">Dificuldade: {exercise.difficulty}</p>}
                     {exercise.executionNotes && <p className="mt-1 whitespace-pre-wrap text-xs text-slate-500">{exercise.executionNotes}</p>}
                     <ExercisePerformanceTracker exerciseId={exercise.id} />
                   </div>
