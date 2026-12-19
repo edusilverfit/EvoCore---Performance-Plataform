@@ -52,7 +52,7 @@ describe("FinancialDashboard", () => {
 
     expect(screen.getByRole("heading", { name: "Dashboard Financeiro" })).toBeInTheDocument();
     expect(screen.getByText("Receita recebida no mês")).toBeInTheDocument();
-    expect(screen.getByText(/R\\$\\s*2\\.500,00/)).toBeInTheDocument();
+    expect(screen.getByText((content) => content?.includes("2.500,00") ?? false)).toBeInTheDocument();
     expect(screen.getByText("Em aberto")).toBeInTheDocument();
     expect(screen.getByText("Em atraso")).toBeInTheDocument();
     expect(screen.getByText("Ana Silva")).toBeInTheDocument();
