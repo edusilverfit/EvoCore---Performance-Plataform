@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Activity, CalendarCheck, CreditCard, Dumbbell, TrendingUp, UserRound } from "lucide-react";
 import ManagementLayout from "../../components/ManagementLayout";
 import ExercisePerformanceTracker from "../../components/ExercisePerformanceTracker";
+import WorkoutSessions from "../../components/WorkoutSessions";
 import { api } from "../../services/api";
 import { getErrorMessage } from "../../utils/toast";
 
