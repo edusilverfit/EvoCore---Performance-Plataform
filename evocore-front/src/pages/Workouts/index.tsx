@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import ManagementLayout from "../../components/ManagementLayout";
 import { useInstructors } from "../../hooks/useInstructors";
 import WorkoutExercises from "../../components/WorkoutExercises";
+import WorkoutSessions from "../../components/WorkoutSessions";
 import { useStudents } from "../../hooks/useStudents";
 import { api } from "../../services/api";
 import { getErrorMessage, showError, showSuccess } from "../../utils/toast";
@@ -400,6 +401,7 @@ export default function Workouts() {
                   </p>
                 )}
                 <WorkoutExercises workoutId={workout.id} />
+                <WorkoutSessions workoutId={workout.id} allowScheduling />
                 {workout.createdAt && (
                   <p className="mt-3 text-xs text-slate-500">
                     Criado em{" "}
