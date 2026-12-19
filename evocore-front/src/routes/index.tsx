@@ -8,6 +8,7 @@ import { ProtectedRoute } from "./ProtectedRoute";
 
 import Login from "../pages/Login/login";
 import Dashboard from "../pages/Dashboard";
+import FinancialDashboard from "../pages/FinancialDashboard";
 import Students from "../pages/Students";
 import StudentProfile from "../pages/StudentProfile";
 import Workouts from "../pages/Workouts";
@@ -40,6 +41,11 @@ export function AppRoutes() {
         <Route
           path="/dashboard"
           element={<ProtectedRoute allowedRoles={["ADMIN"]}><Dashboard /></ProtectedRoute>}
+        />
+
+        <Route
+          path="/financial"
+          element={<ProtectedRoute allowedRoles={["ADMIN"]}><FinancialDashboard /></ProtectedRoute>}
         />
 
         <Route

@@ -57,6 +57,7 @@ describe("SidebarNavigation", () => {
     );
 
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
+    expect(screen.getByText("Financeiro")).toBeInTheDocument();
     expect(screen.getByText("Alunos")).toBeInTheDocument();
     expect(screen.getByText("Treinos")).toBeInTheDocument();
     expect(screen.getByText("Avaliações")).toBeInTheDocument();
@@ -87,6 +88,7 @@ describe("SidebarNavigation", () => {
     expect(screen.getByText("Configurações")).toBeInTheDocument();
 
     expect(screen.queryByText("Dashboard")).not.toBeInTheDocument();
+    expect(screen.queryByText("Financeiro")).not.toBeInTheDocument();
     expect(screen.queryByText("Alunos")).not.toBeInTheDocument();
     expect(screen.queryByText("Relatórios")).not.toBeInTheDocument();
   });

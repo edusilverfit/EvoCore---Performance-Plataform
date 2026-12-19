@@ -5,6 +5,8 @@ export interface DashboardData {
   activeStudents: number;
   monthlyRevenue: number;
   receivedRevenue: number;
+  pendingRevenue?: number;
+  overdueRevenue?: number;
   delinquentStudents: number;
   retentionRate: number | null;
   newEnrollmentsThisMonth: number;
@@ -56,59 +58,43 @@ export interface AttendanceData {
 }
 
 export function useDashboard() {
-
-  const [data, setData] =
-    useState<DashboardData | null>(
-      null
-    );
-
+  const [data, setData] = useState<DashboardData | null>(null);
   const [attendanceData, setAttendanceData] = useState<AttendanceData[]>([]);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [error, setError] =
-    useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
 
     async function load() {
-
       try {
-        const response = await api.get(
-          "/api/dashboard/financial"
-        );
-
-        setData(response.data.data);
+        const response = await api.get("/api/dashboard/financial");
+        if (active) setData(response.data.data);
 
         try {
-          const attendanceResponse = await api.get(
-            "/attendance/last-seven-days"
-          );
-
-          setAttendanceData(attendanceResponse.data.data);
+          const attendanceResponse = await api.get("/attendance/last-seven-days");
+          if (active) setAttendanceData(attendanceResponse.data.data);
         } catch {
-          setAttendanceData([]);
+          if (active) setAttendanceData([]);
         }
       } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Não foi possível carregar o dashboard"
-        );
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Não foi possível carregar o dashboard"
+          );
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
-    load();
-
+    void load();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  return {
-    data,
-    loading,
-    error,
-    attendanceData
-  };
+  return { data, loading, error, attendanceData };
 }
