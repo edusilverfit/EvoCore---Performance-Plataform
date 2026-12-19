@@ -14,6 +14,7 @@ type ExerciseRecord = {
   weight: number | null;
   executionNotes: string | null;
   exerciseOrder: number;
+  libraryItem?: { id: string; name: string; muscleGroup: string } | null;
 };
 
 type ExerciseLibraryItem = { id: string; name: string; muscleGroup: string; equipment?: string | null };
@@ -106,6 +107,12 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
     }
   }
 
+  const groupedExercises = exercises.reduce<Record<string, ExerciseRecord[]>>((groups, exercise) => {
+    const group = exercise.libraryItem?.muscleGroup || "Outros";
+    (groups[group] ??= []).push(exercise);
+    return groups;
+  }, {});
+
   return (
     <section className="mt-5 border-t border-slate-800 pt-4">
       <button
@@ -167,11 +174,15 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
           {loading ? <p className="text-xs text-slate-400">Carregando exercícios...</p> : exercises.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-700 p-3 text-xs text-slate-500">Nenhum exercício cadastrado neste treino.</p>
           ) : (
-            <ol className="space-y-2">
-              {exercises.map((exercise, index) => (
+            <div className="space-y-4">
+              {Object.entries(groupedExercises).map(([muscleGroup, groupExercises]) => (
+                <section key={muscleGroup} aria-label={`Grupo muscular: ${muscleGroup}`}>
+                  <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-sky-300">{muscleGroup}</h4>
+                  <ol className="space-y-2">
+                    {groupExercises.map((exercise) => (
                 <li key={exercise.id} className="flex items-start justify-between gap-3 rounded-lg bg-slate-900 p-3">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-white">{index + 1}. {exercise.exerciseName}</p>
+                    <p className="text-sm font-medium text-white">{exercise.exerciseOrder}. {exercise.exerciseName}</p>
                     <p className="mt-1 text-xs text-slate-400">
                       {exercise.sets} séries × {exercise.repetitions} repetições · {exercise.restSeconds}s descanso
                       {exercise.weight !== null && exercise.weight !== undefined ? ` · ${exercise.weight} kg` : ""}
@@ -184,8 +195,11 @@ export default function WorkoutExercises({ workoutId }: WorkoutExercisesProps) {
                     <Trash2 size={15} />
                   </button>
                 </li>
+                    ))}
+                  </ol>
+                </section>
               ))}
-            </ol>
+            </div>
           )}
         </div>
       )}

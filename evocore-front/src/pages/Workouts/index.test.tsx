@@ -221,6 +221,7 @@ describe("Workouts", () => {
           category: "RUNNING",
           studentId: "student-1",
           instructorId: "instructor-1",
+          trainingDays: [],
         },
       },
     } as never);

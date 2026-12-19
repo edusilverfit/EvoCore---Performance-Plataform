@@ -189,6 +189,7 @@ model Workout {
   endDate      DateTime?
   durationWeeks Int?
   frequencyPerWeek Int?
+  trainingDays Json?
   phase        WorkoutPhase?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt

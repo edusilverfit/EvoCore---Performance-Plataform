@@ -23,6 +23,7 @@ type WorkoutRecord = {
   endDate?: string | null;
   durationWeeks?: number | null;
   frequencyPerWeek?: number | null;
+  trainingDays?: string[] | null;
   createdAt?: string;
   studentId: string;
   instructorId: string;
@@ -37,6 +38,16 @@ type WorkoutRecord = {
     };
   };
 };
+
+const trainingWeekdays = [
+  { value: "MONDAY", label: "Segunda" },
+  { value: "TUESDAY", label: "Terça" },
+  { value: "WEDNESDAY", label: "Quarta" },
+  { value: "THURSDAY", label: "Quinta" },
+  { value: "FRIDAY", label: "Sexta" },
+  { value: "SATURDAY", label: "Sábado" },
+  { value: "SUNDAY", label: "Domingo" },
+] as const;
 
 export default function Workouts() {
   const { students, loading: studentsLoading, error: studentsError } =
@@ -56,6 +67,7 @@ export default function Workouts() {
   const [endDate, setEndDate] = useState("");
   const [durationWeeks, setDurationWeeks] = useState("");
   const [frequencyPerWeek, setFrequencyPerWeek] = useState("");
+  const [trainingDays, setTrainingDays] = useState<string[]>([]);
   const [studentId, setStudentId] = useState("");
   const [instructorId, setInstructorId] = useState("");
 
@@ -114,6 +126,7 @@ export default function Workouts() {
         endDate: endDate || undefined,
         durationWeeks: durationWeeks ? Number(durationWeeks) : undefined,
         frequencyPerWeek: frequencyPerWeek ? Number(frequencyPerWeek) : undefined,
+        trainingDays,
       });
 
       const created = response.data.data;
@@ -136,6 +149,7 @@ export default function Workouts() {
       setEndDate("");
       setDurationWeeks("");
       setFrequencyPerWeek("");
+      setTrainingDays([]);
       showSuccess("Treino criado com sucesso.");
     } catch (err) {
       const message = getErrorMessage(err, "Não foi possível criar o treino.");
@@ -284,6 +298,28 @@ export default function Workouts() {
           Frequência semanal
           <input type="number" min="1" max="14" value={frequencyPerWeek} onChange={(event) => setFrequencyPerWeek(event.target.value)} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white" />
         </label>
+        <fieldset className="rounded-xl border border-slate-800 p-4 md:col-span-2">
+          <legend className="px-2 text-sm font-medium text-slate-300">Calendário semanal</legend>
+          <p className="mb-3 text-xs text-slate-500">Selecione os dias em que este treino será realizado.</p>
+          <div className="flex flex-wrap gap-2">
+            {trainingWeekdays.map((day) => {
+              const selected = trainingDays.includes(day.value);
+              return (
+                <label key={day.value} className={`cursor-pointer rounded-lg border px-3 py-2 text-sm transition ${selected ? "border-sky-400 bg-sky-500/15 text-sky-200" : "border-slate-700 text-slate-400 hover:border-slate-500"}`}>
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={selected}
+                    onChange={() => setTrainingDays((current) => selected
+                      ? current.filter((item) => item !== day.value)
+                      : [...current, day.value])}
+                  />
+                  {day.label}
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
         <label className="text-sm text-slate-300 md:col-span-2">
           Observações
           <textarea
@@ -346,6 +382,16 @@ export default function Workouts() {
                     {workout.frequencyPerWeek && <span className="rounded-full bg-slate-800 px-2.5 py-1">{workout.frequencyPerWeek}x por semana</span>}
                     {workout.startDate && <span>Início: {new Date(workout.startDate).toLocaleDateString("pt-BR")}</span>}
                     {workout.endDate && <span>Fim: {new Date(workout.endDate).toLocaleDateString("pt-BR")}</span>}
+                  </div>
+                )}
+                {workout.trainingDays && workout.trainingDays.length > 0 && (
+                  <div className="mt-3">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Agenda semanal</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {trainingWeekdays.filter((day) => workout.trainingDays?.includes(day.value)).map((day) => (
+                        <span key={day.value} className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-xs text-emerald-300">{day.label}</span>
+                      ))}
+                    </div>
                   </div>
                 )}
                 {workout.notes && (

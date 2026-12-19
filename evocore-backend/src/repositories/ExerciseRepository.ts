@@ -12,6 +12,11 @@ export class ExerciseRepository {
     return prisma.exercise.findMany({
       where: { workoutId },
       orderBy: { exerciseOrder: "asc" },
+      include: {
+        libraryItem: {
+          select: { id: true, name: true, muscleGroup: true },
+        },
+      },
     });
   }
 

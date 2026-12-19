@@ -31,6 +31,7 @@ type CreateWorkoutInput = {
   endDate?: string;
   durationWeeks?: number;
   frequencyPerWeek?: number;
+  trainingDays?: string[];
   phase?: unknown;
 };
 
@@ -63,6 +64,16 @@ export class WorkoutService {
         (!Number.isInteger(data.frequencyPerWeek) || data.frequencyPerWeek < 1 || data.frequencyPerWeek > 14)) {
       throw new AppError("A frequência deve estar entre 1 e 14 sessões por semana.", 400, "INVALID_WORKOUT_FREQUENCY");
     }
+    const allowedTrainingDays = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+    if (data.trainingDays !== undefined && (
+      !Array.isArray(data.trainingDays) ||
+      data.trainingDays.length > 7 ||
+      data.trainingDays.some((day) => typeof day !== "string" || !allowedTrainingDays.includes(day)) ||
+      new Set(data.trainingDays).size !== data.trainingDays.length
+    )) {
+      throw new AppError("Selecione dias da semana válidos, sem repetições.", 400, "INVALID_TRAINING_DAYS");
+    }
+
     if (data.phase !== undefined && !isWorkoutPhase(data.phase)) {
       throw new AppError("Fase de periodização inválida.", 400, "INVALID_WORKOUT_PHASE");
     }
@@ -124,6 +135,7 @@ export class WorkoutService {
       ...(endDate ? { endDate } : {}),
       ...(data.phase ? { phase: data.phase } : {}),
       ...(data.goal !== undefined ? { goal: data.goal.trim() || null } : {}),
+      ...(data.trainingDays !== undefined ? { trainingDays: data.trainingDays } : {}),
     };
 
     return prisma.$transaction(async (tx) => {
