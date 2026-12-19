@@ -27,6 +27,7 @@ import AccessControl from "../pages/AccessControl";
 import ExerciseLibrary from "../pages/ExerciseLibrary";
 import StudentPortal from "../pages/StudentPortal";
 import MembershipPlans from "../pages/MembershipPlans";
+import PublicMembershipPlans from "../pages/PublicMembershipPlans";
 
 export function AppRoutes() {
   return (
@@ -34,6 +35,7 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/plans" element={<PublicMembershipPlans />} />
         <Route path="/accept-invitation" element={<AcceptInvitation />} />
         <Route path="/instructor-registration" element={<InstructorRegistration />} />
         <Route path="/student-registration" element={<StudentRegistration />} />
