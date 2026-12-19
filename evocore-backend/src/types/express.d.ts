@@ -4,5 +4,12 @@ declare namespace Express {
       id: string;
       role: string;
     };
+    gym?: {
+      id: string;
+      name: string;
+      slug: string | null;
+      membershipId: string;
+      role: string;
+    };
   }
 }
