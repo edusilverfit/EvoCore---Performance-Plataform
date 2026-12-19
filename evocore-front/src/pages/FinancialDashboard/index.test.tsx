@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DashboardData } from "../../hooks/useDashboard";
 import FinancialDashboard from "./index";
@@ -9,7 +10,7 @@ const { useDashboardMock } = vi.hoisted(() => ({
 
 vi.mock("../../hooks/useDashboard", () => ({ useDashboard: useDashboardMock }));
 vi.mock("../../components/ManagementLayout", () => ({
-  default: ({ title, children }: { title: string; children: React.ReactNode }) => (
+  default: ({ title, children }: { title: string; children: ReactNode }) => (
     <main><h1>{title}</h1>{children}</main>
   ),
 }));
