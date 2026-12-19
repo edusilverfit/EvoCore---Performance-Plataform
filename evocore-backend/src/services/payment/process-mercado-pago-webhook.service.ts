@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { prisma } from "../../lib/prisma";
 import { getMercadoPagoOrder } from "./mercado-pago.client";
+import { addMonthsPreservingMonthEnd } from "./recurring-billing.utils";
 
 function toCents(
   value: string | number | { toString(): string } | undefined
@@ -310,10 +311,25 @@ export async function processMercadoPagoOrderWebhook(input: {
       });
 
       if (payment.enrollmentId && payment.installmentNumber === 1) {
-        await tx.enrollment.updateMany({
+        const pendingEnrollment = await tx.enrollment.findFirst({
           where: { id: payment.enrollmentId, status: "PENDING" },
-          data: { status: "ACTIVE" },
+          select: { id: true, billingInstallments: true },
         });
+
+        if (pendingEnrollment) {
+          const activationDate = paidPayment.paidAt ?? new Date();
+          await tx.enrollment.update({
+            where: { id: pendingEnrollment.id },
+            data: {
+              status: "ACTIVE",
+              startDate: activationDate,
+              endDate: addMonthsPreservingMonthEnd(
+                activationDate,
+                pendingEnrollment.billingInstallments
+              ),
+            },
+          });
+        }
       }
 
       await tx.auditLog.create({
