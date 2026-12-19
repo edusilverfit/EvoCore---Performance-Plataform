@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { LayoutDashboard, Users, Dumbbell, Activity, Camera, FileText, Settings, LogOut, Bell, CalendarDays, Sparkles, ClipboardList, QrCode, BookOpen, UserRound, CreditCard } from "lucide-react";
+import { LayoutDashboard, Users, Dumbbell, Activity, Camera, FileText, Settings, LogOut, Bell, CalendarDays, Sparkles, ClipboardList, QrCode, BookOpen, UserRound, CreditCard, DollarSign } from "lucide-react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../services/api";
 import { getStoredUser, roleCanAccess, routePermissions, type AppRole, } from "../auth/permissions";
 
 const navigation = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: routePermissions.dashboard },
+  { to: "/financial", label: "Financeiro", icon: DollarSign, roles: routePermissions.financialDashboard },
   {
     to: "/instructor-requests", label: "Solicitações de Professores", icon: ClipboardList, roles: routePermissions.instructorRequests,
-
   },
   { to: "/students", label: "Alunos", icon: Users, roles: routePermissions.students },
   { to: "/membership-plans", label: "Planos e mensalidades", icon: CreditCard, roles: ["ADMIN"] as AppRole[] },
@@ -23,12 +23,12 @@ const navigation = [
   { to: "/ai", label: "EvoCore AI", icon: Sparkles, roles: routePermissions.aiChat },
   { to: "/settings", label: "Configurações", icon: Settings, roles: routePermissions.settings },
   {
-  to: "/access-control",
-  label: "Controle de Acesso",
-  icon: QrCode,
-  roles: routePermissions.accessControl,
-},
-]
+    to: "/access-control",
+    label: "Controle de Acesso",
+    icon: QrCode,
+    roles: routePermissions.accessControl,
+  },
+];
 
 export function SidebarNavigation({
   role,
@@ -103,9 +103,7 @@ export default function Sidebar() {
           setNotificationsUnavailable(false);
         }
       } catch {
-        if (active) {
-          setNotificationsUnavailable(true);
-        }
+        if (active) setNotificationsUnavailable(true);
       }
     }
 
@@ -144,12 +142,8 @@ export default function Sidebar() {
             {(user?.name || "U").charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-white">
-              {user?.name || "Usuário"}
-            </p>
-            <p className="truncate text-xs text-slate-400">
-              {user?.email || "Conta Evocore"}
-            </p>
+            <p className="truncate text-sm font-semibold text-white">{user?.name || "Usuário"}</p>
+            <p className="truncate text-xs text-slate-400">{user?.email || "Conta Evocore"}</p>
           </div>
         </div>
       </div>
