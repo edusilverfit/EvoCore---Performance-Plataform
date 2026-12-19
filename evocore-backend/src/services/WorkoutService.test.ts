@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   deleteWorkout: vi.fn(),
   createAuditLog: vi.fn(),
   transaction: vi.fn(),
+  countWorkoutSessions: vi.fn(),
 }));
 
 vi.mock("../lib/prisma", () => ({
@@ -18,6 +19,7 @@ vi.mock("../lib/prisma", () => ({
     student: { findUnique: mocks.findStudent },
     instructor: { findUnique: mocks.findInstructor },
     workout: { findFirst: mocks.findWorkout },
+    workoutSession: { count: mocks.countWorkoutSessions },
     $transaction: mocks.transaction,
   },
 }));
@@ -48,6 +50,7 @@ describe("WorkoutService", () => {
     mocks.findAllWorkout.mockResolvedValue([]);
     mocks.findByIdWorkout.mockResolvedValue({ id: "workout-1" });
     mocks.deleteWorkout.mockResolvedValue({ id: "workout-1" });
+    mocks.countWorkoutSessions.mockResolvedValue(0);
 
     mocks.createAuditLog.mockResolvedValue({ id: "audit-1" });
 
@@ -225,7 +228,16 @@ describe("WorkoutService", () => {
     expect(mocks.findByIdWorkout).toHaveBeenCalledWith("workout-1");
   });
 
-  it("deletes a workout by ID", async () => {
+  it("preserves workouts that have session history", async () => {
+    mocks.countWorkoutSessions.mockResolvedValue(2);
+
+    await expect(new WorkoutService().delete("workout-1", { id: "admin-1", role: "ADMIN" }))
+      .rejects.toMatchObject({ statusCode: 409, code: "WORKOUT_HAS_SESSION_HISTORY" });
+
+    expect(mocks.deleteWorkout).not.toHaveBeenCalled();
+  });
+
+  it("deletes a workout by ID when no sessions exist", async () => {
     const result = await new WorkoutService().delete("workout-1", { id: "admin-1", role: "ADMIN" });
 
     expect(mocks.deleteWorkout).toHaveBeenCalledWith("workout-1");
