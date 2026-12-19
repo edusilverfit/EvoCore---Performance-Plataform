@@ -192,6 +192,7 @@ model Workout {
   frequencyPerWeek Int?
   trainingDays Json?
   split        String?
+  modalityConfig Json?
   phase        WorkoutPhase?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
