@@ -259,7 +259,7 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
                           ))}
                         </div>
                         {getPrescriptionExercises(session).find((item) => item.id === exercise.exerciseId)?.executionNotes && (
-                          <p className="mt-2 text-xs text-slate-400">{session.prescriptionSnapshot.find((item) => item.id === exercise.exerciseId)?.executionNotes}</p>
+                          <p className="mt-2 text-xs text-slate-400">{getPrescriptionExercises(session).find((item) => item.id === exercise.exerciseId)?.executionNotes}</p>
                         )}
                       </fieldset>
                     ))}
