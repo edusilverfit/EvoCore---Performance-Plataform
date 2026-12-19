@@ -21,7 +21,7 @@ type SessionSet = {
   rpe: number | undefined;
   completed: boolean;
 };
-type SessionResults = { exercises: StoredExerciseResult[] };
+type SessionResults = { exercises: StoredExerciseResult[]; modalityResults?: Record<string, unknown> };
 type StoredExerciseResult = { exerciseId: string; exerciseName: string; sets: SessionSet[] };
 type ModalityConfig = { format?: string; durationMinutes?: number; rounds?: number; workSeconds?: number; restSeconds?: number; stations?: Array<{ name: string; order?: number; distanceMeters?: number; loadKg?: number; targetSeconds?: number }> };
 type PrescriptionSnapshot = { modalityConfig?: ModalityConfig | null; exercises: PrescriptionExercise[] } | PrescriptionExercise[];
@@ -73,6 +73,7 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
   const [startingId, setStartingId] = useState<string | null>(null);
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [activeResults, setActiveResults] = useState<Record<string, SessionResults>>({});
+  const [activeModalityResults, setActiveModalityResults] = useState<Record<string, Record<string, unknown>>>({});
 
   const loadSessions = useCallback(async () => {
     try {
@@ -129,13 +130,47 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
     });
   }
 
+  function getInitialModalityResults(session: Session): Record<string, unknown> {
+    const config = getModalityConfig(session);
+    if (config?.format === "AMRAP" || config?.format === "EMOM") return { roundsCompleted: 0, repsCompleted: 0 };
+    if (config?.format === "FOR_TIME") return { completionTimeSeconds: 1, roundsCompleted: 0, repsCompleted: 0 };
+    if (config?.format === "CIRCUIT" || config?.format === "HYROX") return {
+      stationResults: (config.stations ?? []).map((station, index) => ({
+        stationOrder: station.order ?? index + 1, completed: false,
+        ...(config.format === "CIRCUIT" ? { durationSeconds: config.workSeconds ?? 0, repsCompleted: 0 } : {
+          durationSeconds: station.targetSeconds ?? 0,
+          ...(station.distanceMeters !== undefined ? { distanceMeters: station.distanceMeters } : {}),
+          ...(station.loadKg !== undefined ? { loadKg: station.loadKg } : {}),
+        }),
+      })),
+    };
+    return {};
+  }
+
+  function updateModalityResult(session: Session, patch: Record<string, unknown>) {
+    setActiveModalityResults((current) => ({
+      ...current,
+      [session.id]: { ...(current[session.id] ?? getInitialModalityResults(session)), ...patch },
+    }));
+  }
+
+  function updateStationResult(session: Session, stationIndex: number, patch: Record<string, unknown>) {
+    const current = activeModalityResults[session.id] ?? getInitialModalityResults(session);
+    const stationResults = Array.isArray(current.stationResults) ? current.stationResults as Record<string, unknown>[] : [];
+    updateModalityResult(session, { stationResults: stationResults.map((station, index) => index === stationIndex ? { ...station, ...patch } : station) });
+  }
+
   async function complete(session: Session) {
     const results = activeResults[session.id] ?? createInitialResults(session);
+    const modalityConfig = getModalityConfig(session);
+    const modalityResults = activeModalityResults[session.id] ?? getInitialModalityResults(session);
+    const hasModalityResults = Boolean(modalityConfig);
     setCompletingId(session.id);
     try {
-      await api.patch(`/workout-sessions/${session.id}/complete`, { results });
+      await api.patch(`/workout-sessions/${session.id}/complete`, { results: hasModalityResults ? { ...results, modalityResults } : results });
       showSuccess("Resultados registrados e treino concluído.");
       setActiveResults((current) => { const next = { ...current }; delete next[session.id]; return next; });
+      setActiveModalityResults((current) => { const next = { ...current }; delete next[session.id]; return next; });
       await loadSessions();
     } catch (error) {
       showError(getErrorMessage(error, "Não foi possível concluir a sessão."));
@@ -267,6 +302,32 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
                         )}
                       </fieldset>
                     ))}
+                    {getModalityConfig(session)?.format === "AMRAP" || getModalityConfig(session)?.format === "EMOM" || getModalityConfig(session)?.format === "FOR_TIME" ? (() => {
+                      const config = getModalityConfig(session)!;
+                      const modality = activeModalityResults[session.id] ?? getInitialModalityResults(session);
+                      return <fieldset className="rounded-lg border border-violet-500/30 p-3">
+                        <legend className="px-1 text-sm font-semibold text-violet-200">Resultado do WOD · {config.format}</legend>
+                        {config.format === "FOR_TIME" && <label className="mr-3 text-xs text-slate-400">Tempo total (segundos)<input type="number" min="1" max="86400" value={String(modality.completionTimeSeconds ?? 1)} onChange={(e) => updateModalityResult(session, { completionTimeSeconds: Number(e.target.value) })} className="mt-1 block rounded border border-slate-700 bg-slate-900 p-2 text-white" /></label>}
+                        <label className="mr-3 text-xs text-slate-400">Rounds concluídos<input type="number" min="0" max="10000" value={String(modality.roundsCompleted ?? 0)} onChange={(e) => updateModalityResult(session, { roundsCompleted: Number(e.target.value) })} className="mt-1 block rounded border border-slate-700 bg-slate-900 p-2 text-white" /></label>
+                        <label className="text-xs text-slate-400">Repetições adicionais<input type="number" min="0" max="100000" value={String(modality.repsCompleted ?? 0)} onChange={(e) => updateModalityResult(session, { repsCompleted: Number(e.target.value) })} className="mt-1 block rounded border border-slate-700 bg-slate-900 p-2 text-white" /></label>
+                      </fieldset>;
+                    })() : null}
+                    {(getModalityConfig(session)?.format === "CIRCUIT" || getModalityConfig(session)?.format === "HYROX") && (() => {
+                      const config = getModalityConfig(session)!;
+                      const modality = activeModalityResults[session.id] ?? getInitialModalityResults(session);
+                      const stationResults = Array.isArray(modality.stationResults) ? modality.stationResults as Record<string, unknown>[] : [];
+                      return <fieldset className="rounded-lg border border-violet-500/30 p-3">
+                        <legend className="px-1 text-sm font-semibold text-violet-200">Resultado por estação</legend>
+                        {stationResults.map((station, index) => <div key={index} className="mb-3 grid grid-cols-2 gap-2 rounded border border-slate-800 p-2 sm:grid-cols-4">
+                          <label className="col-span-2 flex items-center gap-2 text-xs text-slate-300 sm:col-span-4"><input type="checkbox" checked={Boolean(station.completed)} onChange={(e) => updateStationResult(session, index, { completed: e.target.checked })} />{config.stations?.[index]?.name ?? `Estação ${index + 1}`} concluída</label>
+                          <label className="text-xs text-slate-400">Tempo (s)<input type="number" min="0" max="86400" value={String(station.durationSeconds ?? 0)} onChange={(e) => updateStationResult(session, index, { durationSeconds: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-white" /></label>
+                          {config.format === "CIRCUIT" ? <label className="text-xs text-slate-400">Repetições<input type="number" min="0" max="100000" value={String(station.repsCompleted ?? 0)} onChange={(e) => updateStationResult(session, index, { repsCompleted: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-white" /></label> : <>
+                            <label className="text-xs text-slate-400">Distância (m)<input type="number" min="0" max="50000" value={String(station.distanceMeters ?? 0)} onChange={(e) => updateStationResult(session, index, { distanceMeters: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-white" /></label>
+                            <label className="text-xs text-slate-400">Carga (kg)<input type="number" min="0" max="1000" step="0.25" value={String(station.loadKg ?? 0)} onChange={(e) => updateStationResult(session, index, { loadKg: Number(e.target.value) })} className="mt-1 w-full rounded border border-slate-700 bg-slate-900 p-2 text-white" /></label>
+                          </>}
+                        </div>)}
+                      </fieldset>;
+                    })()}
                     <button type="button" onClick={() => void complete(session)} disabled={completingId === session.id}
                       className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 disabled:opacity-50">
                       {completingId === session.id ? "Salvando resultados..." : "Salvar resultados e concluir"}
