@@ -74,6 +74,17 @@ export async function createMercadoPagoCheckoutService(
       );
     }
 
+    if (
+      payment.enrollment?.status === "PENDING" &&
+      payment.installmentNumber !== 1
+    ) {
+      throw new AppError(
+        "Conclua primeiro o pagamento inicial para ativar sua matrícula.",
+        409,
+        "INITIAL_INSTALLMENT_REQUIRED"
+      );
+    }
+
     if (payment.status !== "PENDING" && payment.status !== "OVERDUE") {
       throw new AppError(
         "Esta cobrança não está disponível para pagamento.",
