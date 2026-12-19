@@ -69,6 +69,7 @@ model Student {
   exercisePerformances ExercisePerformance[]
   @@index([gymId])
 
+  @@unique([id, gymId])
   @@map("students")
 }
 
@@ -102,6 +103,7 @@ model MembershipPlan {
   enrollments    Enrollment[]
   @@index([gymId])
 
+  @@unique([id, gymId])
   @@map("membership_plans")
 }
 
@@ -125,6 +127,7 @@ model Enrollment {
   @@index([studentId])
   @@index([planId])
   @@index([gymId])
+  @@unique([id, gymId])
   @@map("enrollments")
 }
 
@@ -149,6 +152,7 @@ model Payment {
   @@index([status])
   @@unique([enrollmentId, installmentNumber])
   @@index([gymId])
+  @@unique([id, gymId])
   @@map("payments")
 }
 
