@@ -188,6 +188,7 @@ export class WorkoutService {
       endDate: _endDate,
       phase: _phase,
       instructorId: _requestedInstructorId,
+      modalityConfig: _requestedModalityConfig,
       ...baseData
     } = data;
 
