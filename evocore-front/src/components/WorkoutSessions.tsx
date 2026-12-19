@@ -10,6 +10,8 @@ type PrescriptionExercise = {
   restSeconds: number;
   weight: string | null;
   executionNotes: string | null;
+  intensity?: string | null;
+  difficulty?: string | null;
 };
 type SessionSet = {
   setNumber: number;
@@ -56,7 +58,7 @@ function createInitialResults(session: Session): SessionResults {
         loadKg: Number(exercise.weight ?? 0),
         restSeconds: exercise.restSeconds,
         rpe: undefined,
-        completed: true,
+        completed: false,
       })),
     })),
   };
@@ -258,6 +260,8 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
                             </div>
                           ))}
                         </div>
+                        {getPrescriptionExercises(session).find((item) => item.id === exercise.exerciseId)?.intensity && <p className="mt-2 text-xs text-sky-300">Intensidade: {getPrescriptionExercises(session).find((item) => item.id === exercise.exerciseId)?.intensity}</p>}
+                        {getPrescriptionExercises(session).find((item) => item.id === exercise.exerciseId)?.difficulty && <p className="mt-1 text-xs text-amber-300">Dificuldade: {getPrescriptionExercises(session).find((item) => item.id === exercise.exerciseId)?.difficulty}</p>}
                         {getPrescriptionExercises(session).find((item) => item.id === exercise.exerciseId)?.executionNotes && (
                           <p className="mt-2 text-xs text-slate-400">{getPrescriptionExercises(session).find((item) => item.id === exercise.exerciseId)?.executionNotes}</p>
                         )}
