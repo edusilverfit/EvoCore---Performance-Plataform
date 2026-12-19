@@ -86,7 +86,7 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
               className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-sm text-white" />
           </label>
           <label className="text-xs text-slate-400">
-            Observações
+            Observações do agendamento
             <input maxLength={1000} value={notes} onChange={(event) => setNotes(event.target.value)}
               placeholder="Opcional"
               className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-sm text-white" />
