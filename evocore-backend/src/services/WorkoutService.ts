@@ -9,7 +9,7 @@ import {
   type AuthenticatedActor,
 } from "../authorization/resource-access";
 
-const workoutCategories = ["STRENGTH", "RUNNING", "CROSSFIT", "HYROX"] as const satisfies readonly WorkoutCategory[];
+const workoutCategories = ["STRENGTH", "RUNNING", "CROSSFIT", "FUNCTIONAL", "HYROX"] as const satisfies readonly WorkoutCategory[];
 const workoutPhases = ["BASE", "HYPERTROPHY", "STRENGTH", "DELOAD", "CONDITIONING"] as const satisfies readonly WorkoutPhase[];
 
 function isWorkoutCategory(value: unknown): value is WorkoutCategory {

@@ -94,7 +94,7 @@ describe("WorkoutService", () => {
     expect(result.id).toBe("workout-1");
   });
 
-  it.each(["STRENGTH", "RUNNING", "CROSSFIT", "HYROX"])(
+  it.each(["STRENGTH", "RUNNING", "CROSSFIT", "FUNCTIONAL", "HYROX"])(
     "accepts the workout category %s",
     async (category) => {
       await new WorkoutService().create(

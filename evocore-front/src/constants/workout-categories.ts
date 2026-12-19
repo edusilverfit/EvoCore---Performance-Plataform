@@ -2,6 +2,7 @@ export const workoutCategories = [
   { value: "STRENGTH", label: "Musculação" },
   { value: "RUNNING", label: "Corrida" },
   { value: "CROSSFIT", label: "CrossFit" },
+  { value: "FUNCTIONAL", label: "Funcional" },
   { value: "HYROX", label: "Hyrox" },
 ] as const;
 
@@ -15,5 +16,6 @@ export const workoutCategoryLabels: Record<WorkoutCategory, string> = {
   STRENGTH: "Musculação",
   RUNNING: "Corrida",
   CROSSFIT: "CrossFit",
+  FUNCTIONAL: "Funcional",
   HYROX: "Hyrox",
 };

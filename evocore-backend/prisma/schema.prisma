@@ -386,6 +386,7 @@ enum WorkoutCategory {
   STRENGTH
   RUNNING
   CROSSFIT
+  FUNCTIONAL
   HYROX
 }
 
