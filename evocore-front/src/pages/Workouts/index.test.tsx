@@ -514,6 +514,7 @@ describe("Workouts", () => {
           notes: "Treino para condicionamento físico.",
           studentId: "student-1",
           instructorId: "instructor-1",
+          trainingDays: [],
         }
       );
     });
