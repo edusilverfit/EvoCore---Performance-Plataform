@@ -25,7 +25,7 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
   const [scheduledAt, setScheduledAt] = useState("");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
-  const [completingId, setCompletingId] = useState<string | null>(null);
+  const [startingId, setStartingId] = useState<string | null>(null);\n  const [completingId, setCompletingId] = useState<string | null>(null);
 
   const loadSessions = useCallback(async () => {
     try {
@@ -56,6 +56,19 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
       showError(getErrorMessage(error, "Não foi possível agendar a sessão."));
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function start(sessionId: string) {
+    setStartingId(sessionId);
+    try {
+      await api.patch(`/workout-sessions/${sessionId}/start`);
+      showSuccess("Treino iniciado.");
+      await loadSessions();
+    } catch (error) {
+      showError(getErrorMessage(error, "Não foi possível iniciar a sessão."));
+    } finally {
+      setStartingId(null);
     }
   }
 
@@ -108,7 +121,16 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
                 </p>
                 {session.notes && <p className="mt-1 text-xs text-slate-400">{session.notes}</p>}
               </div>
-              {session.status === "SCHEDULED" && (
+              {session.status === "SCHEDULED" && !session.startedAt && (
+                <button type="button" onClick={() => void start(session.id)} disabled={startingId === session.id}
+                  className="rounded-lg border border-sky-500/40 px-3 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/10 disabled:opacity-50">
+                  {startingId === session.id ? "Iniciando..." : "Iniciar treino"}
+                </button>
+              )}
+              {session.startedAt && (
+                <p className="text-xs text-slate-400">Iniciado em {new Date(session.startedAt).toLocaleString("pt-BR")}</p>
+              )}
+              {session.status === "SCHEDULED" && session.startedAt && (
                 <button type="button" onClick={() => void complete(session.id)} disabled={completingId === session.id}
                   className="rounded-lg border border-emerald-500/40 px-3 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50">
                   {completingId === session.id ? "Salvando..." : "Concluir treino"}
