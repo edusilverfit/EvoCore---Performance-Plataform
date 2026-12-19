@@ -39,6 +39,8 @@ export class WorkoutSessionService {
       restSeconds: exercise.restSeconds,
       weight: exercise.weight?.toString() ?? null,
       executionNotes: exercise.executionNotes,
+      intensity: exercise.intensity,
+      difficulty: exercise.difficulty,
       exerciseOrder: exercise.exerciseOrder,
       libraryItemId: exercise.libraryItemId,
       })),
