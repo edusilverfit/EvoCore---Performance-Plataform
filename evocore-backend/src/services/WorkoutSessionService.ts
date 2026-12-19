@@ -86,7 +86,6 @@ export class WorkoutSessionService {
       where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED },
       data: {
         status: WorkoutSessionStatus.COMPLETED,
-        startedAt: new Date(),
         completedAt: new Date(),
         ...(results !== undefined ? { results: results as Prisma.InputJsonValue } : {}),
         ...(typeof notes === "string" ? { notes: notes.trim() || null } : {}),
