@@ -19,7 +19,8 @@ type SessionSet = {
   rpe: number | undefined;
   completed: boolean;
 };
-type SessionResults = { exercises: Array<{ exerciseId: string; exerciseName: string; sets: SessionSet[] }> };
+type SessionResults = { exercises: StoredExerciseResult[] };
+type StoredExerciseResult = { exerciseId: string; exerciseName: string; sets: SessionSet[] };
 type Session = {
   id: string;
   scheduledAt: string;
@@ -172,6 +173,37 @@ export default function WorkoutSessions({ workoutId, allowScheduling = false }: 
                     </button>
                   )}
                 </div>
+                {session.status === "COMPLETED" && (() => {
+                  const stored = session.results as SessionResults | null;
+                  const completedExercises = Array.isArray(stored?.exercises) ? stored.exercises : [];
+                  if (completedExercises.length === 0) return <p className="mt-3 text-xs text-slate-500">Sessão concluída sem resultados detalhados.</p>;
+                  return (
+                    <div className="mt-3 space-y-2">
+                      <h5 className="text-xs font-semibold text-slate-300">Resumo e evolução da sessão</h5>
+                      {completedExercises.map((exercise) => {
+                        const completedSets = exercise.sets.filter((set) => set.completed);
+                        const peakLoad = completedSets.reduce((peak, set) => Math.max(peak, set.loadKg), 0);
+                        const totalReps = completedSets.reduce((total, set) => total + set.repsCompleted, 0);
+                        const previous = sessions
+                          .filter((candidate) => candidate.status === "COMPLETED" && candidate.id !== session.id)
+                          .filter((candidate) => new Date(candidate.completedAt ?? candidate.scheduledAt) < new Date(session.completedAt ?? session.scheduledAt))
+                          .map((candidate) => (candidate.results as SessionResults | null)?.exercises?.find((item) => item.exerciseId === exercise.exerciseId))
+                          .find((item) => item !== undefined);
+                        const previousPeak = previous?.sets.filter((set) => set.completed).reduce((peak, set) => Math.max(peak, set.loadKg), 0);
+                        const delta = previousPeak === undefined ? null : peakLoad - previousPeak;
+                        return (
+                          <div key={exercise.exerciseId} className="rounded-lg border border-slate-800 p-3 text-xs text-slate-400">
+                            <p className="font-medium text-slate-200">{exercise.exerciseName}</p>
+                            <p className="mt-1">{completedSets.length}/{exercise.sets.length} séries · {totalReps} repetições · carga máxima {peakLoad} kg</p>
+                            {delta !== null && <p className={`mt-1 font-medium ${delta > 0 ? "text-emerald-300" : delta < 0 ? "text-amber-300" : "text-slate-400"}`}>
+                              {delta > 0 ? `+${delta} kg` : delta < 0 ? `${delta} kg` : "Carga mantida"} em relação à sessão anterior
+                            </p>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
                 {session.status === "SCHEDULED" && session.startedAt && (
                   <div className="mt-4 space-y-4">
                     <h5 className="text-sm font-semibold text-white">Registrar resultados por exercício</h5>
