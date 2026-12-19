@@ -30,7 +30,7 @@ model User {
 model AuditLog {
   id         String          @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   action     AuditAction
   entityType AuditEntityType
   entityId   String
@@ -49,7 +49,7 @@ model AuditLog {
 model Student {
   id              String                  @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   userId          String                  @unique
   qrCodeTokenHash String?                 @unique
   phone           String?
@@ -75,7 +75,7 @@ model Student {
 model Instructor {
   id           String                  @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   userId       String                  @unique
   specialty    String?
   createdAt    DateTime                @default(now())
@@ -92,7 +92,7 @@ model Instructor {
 model MembershipPlan {
   id             String       @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   name           String
   price          Decimal      @db.Decimal(10, 2)
   durationMonths Int
@@ -108,7 +108,7 @@ model MembershipPlan {
 model Enrollment {
   id        String           @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId String
   planId    String
   startDate DateTime
@@ -131,7 +131,7 @@ model Enrollment {
 model Payment {
   id           String        @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId    String
   enrollmentId String?
   amount       Decimal       @db.Decimal(10, 2)
@@ -159,7 +159,7 @@ enum PaymentProvider {
 model PaymentCheckoutAttempt {
   id                    String          @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   paymentId             String
   provider              PaymentProvider @default(MERCADO_PAGO)
   idempotencyKey        String          @unique
@@ -180,7 +180,7 @@ model PaymentCheckoutAttempt {
 model MercadoPagoWebhookEvent {
   id          String   @id
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   resourceId  String
   eventType   String
   action      String?
@@ -195,7 +195,7 @@ model MercadoPagoWebhookEvent {
 model Attendance {
   id        String   @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId String
   checkInAt DateTime @default(now())
   student   Student  @relation(fields: [studentId], references: [id])
@@ -209,7 +209,7 @@ model Attendance {
 model Workout {
   id           String          @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId    String
   instructorId String
   name         String
@@ -266,7 +266,7 @@ enum WorkoutSessionStatus {
 model WorkoutSession {
   id                    String               @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   workoutId             String
   studentId             String
   scheduledAt           DateTime
@@ -290,7 +290,7 @@ model WorkoutSession {
 model ExerciseLibraryItem {
   id           String     @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   name         String     @unique
   muscleGroup  String
   equipment    String?
@@ -311,7 +311,7 @@ model ExerciseLibraryItem {
 model ExercisePerformance {
   id                    String   @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   exerciseId            String
   studentId             String
   performedAt           DateTime @default(now())
@@ -332,7 +332,7 @@ model ExercisePerformance {
 model PhysicalAssessment {
   id                String           @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId         String
   instructorId      String
   weight            Decimal?         @db.Decimal(5, 2)
@@ -355,7 +355,7 @@ model PhysicalAssessment {
 model AssessmentAppointment {
   id              String                      @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   studentId       String
   instructorId    String
   scheduledAt     DateTime
@@ -377,7 +377,7 @@ model AssessmentAppointment {
 model Notification {
   id        String           @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   userId    String
   sourceKey String
   type      NotificationType
@@ -553,7 +553,7 @@ enum InstructorRequestStatus {
 model InstructorRegistrationRequest {
   id        String  @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   name      String
   email     String
   specialty String?
@@ -577,7 +577,7 @@ model InstructorRegistrationRequest {
 model InstructorInvitation {
   id        String    @id @default(uuid())
   gymId     String?
-  gym       Gym      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  gym       Gym?      @relation(fields: [gymId], references: [id], onDelete: Restrict)
   userId    String    @unique
   tokenHash String    @unique
   expiresAt DateTime
