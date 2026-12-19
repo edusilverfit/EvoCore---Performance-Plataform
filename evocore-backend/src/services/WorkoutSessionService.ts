@@ -1,0 +1,100 @@
+import { Prisma, WorkoutSessionStatus } from "@prisma/client";
+import { prisma } from "../lib/prisma";
+import { AppError } from "../errors/AppError";
+import { assertWorkoutAccess, type AuthenticatedActor } from "../authorization/resource-access";
+
+type Actor = AuthenticatedActor;
+const canManage = (actor: Actor) => actor.role === "ADMIN" || actor.role === "INSTRUCTOR";
+
+export class WorkoutSessionService {
+  async schedule(workoutId: string, scheduledAtValue: unknown, actor: Actor, notes?: unknown) {
+    if (!canManage(actor)) {
+      throw new AppError("Somente administradores e instrutores podem agendar sessões.", 403, "ACCESS_DENIED");
+    }
+    await assertWorkoutAccess(actor, workoutId);
+    if (typeof scheduledAtValue !== "string" || !scheduledAtValue.trim()) {
+      throw new AppError("Informe a data e o horário da sessão.", 400, "INVALID_SESSION_DATE");
+    }
+    const scheduledAt = new Date(scheduledAtValue);
+    if (Number.isNaN(scheduledAt.getTime())) {
+      throw new AppError("Data da sessão inválida.", 400, "INVALID_SESSION_DATE");
+    }
+    if (notes !== undefined && (typeof notes !== "string" || notes.length > 1000)) {
+      throw new AppError("As observações devem ter até 1000 caracteres.", 400, "INVALID_SESSION_NOTES");
+    }
+
+    const workout = await prisma.workout.findUnique({
+      where: { id: workoutId },
+      include: { exercises: { orderBy: { exerciseOrder: "asc" } } },
+    });
+    if (!workout) throw new AppError("Treino não encontrado.", 404, "WORKOUT_NOT_FOUND");
+
+    const prescriptionSnapshot = workout.exercises.map((exercise) => ({
+      id: exercise.id,
+      exerciseName: exercise.exerciseName,
+      sets: exercise.sets,
+      repetitions: exercise.repetitions,
+      restSeconds: exercise.restSeconds,
+      weight: exercise.weight?.toString() ?? null,
+      executionNotes: exercise.executionNotes,
+      exerciseOrder: exercise.exerciseOrder,
+      libraryItemId: exercise.libraryItemId,
+    })) as Prisma.InputJsonValue;
+
+    return prisma.workoutSession.create({
+      data: {
+        workoutId,
+        studentId: workout.studentId,
+        scheduledAt,
+        prescriptionSnapshot,
+        notes: typeof notes === "string" ? notes.trim() || null : null,
+      },
+    });
+  }
+
+  async list(workoutId: string, actor: Actor) {
+    await assertWorkoutAccess(actor, workoutId);
+    return prisma.workoutSession.findMany({
+      where: { workoutId },
+      orderBy: { scheduledAt: "desc" },
+    });
+  }
+
+  async complete(sessionId: string, results: unknown, actor: Actor, notes?: unknown) {
+    const session = await prisma.workoutSession.findUnique({
+      where: { id: sessionId },
+      select: { id: true, workoutId: true, status: true },
+    });
+    if (!session) throw new AppError("Sessão não encontrada.", 404, "SESSION_NOT_FOUND");
+    await assertWorkoutAccess(actor, session.workoutId);
+    if (session.status !== WorkoutSessionStatus.SCHEDULED) {
+      throw new AppError("Somente sessões agendadas podem ser concluídas.", 409, "SESSION_NOT_SCHEDULED");
+    }
+    if (results !== undefined) {
+      if (results === null || typeof results !== "object" || Array.isArray(results)) {
+        throw new AppError("Os resultados devem ser enviados em formato de objeto.", 400, "INVALID_SESSION_RESULTS");
+      }
+      if (JSON.stringify(results).length > 20000) {
+        throw new AppError("Os resultados excedem o limite permitido.", 400, "INVALID_SESSION_RESULTS");
+      }
+    }
+    if (notes !== undefined && (typeof notes !== "string" || notes.length > 1000)) {
+      throw new AppError("As observações devem ter até 1000 caracteres.", 400, "INVALID_SESSION_NOTES");
+    }
+
+    const updated = await prisma.workoutSession.updateMany({
+      where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED },
+      data: {
+        status: WorkoutSessionStatus.COMPLETED,
+        startedAt: new Date(),
+        completedAt: new Date(),
+        ...(results !== undefined ? { results: results as Prisma.InputJsonValue } : {}),
+        ...(typeof notes === "string" ? { notes: notes.trim() || null } : {}),
+      },
+    });
+    if (updated.count !== 1) {
+      throw new AppError("A sessão já foi alterada por outra operação.", 409, "SESSION_STATE_CONFLICT");
+    }
+    return prisma.workoutSession.findUnique({ where: { id: sessionId } });
+  }
+}
