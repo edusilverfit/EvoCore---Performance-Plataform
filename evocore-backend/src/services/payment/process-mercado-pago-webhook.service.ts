@@ -329,6 +329,24 @@ export async function processMercadoPagoOrderWebhook(input: {
               ),
             },
           });
+
+          const installments = await tx.payment.findMany({
+            where: { enrollmentId: pendingEnrollment.id },
+            select: { id: true, installmentNumber: true },
+          });
+
+          for (const installment of installments) {
+            if (installment.installmentNumber === null) continue;
+            await tx.payment.update({
+              where: { id: installment.id },
+              data: {
+                dueDate: addMonthsPreservingMonthEnd(
+                  activationDate,
+                  installment.installmentNumber - 1
+                ),
+              },
+            });
+          }
         }
       }
 
