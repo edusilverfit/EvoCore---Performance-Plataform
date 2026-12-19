@@ -113,6 +113,13 @@ describe("WorkoutSessionService", () => {
   });
 
   it("uses a conditional update to reject concurrent session starts", async () => {
+    mocks.sessionFindUnique.mockResolvedValue({
+      id: "session-1",
+      workoutId: "workout-1",
+      studentId: "student-1",
+      status: "SCHEDULED",
+      startedAt: null,
+    });
     mocks.sessionUpdateMany.mockResolvedValue({ count: 0 });
 
     await expect(new WorkoutSessionService().start("session-1", student))
