@@ -136,7 +136,7 @@ describe("PasswordRecoveryService", () => {
     );
     expect(email.to).toBe("person@example.test");
     expect(email.subject).toContain("EvoCore");
-    expect(email.html).toContain(issuedToken);
+    expect(email.html).toContain(issuedToken!);
     expect(mocks.sendEmail).toHaveBeenCalledOnce();
   });
 
