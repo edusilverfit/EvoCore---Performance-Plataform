@@ -6,6 +6,8 @@ import {
   adminAccountRateLimiter,
   loginRateLimiter,
   publicRegistrationRateLimiter,
+  passwordResetRequestRateLimiter,
+  passwordResetConfirmRateLimiter,
 } from "../middlewares/rate-limit.middleware";
 
 const authRoutes = Router();
@@ -40,5 +42,17 @@ authRoutes.post(
 authRoutes.post("/logout", authMiddleware, controller.logout);
 
 authRoutes.post("/logout-all", authMiddleware, controller.logoutAll);
+
+authRoutes.post(
+  "/forgot-password",
+  passwordResetRequestRateLimiter,
+  controller.requestPasswordReset
+);
+
+authRoutes.post(
+  "/reset-password",
+  passwordResetConfirmRateLimiter,
+  controller.resetPassword
+);
 
 export { authRoutes };
