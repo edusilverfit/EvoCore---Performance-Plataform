@@ -23,7 +23,7 @@ function formatBrazilDate(date: Date, includeTime = false) {
 }
 
 export class NotificationService {
-  private async createCurrentNotifications(userId: string, role: string) {
+  private async createCurrentNotifications(userId: string, role: string, gymId: string | null) {
     const now = new Date();
     const recentSince = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const dueBefore = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -36,10 +36,10 @@ export class NotificationService {
         status: "SCHEDULED",
         scheduledAt: { gte: now },
         ...(role === "INSTRUCTOR"
-          ? { instructor: { userId } }
+          ? { instructor: { userId, gymId }, student: { gymId } }
           : role === "STUDENT"
-            ? { student: { userId } }
-            : {}),
+            ? { student: { userId, gymId }, instructor: { gymId } }
+            : { student: { gymId }, instructor: { gymId } }),
       },
       include: { student: { include: { user: { select: { name: true } } } } },
       orderBy: { scheduledAt: "asc" },
@@ -71,6 +71,8 @@ export class NotificationService {
       const [payments, students, assessments] = await Promise.all([
         prisma.payment.findMany({
           where: {
+            gymId,
+            student: { gymId },
             status: { in: ["PENDING", "OVERDUE"] },
             dueDate: { lte: dueBefore },
           },
@@ -79,13 +81,17 @@ export class NotificationService {
           take: 100,
         }),
         prisma.student.findMany({
-          where: { createdAt: { gte: recentSince } },
+          where: { gymId, createdAt: { gte: recentSince } },
           include: { user: { select: { name: true } } },
           orderBy: { createdAt: "desc" },
           take: 100,
         }),
         prisma.physicalAssessment.findMany({
-          where: { createdAt: { gte: recentSince } },
+          where: {
+            createdAt: { gte: recentSince },
+            student: { gymId },
+            instructor: { gymId },
+          },
           include: { student: { include: { user: { select: { name: true } } } } },
           orderBy: { createdAt: "desc" },
           take: 100,
@@ -146,8 +152,8 @@ export class NotificationService {
     }
   }
 
-  async list(userId: string, role: string) {
-    await this.createCurrentNotifications(userId, role);
+  async list(userId: string, role: string, gymId: string | null = null) {
+    await this.createCurrentNotifications(userId, role, gymId);
     const [notifications, unreadCount] = await Promise.all([
       prisma.notification.findMany({
         where: { userId },
@@ -160,8 +166,8 @@ export class NotificationService {
     return { notifications, unreadCount };
   }
 
-  async unreadCount(userId: string, role: string) {
-    await this.createCurrentNotifications(userId, role);
+  async unreadCount(userId: string, role: string, gymId: string | null = null) {
+    await this.createCurrentNotifications(userId, role, gymId);
     return prisma.notification.count({ where: { userId, readAt: null } });
   }
 
