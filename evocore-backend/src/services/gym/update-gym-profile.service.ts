@@ -1,5 +1,6 @@
 import { AppError } from "../../errors/AppError";
 import { prisma } from "../../lib/prisma";
+import type { Prisma } from "@prisma/client";
 
 type GymProfileInput = {
   name?: string;
@@ -31,12 +32,21 @@ export async function updateGymProfileService(
     throw new AppError("Academia não encontrada.", 404, "GYM_NOT_FOUND");
   }
 
-  const data = Object.fromEntries(
-    Object.entries(input).map(([key, value]) => [
-      key,
-      typeof value === "string" && value.trim() === "" ? null : value,
-    ])
-  );
+  const nullable = (value: string | undefined) =>
+    value === undefined ? undefined : value.trim() === "" ? null : value.trim();
+
+  const data: Prisma.GymUpdateInput = {
+    name: input.name,
+    description: nullable(input.description),
+    phone: nullable(input.phone),
+    email: nullable(input.email),
+    website: nullable(input.website),
+    address: nullable(input.address),
+    city: nullable(input.city),
+    state: nullable(input.state),
+    postalCode: nullable(input.postalCode),
+    instagram: nullable(input.instagram),
+  };
 
   return prisma.gym.update({
     where: { id: gymId },
