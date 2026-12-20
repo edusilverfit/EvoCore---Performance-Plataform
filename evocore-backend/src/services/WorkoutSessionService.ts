@@ -61,11 +61,14 @@ export class WorkoutSessionService {
   async start(sessionId: string, actor: Actor) {
     const session = await prisma.workoutSession.findUnique({
       where: { id: sessionId },
-      select: { id: true, workoutId: true, studentId: true, status: true, startedAt: true },
+      select: { id: true, workoutId: true, studentId: true, status: true, startedAt: true, workout: { select: { studentId: true } } },
     });
     if (!session) throw new AppError("Sessão não encontrada.", 404, "SESSION_NOT_FOUND");
 
     await assertWorkoutAccess(actor, session.workoutId);
+    if (session.studentId !== session.workout.studentId) {
+      throw new AppError("Sessão inconsistente com o aluno do treino.", 409, "SESSION_OWNERSHIP_MISMATCH");
+    }
     if (actor.role === "STUDENT") {
       const ownsSession = await prisma.student.findFirst({
         where: { id: session.studentId, userId: actor.id, gymId: actor.gymId ?? null },
@@ -85,9 +88,11 @@ export class WorkoutSessionService {
         id: sessionId,
         status: WorkoutSessionStatus.SCHEDULED,
         startedAt: null,
+        studentId: session.studentId,
         student: { is: { gymId: actor.gymId ?? null } },
         workout: {
           is: {
+            studentId: session.studentId,
             student: { is: { gymId: actor.gymId ?? null } },
             instructor: { is: { gymId: actor.gymId ?? null } },
           },
@@ -121,10 +126,13 @@ export class WorkoutSessionService {
   async complete(sessionId: string, results: unknown, actor: Actor, notes?: unknown) {
     const session = await prisma.workoutSession.findUnique({
       where: { id: sessionId },
-      select: { id: true, workoutId: true, studentId: true, status: true, startedAt: true, prescriptionSnapshot: true },
+      select: { id: true, workoutId: true, studentId: true, status: true, startedAt: true, prescriptionSnapshot: true, workout: { select: { studentId: true } } },
     });
     if (!session) throw new AppError("Sessão não encontrada.", 404, "SESSION_NOT_FOUND");
     await assertWorkoutAccess(actor, session.workoutId);
+    if (session.studentId !== session.workout.studentId) {
+      throw new AppError("Sessão inconsistente com o aluno do treino.", 409, "SESSION_OWNERSHIP_MISMATCH");
+    }
     if (actor.role === "STUDENT") {
       const ownsSession = await prisma.student.findFirst({
         where: { id: session.studentId, userId: actor.id, gymId: actor.gymId ?? null },
@@ -236,9 +244,11 @@ export class WorkoutSessionService {
         id: sessionId,
         status: WorkoutSessionStatus.SCHEDULED,
         startedAt: { not: null },
+        studentId: session.studentId,
         student: { is: { gymId: actor.gymId ?? null } },
         workout: {
           is: {
+            studentId: session.studentId,
             student: { is: { gymId: actor.gymId ?? null } },
             instructor: { is: { gymId: actor.gymId ?? null } },
           },
