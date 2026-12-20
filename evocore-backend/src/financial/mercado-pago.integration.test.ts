@@ -562,4 +562,109 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     });
     await prisma.payment.delete({ where: { id: mismatchPayment.id } });
   });
+
+  it("activates a student enrollment only after the first installment is confirmed by the signed provider webhook", async () => {
+    const plan = await prisma.membershipPlan.create({
+      data: {
+        name: `Webhook activation plan ${randomUUID()}`,
+        price: 39.9,
+        durationMonths: 3,
+        active: true,
+      },
+      select: { id: true },
+    });
+    enrollmentPlanId = plan.id;
+
+    const enrollmentResponse = await apiRequest(
+      "/api/enrollments/me",
+      createToken(studentUserId),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ planId: enrollmentPlanId }),
+      }
+    );
+    expect(enrollmentResponse.status).toBe(201);
+    const enrollmentBody = await enrollmentResponse.json();
+    pendingEnrollmentId = enrollmentBody.data.id;
+    expect(enrollmentBody.data.status).toBe("PENDING");
+
+    const installments = await prisma.payment.findMany({
+      where: { enrollmentId: pendingEnrollmentId },
+      orderBy: { installmentNumber: "asc" },
+    });
+    expect(installments).toHaveLength(3);
+    expect(installments.map((item) => item.installmentNumber)).toEqual([1, 2, 3]);
+    expect(installments.every((item) => item.status === "PENDING")).toBe(true);
+
+    const firstInstallment = installments[0];
+    const enrollmentOrderId = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
+    mocks.createMercadoPagoOrder.mockResolvedValue({
+      id: enrollmentOrderId,
+      type: "online",
+      status: "created",
+      status_detail: "created",
+      external_reference: firstInstallment.id,
+      total_amount: "39.90",
+      checkout_url: `https://www.mercadopago.com.br/checkout/v1/redirect?order_id=${enrollmentOrderId}`,
+    });
+
+    const checkoutResponse = await apiRequest(
+      `/api/payments/${firstInstallment.id}/checkout`,
+      createToken(studentUserId),
+      { method: "POST" }
+    );
+    expect(checkoutResponse.status).toBe(200);
+    expect((await checkoutResponse.json()).data.orderId).toBe(enrollmentOrderId);
+
+    const paidAt = new Date("2026-12-20T15:00:00.000Z");
+    mocks.getMercadoPagoOrder.mockResolvedValue({
+      id: enrollmentOrderId,
+      type: "online",
+      status: "processed",
+      status_detail: "accredited",
+      external_reference: firstInstallment.id,
+      total_amount: "39.90",
+      total_paid_amount: "39.90",
+      currency: "BRL",
+      last_updated_date: paidAt.toISOString(),
+      transactions: {
+        payments: [{
+          id: `MP-PAYMENT-${randomUUID()}`,
+          amount: "39.90",
+          paid_amount: "39.90",
+          status: "processed",
+          status_detail: "accredited",
+        }],
+      },
+    });
+
+    const webhookResponse = await apiRequest(
+      `/api/payments/mercado-pago/webhook?data.id=${enrollmentOrderId}`,
+      undefined,
+      webhookRequest(enrollmentOrderId, `evt-${randomUUID()}`)
+    );
+    expect(webhookResponse.status).toBe(200);
+
+    const activatedEnrollment = await prisma.enrollment.findUniqueOrThrow({
+      where: { id: pendingEnrollmentId },
+    });
+    expect(activatedEnrollment.status).toBe("ACTIVE");
+    expect(activatedEnrollment.startDate.toISOString()).toBe(paidAt.toISOString());
+
+    const updatedInstallments = await prisma.payment.findMany({
+      where: { enrollmentId: pendingEnrollmentId },
+      orderBy: { installmentNumber: "asc" },
+    });
+    expect(updatedInstallments[0].status).toBe("PAID");
+    expect(updatedInstallments[0].paidAt?.toISOString()).toBe(paidAt.toISOString());
+    expect(updatedInstallments.slice(1).every((item) => item.status === "PENDING")).toBe(true);
+    expect(updatedInstallments[1].dueDate.toISOString()).toBe(
+      new Date("2027-01-20T15:00:00.000Z").toISOString()
+    );
+    expect(updatedInstallments[2].dueDate.toISOString()).toBe(
+      new Date("2027-02-20T15:00:00.000Z").toISOString()
+    );
+  });
+
 });
