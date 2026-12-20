@@ -3,6 +3,10 @@ import { render, screen } from "@testing-library/react";
 import { AppRoutes } from "./index";
 import type { ReactNode } from "react";
 
+vi.mock("../pages/GymProfile", () => ({
+  default: () => <div>Gym Profile Setup Page</div>,
+}));
+
 vi.mock("../pages/GymRegistration", () => ({
   default: () => <div>Gym Registration Page</div>,
 }));
@@ -107,6 +111,12 @@ describe("AppRoutes", () => {
     renderAtRoute("/student-registration");
     expect(screen.getByText("Student Registration Page")).toBeInTheDocument();
     expect(screen.queryByTestId("protected-route")).not.toBeInTheDocument();
+  });
+
+  it("should render the protected gym profile setup page", () => {
+    renderAtRoute("/gym-profile");
+    expect(screen.getByText("Gym Profile Setup Page")).toBeInTheDocument();
+    expect(screen.getByTestId("protected-route")).toHaveAttribute("data-roles", "ADMIN");
   });
 
   it("should render Dashboard at /dashboard", () => {
