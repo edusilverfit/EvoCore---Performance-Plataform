@@ -5,7 +5,12 @@ import { loginSchema, registerStudentSchema } from "../validators/auth.validator
 import { SessionService } from "../services/SessionService";
 import { GymOnboardingService } from "../services/GymOnboardingService";
 import { AppError } from "../errors/AppError";
-import { registerGymOwnerSchema } from "../validators/auth.validator";
+import { PasswordRecoveryService } from "../services/PasswordRecoveryService";
+import {
+  registerGymOwnerSchema,
+  requestPasswordResetSchema,
+  resetPasswordSchema,
+} from "../validators/auth.validator";
 
 const service = new AuthService();
 const gymOnboardingService = new GymOnboardingService();
@@ -46,6 +51,27 @@ export class AuthController {
         enrollmentId,
         initialPaymentId,
       },
+    });
+  }
+
+  async requestPasswordReset(req: Request, res: Response) {
+    const { email } = requestPasswordResetSchema.parse(req.body);
+    await PasswordRecoveryService.requestPasswordReset(email);
+
+    // The response intentionally does not disclose whether an account exists.
+    return res.status(200).json({
+      success: true,
+      message: "Se o endereço estiver cadastrado, você receberá instruções para redefinir sua senha.",
+    });
+  }
+
+  async resetPassword(req: Request, res: Response) {
+    const { token, newPassword } = resetPasswordSchema.parse(req.body);
+    await PasswordRecoveryService.resetPassword(token, newPassword);
+
+    return res.status(200).json({
+      success: true,
+      message: "Senha redefinida com sucesso. Entre novamente com sua nova senha.",
     });
   }
 
