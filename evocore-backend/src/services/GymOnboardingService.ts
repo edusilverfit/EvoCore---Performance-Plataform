@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { prisma } from "../lib/prisma";
 import { AppError } from "../errors/AppError";
 import { PasswordService } from "./PasswordService";
-import { TokenService } from "./TokenService";
+import { SessionService } from "./SessionService";
 
 export type CreateGymOwnerInput = {
   ownerName: string;
@@ -70,7 +70,7 @@ export class GymOnboardingService {
     });
 
     const user = gym.users[0];
-    const token = TokenService.generateToken({ id: user.id, role: user.role });
+    const { token } = await SessionService.create({ id: user.id, role: user.role });
     return {
       user,
       gym: { id: gym.id, name: gym.name, slug: gym.slug },
