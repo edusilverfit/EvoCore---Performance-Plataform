@@ -24,12 +24,12 @@ function getPlanId(req: Request): string {
 export class MembershipPlanController {
   static async create(req: Request, res: Response) {
     const data = createMembershipPlanSchema.parse(req.body);
-    const plan = await createMembershipPlanService(data);
+    const plan = await createMembershipPlanService(data, req.tenant?.gymId ?? null);
     return res.status(201).json({ success: true, data: plan });
   }
 
-  static async list(_req: Request, res: Response) {
-    const plans = await listMembershipPlansService();
+  static async list(req: Request, res: Response) {
+    const plans = await listMembershipPlansService(req.tenant?.gymId ?? null);
     return res.status(200).json({ success: true, data: plans });
   }
 
@@ -40,13 +40,13 @@ export class MembershipPlanController {
 
   static async update(req: Request, res: Response) {
     const data = updateMembershipPlanSchema.parse(req.body);
-    const plan = await updateMembershipPlanService(getPlanId(req), data);
+    const plan = await updateMembershipPlanService(getPlanId(req), data, req.tenant?.gymId ?? null);
     return res.status(200).json({ success: true, data: plan });
   }
 
   static async updateStatus(req: Request, res: Response) {
     const { active } = updateMembershipPlanStatusSchema.parse(req.body);
-    const plan = await updateMembershipPlanService(getPlanId(req), { active });
+    const plan = await updateMembershipPlanService(getPlanId(req), { active }, req.tenant?.gymId ?? null);
     return res.status(200).json({ success: true, data: plan });
   }
 }
