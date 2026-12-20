@@ -29,7 +29,7 @@ import AccessControl from "../pages/AccessControl";
 import ExerciseLibrary from "../pages/ExerciseLibrary";
 import StudentPortal from "../pages/StudentPortal";
 import MembershipPlans from "../pages/MembershipPlans";
-import PublicMembershipPlans from "../pages/PublicMembershipPlans";
+import PublicGymPage from "../pages/PublicGym";
 
 export function AppRoutes() {
   return (
@@ -38,10 +38,11 @@ export function AppRoutes() {
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register-gym" element={<GymRegistration />} />
-        <Route path="/plans" element={<PublicMembershipPlans />} />
+        <Route path="/academia/:slug" element={<PublicGymPage />} />
+        <Route path="/academia/:slug/cadastro" element={<StudentRegistration />} />
         <Route path="/accept-invitation" element={<AcceptInvitation />} />
         <Route path="/instructor-registration" element={<InstructorRegistration />} />
-        <Route path="/student-registration" element={<StudentRegistration />} />
+
 
         <Route
           path="/gym-profile"
