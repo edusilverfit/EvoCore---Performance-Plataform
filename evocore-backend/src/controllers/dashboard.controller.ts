@@ -9,7 +9,7 @@ export class DashboardController {
     res: Response
   ) {
     const dashboard =
-      await financialDashboardService();
+      await financialDashboardService(req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
