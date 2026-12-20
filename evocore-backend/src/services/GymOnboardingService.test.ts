@@ -7,21 +7,21 @@ const mocks = vi.hoisted(() => ({
   createGym: vi.fn(),
   transaction: vi.fn(),
   hash: vi.fn(),
-  token: vi.fn(),
+  createSession: vi.fn(),
 }));
 
 vi.mock("../lib/prisma", () => ({
   prisma: { user: { findUnique: mocks.findUser }, $transaction: mocks.transaction },
 }));
 vi.mock("./PasswordService", () => ({ PasswordService: { hash: mocks.hash } }));
-vi.mock("./TokenService", () => ({ TokenService: { generateToken: mocks.token } }));
+vi.mock("./SessionService", () => ({ SessionService: { create: mocks.createSession } }));
 
 describe("GymOnboardingService", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.findUser.mockResolvedValue(null);
     mocks.hash.mockResolvedValue("hashed-password");
-    mocks.token.mockReturnValue("signed-token");
+    mocks.createSession.mockResolvedValue({ id: "session-1", token: "signed-token", expiresAt: new Date("2030-01-01T00:00:00.000Z") });
     mocks.createUser.mockResolvedValue({ id: "owner-1", name: "Owner Name", email: "owner@example.test", role: "ADMIN", active: true });
     mocks.createGym.mockImplementation(async ({ data }: { data: { name: string; slug: string } }) => ({
       id: "gym-1", name: data.name, slug: data.slug,
@@ -46,7 +46,7 @@ describe("GymOnboardingService", () => {
     }));
     expect(result).toMatchObject({ user: { id: "owner-1", role: "ADMIN" }, gym: { id: "gym-1", name: "Academia São Paulo" }, token: "signed-token" });
     expect(result.user).not.toHaveProperty("password");
-    expect(mocks.token).toHaveBeenCalledWith({ id: "owner-1", role: "ADMIN" });
+    expect(mocks.createSession).toHaveBeenCalledWith({ id: "owner-1", role: "ADMIN" });
   });
 
   it("rejects an email already registered before creating records", async () => {
