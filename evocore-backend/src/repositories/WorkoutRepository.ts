@@ -56,9 +56,13 @@ export class WorkoutRepository {
   }
 
   async delete(id: string, gymId: string | null = null) {
-    const result = await prisma.workout.deleteMany({
+    const workout = await prisma.workout.findFirst({
       where: { id, student: { is: { gymId } }, instructor: { is: { gymId } } },
     });
-    return result;
+    if (!workout) return null;
+    await prisma.workout.deleteMany({
+      where: { id, student: { is: { gymId } }, instructor: { is: { gymId } } },
+    });
+    return workout;
   }
 }
