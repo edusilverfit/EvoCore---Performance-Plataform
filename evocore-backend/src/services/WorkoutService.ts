@@ -103,7 +103,7 @@ type CreateWorkoutInput = {
 export class WorkoutService {
   private repository = new WorkoutRepository();
 
-  async create(data: CreateWorkoutInput, actorId: string, role: string) {
+  async create(data: CreateWorkoutInput, actorId: string, role: string, gymId: string | null = null) {
     const category = data.category ?? "STRENGTH";
     if (!isWorkoutCategory(category)) {
       throw new AppError("Modalidade de treino inválida.", 400, "INVALID_WORKOUT_CATEGORY");
@@ -162,26 +162,26 @@ export class WorkoutService {
     }
 
     let instructorId = data.instructorId;
-    const actor: AuthenticatedActor = { id: actorId, role };
+    const actor: AuthenticatedActor = { id: actorId, role, gymId };
 
     if (role === "INSTRUCTOR") {
-      instructorId = await getInstructorId(actorId);
+      instructorId = await getInstructorId(actorId, gymId);
       // Instructors can only add workouts to students already assigned to them.
       await assertStudentAccess(actor, data.studentId);
     } else if (role !== "ADMIN") {
       throw new AppError("Acesso negado.", 403, "ACCESS_DENIED");
     }
 
-    const student = await prisma.student.findUnique({
-      where: { id: data.studentId },
+    const student = await prisma.student.findFirst({
+      where: { id: data.studentId, gymId },
       select: { id: true, active: true, user: { select: { active: true } } },
     });
     if (!student || !student.active || !student.user.active) {
       throw new AppError("Aluno não encontrado ou inativo.", 404, "STUDENT_NOT_FOUND");
     }
 
-    const instructor = await prisma.instructor.findUnique({
-      where: { id: instructorId },
+    const instructor = await prisma.instructor.findFirst({
+      where: { id: instructorId, gymId },
       select: { id: true, user: { select: { active: true } } },
     });
     if (!instructor || !instructor.user.active) {
@@ -231,19 +231,19 @@ export class WorkoutService {
     });
   }
 
-  async findAll(actorId: string, role: string) {
-    if (role === "ADMIN") return this.repository.findAll();
+  async findAll(actorId: string, role: string, gymId: string | null = null) {
+    if (role === "ADMIN") return this.repository.findAll(undefined, gymId);
     if (role !== "INSTRUCTOR") {
       throw new AppError("Acesso negado.", 403, "ACCESS_DENIED");
     }
 
-    await getInstructorId(actorId);
-    return this.repository.findAll(actorId);
+    await getInstructorId(actorId, gymId);
+    return this.repository.findAll(actorId, gymId);
   }
 
   async findById(id: string, actor: AuthenticatedActor) {
     await assertWorkoutAccess(actor, id);
-    const workout = await this.repository.findById(id);
+    const workout = await this.repository.findById(id, actor.gymId ?? null);
     if (!workout) {
       throw new AppError("Treino não encontrado.", 404, "WORKOUT_NOT_FOUND");
     }
@@ -252,7 +252,7 @@ export class WorkoutService {
 
   async delete(id: string, actor: AuthenticatedActor) {
     await assertWorkoutAccess(actor, id);
-    const sessionCount = await prisma.workoutSession.count({ where: { workoutId: id } });
+    const sessionCount = await prisma.workoutSession.count({ where: { workout: { is: { student: { is: { gymId: actor.gymId ?? null } }, instructor: { is: { gymId: actor.gymId ?? null } } } } } });
     if (sessionCount > 0) {
       throw new AppError(
         "Este treino possui sessões registradas. Arquive-o em vez de excluí-lo para preservar o histórico.",
@@ -260,6 +260,6 @@ export class WorkoutService {
         "WORKOUT_HAS_SESSION_HISTORY"
       );
     }
-    return this.repository.delete(id);
+    return this.repository.delete(id, actor.gymId ?? null);
   }
 }
