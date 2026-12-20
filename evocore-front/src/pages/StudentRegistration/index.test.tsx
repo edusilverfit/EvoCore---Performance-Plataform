@@ -2,13 +2,15 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import StudentRegistration from "./index";
 
-const { postMock, navigateMock } = vi.hoisted(() => ({
+const { postMock, getMock, navigateMock } = vi.hoisted(() => ({
   postMock: vi.fn(),
+  getMock: vi.fn(),
   navigateMock: vi.fn(),
 }));
 
 vi.mock("react-router-dom", () => ({
   useNavigate: () => navigateMock,
+  useParams: () => ({ slug: "evo-fitness-123abc" }),
   Link: ({ children, to, ...props }: any) => (
     <a href={to} {...props}>
       {children}
@@ -22,6 +24,7 @@ vi.mock("../../components/Logo", () => ({
 
 vi.mock("../../services/api", () => ({
   api: {
+    get: getMock,
     post: postMock,
   },
 }));
@@ -30,6 +33,7 @@ describe("StudentRegistration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    getMock.mockResolvedValue({ data: { success: true, data: { name: "Evo Fitness" } } });
   });
 
   function fillForm() {
@@ -75,10 +79,12 @@ describe("StudentRegistration", () => {
         name: "Ana Silva",
         email: "ana@example.test",
         password: "senha-segura-123",
+        gymSlug: "evo-fitness-123abc",
       });
     });
 
     expect(await screen.findByText("Conta criada com sucesso!")).toBeInTheDocument();
+    expect(screen.getByText("Evo Fitness")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Seu QR Code de acesso" }))
       .toHaveAttribute("src", "data:image/png;base64,qr-code");
     expect(localStorage.getItem("token")).toBe("student-token");
