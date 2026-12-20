@@ -62,6 +62,11 @@ export class PasswordRecoveryService {
 
     try {
       const resetUrl = buildResetUrl(token);
+      const htmlResetUrl = resetUrl
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
       await EmailService.send({
         to: user.email,
         subject: "Redefinição de senha do EvoCore",
@@ -71,7 +76,7 @@ export class PasswordRecoveryService {
           "Se você não solicitou esta alteração, ignore este e-mail.",
         html:
           "<p>Recebemos uma solicitação para redefinir a senha da sua conta EvoCore.</p>" +
-          `<p><a href="${resetUrl}">Criar uma nova senha</a></p>` +
+          `<p><a href="${htmlResetUrl}">Criar uma nova senha</a></p>` +
           "<p>Este link expira em 30 minutos e pode ser usado uma única vez.</p>" +
           "<p>Se você não solicitou esta alteração, ignore este e-mail.</p>",
       });
@@ -86,6 +91,21 @@ export class PasswordRecoveryService {
   }
 
   static async resetPassword(token: string, newPassword: string) {
+    if (!/^[a-f0-9]{64}$/i.test(token)) {
+      throw new AppError(
+        "O link de redefinição é inválido ou expirou.",
+        400,
+        "PASSWORD_RESET_TOKEN_INVALID"
+      );
+    }
+    if (newPassword.length < 8 || Buffer.byteLength(newPassword, "utf8") > 72) {
+      throw new AppError(
+        "A senha deve conter pelo menos 8 caracteres e no máximo 72 bytes.",
+        400,
+        "INVALID_PASSWORD"
+      );
+    }
+
     const tokenHash = hashToken(token);
     const now = new Date();
     const resetRecord = await prisma.passwordResetToken.findUnique({
@@ -134,10 +154,18 @@ export class PasswordRecoveryService {
         );
       }
 
-      await tx.user.update({
-        where: { id: resetRecord.userId },
+      const updatedUser = await tx.user.updateMany({
+        where: { id: resetRecord.userId, active: true },
         data: { password: passwordHash },
       });
+
+      if (updatedUser.count !== 1) {
+        throw new AppError(
+          "O link de redefinição é inválido ou expirou.",
+          400,
+          "PASSWORD_RESET_TOKEN_INVALID"
+        );
+      }
 
       await tx.userSession.updateMany({
         where: { userId: resetRecord.userId, revokedAt: null },
