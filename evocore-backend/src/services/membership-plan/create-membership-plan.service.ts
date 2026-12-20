@@ -8,12 +8,14 @@ interface CreatePlanDTO {
 }
 
 export async function createMembershipPlanService(
-  data: CreatePlanDTO
+  data: CreatePlanDTO,
+  gymId: string | null = null
 ) {
   const existingPlan =
     await prisma.membershipPlan.findFirst({
       where: {
         name: data.name,
+        gymId,
       },
     });
 
@@ -27,6 +29,7 @@ export async function createMembershipPlanService(
   return prisma.membershipPlan.create({
     data: {
       name: data.name,
+      gymId,
       price: data.price,
       durationMonths: data.durationMonths,
     },
