@@ -1,6 +1,6 @@
 import { UserRepository } from "../repositories/UserRepository.js";
 import { PasswordService } from "./PasswordService";
-import { TokenService } from "./TokenService";
+import { SessionService } from "./SessionService";
 import { AppError } from "../errors/AppError";
 
 export class AuthService {
@@ -78,7 +78,7 @@ export class AuthService {
       throw new AppError("Credenciais inválidas", 401, "INVALID_CREDENTIALS");
     }
 
-    const token = TokenService.generateToken({
+    const { token } = await SessionService.create({
       id: user.id,
       role: user.role,
     });
