@@ -93,7 +93,16 @@ export class WorkoutSessionService {
   async list(workoutId: string, actor: Actor) {
     await assertWorkoutAccess(actor, workoutId);
     return prisma.workoutSession.findMany({
-      where: { workoutId, student: { is: { gymId: actor.gymId ?? null } }, workout: { is: { student: { is: { gymId: actor.gymId ?? null } }, instructor: { is: { gymId: actor.gymId ?? null } } } },
+      where: {
+        workoutId,
+        student: { is: { gymId: actor.gymId ?? null } },
+        workout: {
+          is: {
+            student: { is: { gymId: actor.gymId ?? null } },
+            instructor: { is: { gymId: actor.gymId ?? null } },
+          },
+        },
+      },
       orderBy: { scheduledAt: "desc" },
     });
   }
