@@ -1,15 +1,12 @@
 import { prisma } from "../../lib/prisma";
 
-export async function listInstructorsService(userId?: string) {
+export async function listInstructorsService(userId?: string, gymId: string | null = null) {
   return prisma.instructor.findMany({
-    where: userId ? { userId } : undefined,
+    where: { gymId, ...(userId ? { userId } : {}) },
     select: {
       id: true,
-      user: {
-        select: {
-          name: true,
-        },
-      },
+      specialty: true,
+      user: { select: { name: true, email: true, active: true } },
     },
   });
 }
