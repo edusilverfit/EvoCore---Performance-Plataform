@@ -49,6 +49,7 @@ export class WorkoutController {
     await this.service.delete(req.params.id, {
       id: getAuthenticatedUserId(req),
       role: req.user?.role ?? "",
+      gymId: req.tenant?.gymId ?? null,
     });
 
     return res.status(204).send();
