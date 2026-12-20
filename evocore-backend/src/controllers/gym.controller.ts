@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import { AppError } from "../errors/AppError";
 import { updateGymProfileSchema } from "../validators/gym-profile.validator";
 import { getGymProfileService } from "../services/gym/get-gym-profile.service";
 import { updateGymProfileService } from "../services/gym/update-gym-profile.service";
