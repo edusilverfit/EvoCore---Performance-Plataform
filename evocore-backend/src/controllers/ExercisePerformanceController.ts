@@ -18,6 +18,7 @@ export class ExercisePerformanceController {
     const data = await this.service.list(req.params.id, {
       id: getAuthenticatedUserId(req),
       role: req.user?.role ?? "",
+      gymId: req.tenant?.gymId ?? null,
     });
     return res.status(200).json({ success: true, data });
   };
