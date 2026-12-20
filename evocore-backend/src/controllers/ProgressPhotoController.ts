@@ -66,7 +66,7 @@ export class ProgressPhotoController {
       leftSidePhotoUrl,
       rightSidePhotoUrl,
       backPhotoUrl,
-    });
+    }, req.tenant?.gymId ?? null);
 
     return res.status(201).json({ success: true, data: progressPhoto });
   };
@@ -76,19 +76,19 @@ export class ProgressPhotoController {
     res: Response
   ) => {
     await assertAssessmentAccess(getActor(req), req.params.assessmentId);
-    const progressPhoto = await this.service.findByAssessment(req.params.assessmentId);
+    const progressPhoto = await this.service.findByAssessment(req.params.assessmentId, req.tenant?.gymId ?? null);
     return res.status(200).json({ success: true, data: progressPhoto });
   };
 
   update = async (req: Request<{ id: string }>, res: Response) => {
     await assertProgressPhotoAccess(getActor(req), req.params.id);
-    const progressPhoto = await this.service.update(req.params.id, req.body);
+    const progressPhoto = await this.service.update(req.params.id, req.body, req.tenant?.gymId ?? null);
     return res.status(200).json({ success: true, data: progressPhoto });
   };
 
   delete = async (req: Request<{ id: string }>, res: Response) => {
     await assertProgressPhotoAccess(getActor(req), req.params.id);
-    await this.service.delete(req.params.id);
+    await this.service.delete(req.params.id, req.tenant?.gymId ?? null);
     return res.status(204).send();
   };
 }
