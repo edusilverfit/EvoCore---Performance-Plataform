@@ -21,6 +21,7 @@ import { prisma } from "../lib/prisma";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { paymentRoutes } from "../routes/payment.routes";
+import { enrollmentRoutes } from "../routes/enrollment.routes";
 
 const JWT_SECRET = "evocore-mercado-pago-integration-jwt";
 const WEBHOOK_SECRET = "evocore-mercado-pago-integration-webhook";
@@ -36,6 +37,8 @@ let studentId = "";
 let otherStudentId = "";
 let paymentId = "";
 let otherPaymentId = "";
+let enrollmentPlanId = "";
+let pendingEnrollmentId = "";
 const webhookResourceIds: string[] = [];
 
 function createToken(userId: string, role: "ADMIN" | "STUDENT" = "STUDENT") {
@@ -163,6 +166,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     app.use(requestIdMiddleware);
     app.use(express.json());
     app.use("/api/payments", paymentRoutes);
+    app.use("/api/enrollments", enrollmentRoutes);
     app.use(errorMiddleware);
 
     server = await new Promise<Server>((resolve) => {
@@ -182,6 +186,29 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     }
 
     try {
+      if (pendingEnrollmentId) {
+        const enrollmentPayments = await prisma.payment.findMany({
+          where: { enrollmentId: pendingEnrollmentId },
+          select: { id: true },
+        });
+        const enrollmentPaymentIds = enrollmentPayments.map(({ id }) => id);
+        if (enrollmentPaymentIds.length) {
+          await prisma.auditLog.deleteMany({
+            where: { entityId: { in: enrollmentPaymentIds } },
+          });
+          await prisma.paymentCheckoutAttempt.deleteMany({
+            where: { paymentId: { in: enrollmentPaymentIds } },
+          });
+          await prisma.payment.deleteMany({
+            where: { id: { in: enrollmentPaymentIds } },
+          });
+        }
+        await prisma.enrollment.deleteMany({ where: { id: pendingEnrollmentId } });
+      }
+      if (enrollmentPlanId) {
+        await prisma.membershipPlan.deleteMany({ where: { id: enrollmentPlanId } });
+      }
+
       const paymentIds = [paymentId, otherPaymentId].filter(Boolean);
 
       if (webhookResourceIds.length) {
