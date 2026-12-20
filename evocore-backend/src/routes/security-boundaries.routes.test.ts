@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../lib/prisma", () => ({
   prisma: {
     user: { findUnique: mocks.userFindUnique },
-    instructor: { findUnique: mocks.instructorFindUnique },
+    instructor: { findUnique: mocks.instructorFindUnique, findFirst: mocks.instructorFindUnique },
     student: {
       findMany: mocks.studentFindMany,
       findFirst: mocks.studentFindFirst,
@@ -165,16 +165,9 @@ describe("HTTP security boundaries", () => {
 
   it("allows an instructor to read their own workout", async () => {
     setAuthenticatedUser("instructor-user-a", "INSTRUCTOR");
-    mocks.workoutFindFirst.mockResolvedValue({
-      id: "workout-a",
-      studentId: "student-a",
-      instructorId: "instructor-a",
-    });
-    mocks.workoutFindUnique.mockResolvedValue({
-      id: "workout-a",
-      name: "Treino do instrutor A",
-      exercises: [],
-    });
+    mocks.workoutFindFirst
+      .mockResolvedValueOnce({ id: "workout-a", studentId: "student-a", instructorId: "instructor-a" })
+      .mockResolvedValueOnce({ id: "workout-a", name: "Treino do instrutor A", exercises: [] });
 
     const response = await request(
       "/workouts/workout-a",
@@ -189,13 +182,12 @@ describe("HTTP security boundaries", () => {
     expect(mocks.workoutFindFirst).toHaveBeenCalledWith({
       where: {
         id: "workout-a",
-        instructor: { is: { userId: "instructor-user-a" } },
+        student: { is: { gymId: null } },
+        instructor: { is: { userId: "instructor-user-a", gymId: null } },
       },
       select: { id: true, studentId: true, instructorId: true },
     });
-    expect(mocks.workoutFindUnique).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "workout-a" } })
-    );
+    expect(mocks.workoutFindFirst).toHaveBeenCalledTimes(2);
   });
 
   it("returns the same not-found response when an instructor requests another instructor's workout", async () => {
@@ -282,7 +274,7 @@ describe("HTTP security boundaries", () => {
   it("ignores a spoofed instructorId when an instructor creates a workout", async () => {
     setAuthenticatedUser("instructor-user-a", "INSTRUCTOR");
     mocks.instructorFindUnique.mockImplementation(async (args: {
-      where: { userId?: string; id?: string };
+      where: { userId?: string; id?: string; gymId?: string | null };
     }) => {
       if (args.where.userId === "instructor-user-a") {
         return { id: "instructor-a" };
@@ -292,8 +284,7 @@ describe("HTTP security boundaries", () => {
       }
       return null;
     });
-    mocks.studentFindFirst.mockResolvedValue({ id: "student-a" });
-    mocks.studentFindUnique.mockResolvedValue({
+    mocks.studentFindFirst.mockResolvedValue({
       id: "student-a",
       active: true,
       user: { active: true },
@@ -334,6 +325,7 @@ describe("HTTP security boundaries", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           id: "student-a",
+          gymId: null,
           OR: expect.arrayContaining([
             {
               workouts: {
