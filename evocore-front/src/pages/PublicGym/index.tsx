@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowRight, CheckCircle2, Dumbbell, Instagram, MapPin, Phone, Globe } from "lucide-react";
+import { ArrowRight, CheckCircle2, Dumbbell, MapPin, Phone, Globe } from "lucide-react";
 import { api } from "../../services/api";
 
 type PublicPlan = { id: string; name: string; price: number | string; durationMonths: number };
@@ -85,7 +85,7 @@ export default function PublicGymPage() {
                 <p className="mt-7 text-3xl font-bold">{currency.format(Number(plan.price))}</p>
                 <p className="mt-2 text-sm text-slate-400">{plan.durationMonths} {plan.durationMonths === 1 ? "mês" : "meses"}</p>
                 <p className="my-6 flex items-center gap-2 text-sm text-slate-300"><CheckCircle2 size={17} className="text-emerald-400" />Plano ativo para novas matrículas</p>
-                <Link to={`/academia/${gym.slug}/cadastro?planId=${encodeURIComponent(plan.id)}`} className="mt-auto flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 py-3 font-semibold text-slate-950 hover:bg-sky-400">Quero me matricular <ArrowRight size={18} /></Link>
+                <Link to={`/academia/${gym.slug}/cadastro?planId=${encodeURIComponent(plan.id)}`} className="mt-auto flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 py-3 font-semibold text-slate-950 hover:bg-sky-400">Criar conta de aluno <ArrowRight size={18} /></Link>
               </article>
             ))}
           </div>
@@ -98,7 +98,7 @@ export default function PublicGymPage() {
           <div className="flex flex-col gap-3 sm:items-end">
             {gym.phone && <a href={`tel:${gym.phone.replace(/[^0-9+]/g, "")}`} className="flex items-center gap-2 hover:text-white"><Phone size={16} />{gym.phone}</a>}
             {gym.website && <a href={gym.website} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:text-white"><Globe size={16} />Site oficial</a>}
-            {gym.instagram && <span className="flex items-center gap-2"><Instagram size={16} />{gym.instagram}</span>}
+            {gym.instagram && <span className="flex items-center gap-2"><span aria-hidden="true">@</span>{gym.instagram}</span>}
             {gym.email && <a href={`mailto:${gym.email}`} className="hover:text-white">{gym.email}</a>}
           </div>
         </div>
