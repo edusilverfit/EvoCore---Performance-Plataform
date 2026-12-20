@@ -67,6 +67,7 @@ describe("payment services", () => {
       data: {
         studentId: "student-1",
         enrollmentId: undefined,
+        gymId: null,
         amount: 150,
         dueDate: new Date(dueDate),
         status: "PENDING",
@@ -96,7 +97,7 @@ describe("payment services", () => {
     await payPaymentService("payment-1", "actor-1");
 
     expect(mocks.updatePayment).toHaveBeenCalledWith({
-      where: { id: "payment-1" },
+      where: { id: "payment-1", gymId: null },
       data: {
         status: "PAID",
         paidAt: expect.any(Date),
@@ -133,7 +134,7 @@ describe("payment services", () => {
     await cancelPaymentService("payment-1");
 
     expect(mocks.updatePayment).toHaveBeenCalledWith({
-      where: { id: "payment-1" },
+      where: { id: "payment-1", gymId: null },
       data: { status: "CANCELLED" },
     });
   });
