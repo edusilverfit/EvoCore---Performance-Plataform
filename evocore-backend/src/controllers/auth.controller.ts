@@ -1,16 +1,17 @@
 import { Request, Response } from "express";
 import { AuthService } from "../services/AuthService";
 import { registerPublicStudentService } from "../services/student/register-public-student.service";
-import { loginSchema, registerStudentSchema } from "../validators/auth.validator";
-import { SessionService } from "../services/SessionService";
-import { GymOnboardingService } from "../services/GymOnboardingService";
-import { AppError } from "../errors/AppError";
-import { PasswordRecoveryService } from "../services/PasswordRecoveryService";
 import {
+  loginSchema,
+  registerStudentSchema,
   registerGymOwnerSchema,
   requestPasswordResetSchema,
   resetPasswordSchema,
 } from "../validators/auth.validator";
+import { SessionService } from "../services/SessionService";
+import { GymOnboardingService } from "../services/GymOnboardingService";
+import { PasswordRecoveryService } from "../services/PasswordRecoveryService";
+import { AppError } from "../errors/AppError";
 
 const service = new AuthService();
 const gymOnboardingService = new GymOnboardingService();
