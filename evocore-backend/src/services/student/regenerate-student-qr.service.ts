@@ -38,7 +38,7 @@ export async function regenerateStudentQrService({
     await tx.student.update({
       where: {
         id: studentId,
-        gymId,
+        gymId: gymId ?? null,
       },
       data: {
         qrCodeTokenHash: tokenHash,
