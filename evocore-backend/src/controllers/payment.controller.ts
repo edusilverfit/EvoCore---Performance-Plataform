@@ -119,7 +119,7 @@ export class PaymentController {
     res: Response
   ) {
     const payments =
-      await listPaymentsService();
+      await listPaymentsService(req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
@@ -132,7 +132,7 @@ export class PaymentController {
     res: Response
   ) {
     const payments =
-      await listPendingPaymentsService();
+      await listPendingPaymentsService(req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
@@ -188,7 +188,7 @@ export class PaymentController {
     res: Response
   ) {
     const payments =
-      await listOverduePaymentsService();
+      await listOverduePaymentsService(req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
