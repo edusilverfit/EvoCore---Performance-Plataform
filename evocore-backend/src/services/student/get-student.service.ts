@@ -1,7 +1,7 @@
 import { AppError } from "../../errors/AppError";
 import { prisma } from "../../lib/prisma";
 
-export async function getStudentService(id: string, gymId: string | null) {
+export async function getStudentService(id: string, gymId: string | null = null) {
   const student = await prisma.student.findUnique({
     where: {
       id,
