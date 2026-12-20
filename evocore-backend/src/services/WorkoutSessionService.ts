@@ -23,8 +23,8 @@ export class WorkoutSessionService {
       throw new AppError("As observações devem ter até 1000 caracteres.", 400, "INVALID_SESSION_NOTES");
     }
 
-    const workout = await prisma.workout.findUnique({
-      where: { id: workoutId },
+    const workout = await prisma.workout.findFirst({
+      where: { id: workoutId, student: { is: { gymId: actor.gymId ?? null } }, instructor: { is: { gymId: actor.gymId ?? null } } },
       include: { exercises: { orderBy: { exerciseOrder: "asc" } } },
     });
     if (!workout) throw new AppError("Treino não encontrado.", 404, "WORKOUT_NOT_FOUND");
@@ -81,7 +81,7 @@ export class WorkoutSessionService {
     }
 
     const updated = await prisma.workoutSession.updateMany({
-      where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED, startedAt: null },
+      where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED, startedAt: null, student: { is: { gymId: actor.gymId ?? null } }, workout: { is: { student: { is: { gymId: actor.gymId ?? null } }, instructor: { is: { gymId: actor.gymId ?? null } } } } },
       data: { startedAt: new Date() },
     });
     if (updated.count !== 1) {
@@ -93,7 +93,7 @@ export class WorkoutSessionService {
   async list(workoutId: string, actor: Actor) {
     await assertWorkoutAccess(actor, workoutId);
     return prisma.workoutSession.findMany({
-      where: { workoutId },
+      where: { workoutId, student: { is: { gymId: actor.gymId ?? null } }, workout: { is: { student: { is: { gymId: actor.gymId ?? null } }, instructor: { is: { gymId: actor.gymId ?? null } } } },
       orderBy: { scheduledAt: "desc" },
     });
   }
@@ -212,7 +212,7 @@ export class WorkoutSessionService {
     }
 
     const updated = await prisma.workoutSession.updateMany({
-      where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED, startedAt: { not: null } },
+      where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED, startedAt: { not: null }, student: { is: { gymId: actor.gymId ?? null } }, workout: { is: { student: { is: { gymId: actor.gymId ?? null } }, instructor: { is: { gymId: actor.gymId ?? null } } } } },
       data: {
         status: WorkoutSessionStatus.COMPLETED,
         completedAt: new Date(),
