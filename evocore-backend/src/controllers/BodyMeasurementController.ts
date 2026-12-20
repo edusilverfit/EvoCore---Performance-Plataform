@@ -11,6 +11,7 @@ function getActor(req: Request) {
   return {
     id: getAuthenticatedUserId(req),
     role: req.user?.role ?? "",
+    gymId: req.tenant?.gymId ?? null,
   };
 }
 
