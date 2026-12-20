@@ -1,7 +1,8 @@
 import { prisma } from "../../lib/prisma";
 
-export async function listStudentsService() {
+export async function listStudentsService(gymId: string | null) {
   return prisma.student.findMany({
+    where: { gymId },
     include: {
       user: {
         select: {
