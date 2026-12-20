@@ -16,7 +16,7 @@ interface CreateStudentDTO {
 export async function createStudentService(
   data: CreateStudentDTO,
   actorId: string | null,
-  gymId: string | null
+  gymId: string | null = null
 ) {
   const normalizedEmail = data.email.trim().toLowerCase();
 
