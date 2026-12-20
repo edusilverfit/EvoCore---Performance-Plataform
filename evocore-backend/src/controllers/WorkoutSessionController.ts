@@ -36,7 +36,7 @@ export class WorkoutSessionController {
     const data = await this.service.complete(
       req.params.sessionId,
       req.body?.results,
-      { id: getAuthenticatedUserId(req), role: req.user?.role ?? "" },
+      { id: getAuthenticatedUserId(req), role: req.user?.role ?? "", gymId: req.tenant?.gymId ?? null },
       req.body?.notes
     );
     return res.status(200).json({ success: true, data });
