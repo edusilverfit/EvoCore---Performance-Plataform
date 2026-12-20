@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   login: vi.fn(),
   revoke: vi.fn(),
   revokeAll: vi.fn(),
+  requestPasswordReset: vi.fn(),
+  resetPassword: vi.fn(),
 }));
 
 vi.mock("../services/AuthService", () => ({
@@ -16,6 +18,13 @@ vi.mock("../services/AuthService", () => ({
 
 vi.mock("../services/GymOnboardingService", () => ({
   GymOnboardingService: class {},
+}));
+
+vi.mock("../services/PasswordRecoveryService", () => ({
+  PasswordRecoveryService: {
+    requestPasswordReset: mocks.requestPasswordReset,
+    resetPassword: mocks.resetPassword,
+  },
 }));
 
 vi.mock("../services/SessionService", () => ({
@@ -40,6 +49,8 @@ describe("AuthController.login", () => {
     mocks.login.mockResolvedValue({ token: "signed-token" });
     mocks.revoke.mockResolvedValue(true);
     mocks.revokeAll.mockResolvedValue(2);
+    mocks.requestPasswordReset.mockResolvedValue(undefined);
+    mocks.resetPassword.mockResolvedValue(undefined);
   });
 
   it("validates the email and password before calling the authentication service", async () => {
@@ -142,5 +153,80 @@ describe("AuthController.logout", () => {
       code: "AUTHENTICATION_REQUIRED",
     });
     expect(mocks.revoke).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("AuthController password recovery", () => {
+  const controller = new AuthController();
+  const response = {
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn(),
+  } as unknown as Response;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.requestPasswordReset.mockResolvedValue(undefined);
+    mocks.resetPassword.mockResolvedValue(undefined);
+  });
+
+  it("returns the same generic message for password reset requests", async () => {
+    await controller.requestPasswordReset(
+      { body: { email: " PERSON@EXAMPLE.TEST " } } as Request,
+      response
+    );
+
+    expect(mocks.requestPasswordReset).toHaveBeenCalledWith("person@example.test");
+    expect(response.status).toHaveBeenCalledWith(200);
+    expect(response.json).toHaveBeenCalledWith({
+      success: true,
+      message: "Se o endereço estiver cadastrado, você receberá instruções para redefinir sua senha.",
+    });
+  });
+
+  it("rejects invalid email input before requesting a reset", async () => {
+    await expect(
+      controller.requestPasswordReset(
+        { body: { email: "invalid" } } as Request,
+        response
+      )
+    ).rejects.toBeInstanceOf(ZodError);
+
+    expect(mocks.requestPasswordReset).not.toHaveBeenCalled();
+  });
+
+  it("resets a password using the submitted single-use token", async () => {
+    await controller.resetPassword(
+      {
+        body: {
+          token: "a".repeat(64),
+          newPassword: "new-password-123",
+        },
+      } as Request,
+      response
+    );
+
+    expect(mocks.resetPassword).toHaveBeenCalledWith(
+      "a".repeat(64),
+      "new-password-123"
+    );
+    expect(response.status).toHaveBeenCalledWith(200);
+    expect(response.json).toHaveBeenCalledWith({
+      success: true,
+      message: "Senha redefinida com sucesso. Entre novamente com sua nova senha.",
+    });
+  });
+
+  it("rejects weak and oversized replacement passwords", async () => {
+    for (const newPassword of ["short", "a".repeat(73)]) {
+      await expect(
+        controller.resetPassword(
+          { body: { token: "b".repeat(64), newPassword } } as Request,
+          response
+        )
+      ).rejects.toBeInstanceOf(ZodError);
+    }
+
+    expect(mocks.resetPassword).not.toHaveBeenCalled();
   });
 });
