@@ -132,7 +132,7 @@ describe("PasswordRecoveryService", () => {
     const issuedToken = link.searchParams.get("token");
     expect(issuedToken).toMatch(/^[a-f0-9]{64}$/);
     expect(createArgs.data.tokenHash).toBe(
-      createHash("sha256").update(issuedToken).digest("hex")
+      createHash("sha256").update(issuedToken!).digest("hex")
     );
     expect(email.to).toBe("person@example.test");
     expect(email.subject).toContain("EvoCore");
@@ -246,6 +246,19 @@ describe("PasswordRecoveryService", () => {
       data: { usedAt: expect.any(Date) },
     });
     expect(mocks.transaction).toHaveBeenCalledOnce();
+  });
+
+  it("does not update or unlock sessions if the account is deactivated during the reset transaction", async () => {
+    mocks.updateUser.mockResolvedValue({ count: 0 });
+
+    await expect(
+      PasswordRecoveryService.resetPassword(resetToken, "new-password-123")
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      code: "PASSWORD_RESET_TOKEN_INVALID",
+    });
+
+    expect(mocks.revokeSessions).not.toHaveBeenCalled();
   });
 
   it("rejects a token that another request consumed before the transaction", async () => {
