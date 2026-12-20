@@ -37,5 +37,11 @@ export const registerGymOwnerSchema = z.object({
 
 export const loginSchema = z.object({
   email: z.string().email("E-mail inválido"),
-  password: z.string().min(6),
+  password: z
+    .string()
+    .min(6)
+    .refine(
+      (password) => Buffer.byteLength(password, "utf8") <= 72,
+      "A senha deve conter no máximo 72 bytes."
+    ),
 });
