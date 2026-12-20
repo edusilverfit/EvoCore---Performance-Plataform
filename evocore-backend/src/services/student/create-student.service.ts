@@ -15,7 +15,8 @@ interface CreateStudentDTO {
 
 export async function createStudentService(
   data: CreateStudentDTO,
-  actorId: string | null
+  actorId: string | null,
+  gymId: string | null
 ) {
   const normalizedEmail = data.email.trim().toLowerCase();
 
@@ -55,6 +56,7 @@ export async function createStudentService(
     const student = await tx.student.create({
       data: {
         userId: user.id,
+        gymId,
         phone: data.phone,
         birthDate: data.birthDate
           ? new Date(data.birthDate)
