@@ -1,9 +1,7 @@
-declare namespace Express {
-  export interface Request {
-    user?: {
-      id: string;
-      role: string;
-    };
+import "express-serve-static-core";
+
+declare module "express-serve-static-core" {
+  interface Request {
     tenant?: {
       gymId: string;
     };
