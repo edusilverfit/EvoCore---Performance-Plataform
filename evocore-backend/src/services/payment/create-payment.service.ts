@@ -9,12 +9,14 @@ interface CreatePaymentDTO {
 }
 
 export async function createPaymentService(
-  data: CreatePaymentDTO
+  data: CreatePaymentDTO,
+  gymId: string | null = null
 ) {
   const student =
     await prisma.student.findUnique({
       where: {
         id: data.studentId,
+        gymId,
       },
     });
 
@@ -25,9 +27,18 @@ export async function createPaymentService(
     );
   }
 
+  if (data.enrollmentId) {
+    const enrollment = await prisma.enrollment.findFirst({
+      where: { id: data.enrollmentId, studentId: data.studentId, gymId },
+      select: { id: true },
+    });
+    if (!enrollment) throw new AppError("Matrícula não encontrada.", 404);
+  }
+
   return prisma.payment.create({
     data: {
       studentId: data.studentId,
+      gymId,
       enrollmentId: data.enrollmentId,
       amount: data.amount,
       dueDate: new Date(data.dueDate),
