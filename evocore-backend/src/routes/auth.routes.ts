@@ -37,4 +37,8 @@ authRoutes.post(
   controller.login
 );
 
+authRoutes.post("/logout", authMiddleware, controller.logout);
+
+authRoutes.post("/logout-all", authMiddleware, controller.logoutAll);
+
 export { authRoutes };
