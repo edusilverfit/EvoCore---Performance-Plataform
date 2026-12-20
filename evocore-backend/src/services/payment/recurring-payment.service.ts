@@ -24,6 +24,7 @@ export async function ensureRecurringInstallments(
     (_, index) => ({
       studentId: enrollment.studentId,
       enrollmentId: enrollment.id,
+      gymId: enrollment.gymId,
       amount: enrollment.billingAmount,
       dueDate: addMonthsPreservingMonthEnd(enrollment.startDate, index),
       installmentNumber: index + 1,
