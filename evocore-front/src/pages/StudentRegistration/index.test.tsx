@@ -71,6 +71,7 @@ describe("StudentRegistration", () => {
     });
 
     render(<StudentRegistration />);
+    await screen.findByText("Evo Fitness");
     fillForm();
     fireEvent.click(screen.getByRole("button", { name: "Criar conta de aluno" }));
 
