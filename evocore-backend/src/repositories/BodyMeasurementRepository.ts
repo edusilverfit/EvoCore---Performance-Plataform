@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 
 const tenantWhere = (gymId: string | null) => ({
@@ -22,7 +23,7 @@ export class BodyMeasurementRepository {
     leftCalf?: unknown;
     rightCalf?: unknown;
   }) {
-    return prisma.bodyMeasurement.create({ data });
+    return prisma.bodyMeasurement.create({ data: data as Prisma.BodyMeasurementUncheckedCreateInput });
   }
 
   async findByAssessment(assessmentId: string, gymId: string | null) {
@@ -34,7 +35,7 @@ export class BodyMeasurementRepository {
   async update(id: string, gymId: string | null, data: Record<string, unknown>) {
     const result = await prisma.bodyMeasurement.updateMany({
       where: { id, ...tenantWhere(gymId) },
-      data,
+      data: data as Prisma.BodyMeasurementUpdateManyMutationInput,
     });
     if (result.count !== 1) {
       throw new Error("Medidas corporais não encontradas");
