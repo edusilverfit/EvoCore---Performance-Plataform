@@ -84,11 +84,18 @@ export class PaymentController {
       return res.sendStatus(200);
     }
 
-    await processMercadoPagoOrderWebhook({
+    const result = await processMercadoPagoOrderWebhook({
       resourceId: dataId,
       eventType,
       action,
     });
+
+    if ("retryable" in result && result.retryable) {
+      return res.status(503).json({
+        success: false,
+        code: "PAYMENT_WEBHOOK_NOT_YET_CORRELATED",
+      });
+    }
 
     return res.sendStatus(200);
   }
