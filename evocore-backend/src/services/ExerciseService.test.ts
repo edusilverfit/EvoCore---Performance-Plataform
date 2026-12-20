@@ -93,7 +93,7 @@ describe("ExerciseService", () => {
     expect(mocks.update).toHaveBeenCalledWith("exercise-1", {
       exerciseName: "Remada",
       executionNotes: "Coluna neutra",
-    });
+    }, null);
   });
 
   it("rejects an empty update", async () => {
@@ -110,6 +110,6 @@ describe("ExerciseService", () => {
 
   it("checks existence before deleting", async () => {
     await new ExerciseService().delete("exercise-1", { id: "admin-1", role: "ADMIN" });
-    expect(mocks.delete).toHaveBeenCalledWith("exercise-1");
+    expect(mocks.delete).toHaveBeenCalledWith("exercise-1", null);
   });
 });
