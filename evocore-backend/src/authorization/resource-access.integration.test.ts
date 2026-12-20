@@ -13,6 +13,9 @@ import { attendanceRoutes } from "../routes/attendance.routes";
 import { exerciseRoutes } from "../routes/exercise.routes";
 import { measurementRoutes } from "../routes/measurement.routes";
 import { notificationRoutes } from "../routes/notification.routes";
+import { paymentRoutes } from "../routes/payment.routes";
+import { dashboardRoutes } from "../routes/dashboard.routes";
+import { membershipPlanRoutes } from "../routes/membership-plan.routes";
 import { progressPhotoRoutes } from "../routes/progressPhoto.routes";
 import { studentRoutes } from "../routes/student.routes";
 import { workoutRoutes } from "../routes/workout.routes";
@@ -58,6 +61,10 @@ let measurementBId = "";
 let progressPhotoAId = "";
 let progressPhotoBId = "";
 let membershipPlanId = "";
+let financialPlanAId = "";
+let financialPlanBId = "";
+let financialPaymentAId = "";
+let financialPaymentBId = "";
 
 function createToken(userId: string, role: string) {
   return jwt.sign({ id: userId, role }, JWT_SECRET, {
@@ -344,6 +351,44 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       ],
     });
 
+    const [financialPlanA, financialPlanB] = await Promise.all([
+      prisma.membershipPlan.create({
+        data: { name: `Financial A ${randomUUID()}`, price: 40, durationMonths: 1, gymId: gymAId },
+        select: { id: true },
+      }),
+      prisma.membershipPlan.create({
+        data: { name: `Financial B ${randomUUID()}`, price: 90, durationMonths: 1, gymId: gymBId },
+        select: { id: true },
+      }),
+    ]);
+    financialPlanAId = financialPlanA.id;
+    financialPlanBId = financialPlanB.id;
+
+    const [financialPaymentA, financialPaymentB] = await Promise.all([
+      prisma.payment.create({
+        data: {
+          studentId: studentAId,
+          gymId: gymAId,
+          amount: 40,
+          dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+        select: { id: true },
+      }),
+      prisma.payment.create({
+        data: {
+          studentId: studentBId,
+          gymId: gymBId,
+          amount: 90,
+          dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+        select: { id: true },
+      }),
+    ]);
+    financialPaymentAId = financialPaymentA.id;
+    financialPaymentBId = financialPaymentB.id;
+
     const app = express();
     app.use(requestIdMiddleware);
     app.use(express.json());
@@ -355,6 +400,9 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     app.use("/measurements", measurementRoutes);
     app.use("/progress-photos", progressPhotoRoutes);
     app.use("/notifications", notificationRoutes);
+    app.use("/payments", paymentRoutes);
+    app.use("/dashboard", dashboardRoutes);
+    app.use("/plans", membershipPlanRoutes);
     app.use(errorMiddleware);
 
     server = await new Promise<Server>((resolve) => {
@@ -453,9 +501,10 @@ describe("PostgreSQL integration: protected gym management modules", () => {
         });
       }
 
-      if (membershipPlanId) {
+      const planIds = [membershipPlanId, financialPlanAId, financialPlanBId].filter(Boolean);
+      if (planIds.length) {
         await prisma.membershipPlan.deleteMany({
-          where: { id: membershipPlanId },
+          where: { id: { in: planIds } },
         });
       }
 
@@ -508,6 +557,42 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       adminToken
     );
     expect(foreignPhoto.status).toBe(404);
+  });
+
+  it("isolates payments, financial dashboards and membership plans by gym", async () => {
+    const adminToken = createToken(adminAUserId, "ADMIN");
+
+    const paymentsResponse = await apiRequest("/payments", adminToken);
+    expect(paymentsResponse.status).toBe(200);
+    const payments = (await paymentsResponse.json()).data as Array<{ id: string }>;
+    expect(payments.some((payment) => payment.id === financialPaymentAId)).toBe(true);
+    expect(payments.some((payment) => payment.id === financialPaymentBId)).toBe(false);
+
+    const pendingResponse = await apiRequest("/payments/pending", adminToken);
+    expect(pendingResponse.status).toBe(200);
+    const pending = (await pendingResponse.json()).data as Array<{ id: string }>;
+    expect(pending.some((payment) => payment.id === financialPaymentAId)).toBe(true);
+    expect(pending.some((payment) => payment.id === financialPaymentBId)).toBe(false);
+
+    expect((await apiRequest(`/payments/${financialPaymentBId}/pay`, adminToken, { method: "PATCH" })).status).toBe(404);
+    expect((await apiRequest(`/payments/${financialPaymentBId}/cancel`, adminToken, { method: "PATCH" })).status).toBe(404);
+    const foreignPaymentAfterAttempts = await prisma.payment.findUnique({
+      where: { id: financialPaymentBId },
+      select: { status: true },
+    });
+    expect(foreignPaymentAfterAttempts?.status).toBe("PENDING");
+
+    const dashboardResponse = await apiRequest("/dashboard/financial", adminToken);
+    expect(dashboardResponse.status).toBe(200);
+    const dashboard = (await dashboardResponse.json()).data;
+    expect(dashboard.pendingRevenue).toBe(40);
+    expect(dashboard.recentPayments.some((payment: { id: string }) => payment.id === financialPaymentBId)).toBe(false);
+
+    const plansResponse = await apiRequest("/plans", adminToken);
+    expect(plansResponse.status).toBe(200);
+    const plans = (await plansResponse.json()).data as Array<{ id: string }>;
+    expect(plans.some((plan) => plan.id === financialPlanAId)).toBe(true);
+    expect(plans.some((plan) => plan.id === financialPlanBId)).toBe(false);
   });
 
   it("scopes administrator notifications to the selected gym", async () => {
