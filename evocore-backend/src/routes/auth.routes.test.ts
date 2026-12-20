@@ -11,6 +11,8 @@ const controllerMocks = vi.hoisted(() => ({
   login: vi.fn(),
   logout: vi.fn(),
   logoutAll: vi.fn(),
+  requestPasswordReset: vi.fn(),
+  resetPassword: vi.fn(),
 }));
 
 vi.mock("../controllers/auth.controller", () => ({
@@ -45,6 +47,16 @@ vi.mock("../controllers/auth.controller", () => ({
 
     logoutAll = (req: Request, res: Response) => {
       controllerMocks.logoutAll(req, res);
+      return res.status(200).json({ success: true });
+    };
+
+    requestPasswordReset = (req: Request, res: Response) => {
+      controllerMocks.requestPasswordReset(req, res);
+      return res.status(200).json({ success: true });
+    };
+
+    resetPassword = (req: Request, res: Response) => {
+      controllerMocks.resetPassword(req, res);
       return res.status(200).json({ success: true });
     };
   },
@@ -142,5 +154,33 @@ describe("logout routes", () => {
 
     expect(response.status).toBe(401);
     expect(controllerMocks.logoutAll).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("password recovery routes", () => {
+  it("exposes an unauthenticated forgot-password request endpoint", async () => {
+    const response = await fetch(`${baseUrl}/auth/forgot-password`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "person@example.test" }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(controllerMocks.requestPasswordReset).toHaveBeenCalledOnce();
+  });
+
+  it("exposes an unauthenticated reset-password confirmation endpoint", async () => {
+    const response = await fetch(`${baseUrl}/auth/reset-password`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        token: "a".repeat(64),
+        newPassword: "new-password-123",
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(controllerMocks.resetPassword).toHaveBeenCalledOnce();
   });
 });
