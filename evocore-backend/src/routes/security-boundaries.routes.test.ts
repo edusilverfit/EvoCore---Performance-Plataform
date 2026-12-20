@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   userFindUnique: vi.fn(),
+  userSessionFindFirst: vi.fn(),
   instructorFindUnique: vi.fn(),
   studentFindMany: vi.fn(),
   studentFindFirst: vi.fn(),
@@ -21,6 +22,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../lib/prisma", () => ({
   prisma: {
     user: { findUnique: mocks.userFindUnique },
+    userSession: { findFirst: mocks.userSessionFindFirst },
     instructor: { findUnique: mocks.instructorFindUnique, findFirst: mocks.instructorFindUnique },
     student: {
       findMany: mocks.studentFindMany,
@@ -48,7 +50,7 @@ let server: Server;
 let baseUrl: string;
 
 function createToken(userId: string, role: string) {
-  return jwt.sign({ id: userId, role }, JWT_SECRET, {
+  return jwt.sign({ id: userId, role, sid: `session-${userId}` }, JWT_SECRET, {
     algorithm: "HS256",
   });
 }
@@ -80,6 +82,7 @@ beforeEach(async () => {
   vi.stubEnv("JWT_SECRET", JWT_SECRET);
 
   mocks.userFindUnique.mockResolvedValue(null);
+  mocks.userSessionFindFirst.mockImplementation(async ({ where }: { where: { id: string } }) => ({ id: where.id }));
   mocks.instructorFindUnique.mockResolvedValue(null);
   mocks.studentFindMany.mockResolvedValue([]);
   mocks.studentFindFirst.mockResolvedValue(null);
