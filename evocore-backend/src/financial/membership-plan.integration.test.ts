@@ -5,6 +5,10 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "../lib/prisma";
+import {
+  createPersistedIntegrationSession,
+  getPersistedIntegrationSessionId,
+} from "../utils/integration-session";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { enrollmentRoutes } from "../routes/enrollment.routes";
@@ -22,7 +26,7 @@ let enrollmentId = "";
 const planName = `Plan management ${randomUUID()}`;
 
 function token(id: string, role: "ADMIN" | "STUDENT") {
-  return jwt.sign({ id, role }, JWT_SECRET, { algorithm: "HS256", expiresIn: "5m" });
+  return jwt.sign({ id, role, sid: getPersistedIntegrationSessionId(id) }, JWT_SECRET, { algorithm: "HS256", expiresIn: "5m" });
 }
 
 async function createStudent(index: number) {
@@ -71,6 +75,10 @@ describe("PostgreSQL integration: membership plan management", () => {
     adminId = admin.id;
     await createStudent(1);
     await createStudent(2);
+
+    await Promise.all(
+      [adminId, ...studentIds].map(createPersistedIntegrationSession)
+    );
 
     const app = express();
     app.use(requestIdMiddleware);
