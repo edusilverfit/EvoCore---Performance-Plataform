@@ -83,7 +83,7 @@ export async function processMercadoPagoOrderWebhook(input: {
       // Do not persist unmatched notifications as processed. Mercado Pago may
       // retry while checkout creation is still persisting its order ID; a later
       // delivery must be allowed to correlate and reconcile the payment.
-      return { duplicate: false, matched: false };
+      return { duplicate: false, matched: false, retryable: true };
     }
 
     const pendingAttempt = await prisma.paymentCheckoutAttempt.findFirst({
@@ -95,10 +95,9 @@ export async function processMercadoPagoOrderWebhook(input: {
     });
 
     if (!pendingAttempt) {
-      // Do not persist unmatched notifications as processed. Mercado Pago may
-      // retry while checkout creation is still persisting its order ID; a later
-      // delivery must be allowed to correlate and reconcile the payment.
-      return { duplicate: false, matched: false };
+      // Ask the provider to retry: returning HTTP 2xx would acknowledge and
+      // stop delivery retries before the checkout attempt can be correlated.
+      return { duplicate: false, matched: false, retryable: true };
     }
 
     attempt = await prisma.paymentCheckoutAttempt.update({
