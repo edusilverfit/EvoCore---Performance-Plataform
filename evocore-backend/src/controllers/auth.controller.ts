@@ -3,10 +3,20 @@ import { AuthService } from "../services/AuthService";
 import { createStudentService } from "../services/student/create-student.service";
 import { registerStudentSchema } from "../validators/auth.validator";
 import { TokenService } from "../services/TokenService";
+import { GymOnboardingService } from "../services/GymOnboardingService";
+import { registerGymOwnerSchema } from "../validators/auth.validator";
 
 const service = new AuthService();
+const gymOnboardingService = new GymOnboardingService();
 
 export class AuthController {
+  async registerGymOwner(req: Request, res: Response) {
+    const data = registerGymOwnerSchema.parse(req.body);
+    const result = await gymOnboardingService.registerOwner(data);
+    return res.status(201).json({ success: true, data: result });
+  }
+
+
   async register(
     req: Request,
     res: Response
