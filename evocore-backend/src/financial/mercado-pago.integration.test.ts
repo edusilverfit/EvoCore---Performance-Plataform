@@ -219,6 +219,16 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       }
 
       const paymentIds = [paymentId, otherPaymentId, ...additionalPaymentIds].filter(Boolean);
+      const cleanupStudentIds = [studentId, otherStudentId].filter(Boolean);
+      const remainingStudentPayments = cleanupStudentIds.length
+        ? await prisma.payment.findMany({
+            where: { studentId: { in: cleanupStudentIds } },
+            select: { id: true },
+          })
+        : [];
+      const allPaymentIds = Array.from(
+        new Set([...paymentIds, ...remainingStudentPayments.map(({ id }) => id)])
+      );
 
       if (webhookResourceIds.length) {
         await prisma.mercadoPagoWebhookEvent.deleteMany({
@@ -226,15 +236,15 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
         });
       }
 
-      if (paymentIds.length) {
+      if (allPaymentIds.length) {
         await prisma.auditLog.deleteMany({
-          where: { entityId: { in: paymentIds } },
+          where: { entityId: { in: allPaymentIds } },
         });
         await prisma.paymentCheckoutAttempt.deleteMany({
-          where: { paymentId: { in: paymentIds } },
+          where: { paymentId: { in: allPaymentIds } },
         });
         await prisma.payment.deleteMany({
-          where: { id: { in: paymentIds } },
+          where: { id: { in: allPaymentIds } },
         });
       }
 
