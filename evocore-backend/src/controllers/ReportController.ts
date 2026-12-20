@@ -19,7 +19,8 @@ export class ReportController {
 
   const pdf =
     await this.service.generateStudentReport(
-      studentId
+      studentId,
+      req.tenant?.gymId ?? null
     );
 
   res.setHeader(
