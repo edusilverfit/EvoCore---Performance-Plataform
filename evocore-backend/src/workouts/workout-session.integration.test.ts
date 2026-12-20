@@ -5,6 +5,10 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "../lib/prisma";
+import {
+  createPersistedIntegrationSession,
+  getPersistedIntegrationSessionId,
+} from "../utils/integration-session";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { workoutSessionRoutes } from "../routes/workout-session.routes";
@@ -25,7 +29,7 @@ const workoutIds: string[] = [];
 const sessionIds: string[] = [];
 
 function token(id: string, role: "ADMIN" | "INSTRUCTOR" | "STUDENT") {
-  return jwt.sign({ id, role }, JWT_SECRET, { algorithm: "HS256", expiresIn: "5m" });
+  return jwt.sign({ id, role, sid: getPersistedIntegrationSessionId(id) }, JWT_SECRET, { algorithm: "HS256", expiresIn: "5m" });
 }
 
 async function createUser(role: "ADMIN" | "INSTRUCTOR" | "STUDENT") {
@@ -83,6 +87,12 @@ describe("PostgreSQL integration: scheduled workout sessions", () => {
     instructorUserId = instructor.id;
     studentUserId = student.id;
     otherStudentUserId = otherStudent.id;
+
+    await Promise.all(
+      [adminUserId, instructorUserId, studentUserId, otherStudentUserId].map(
+        createPersistedIntegrationSession
+      )
+    );
 
     const [instructorRecord, studentRecord, otherStudentRecord] = await Promise.all([
       prisma.instructor.create({ data: { userId: instructorUserId, specialty: "Conditioning", gymId: gymAId }, select: { id: true } }),
