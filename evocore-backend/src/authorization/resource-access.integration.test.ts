@@ -12,6 +12,7 @@ import { assessmentRoutes } from "../routes/assessment.routes";
 import { attendanceRoutes } from "../routes/attendance.routes";
 import { exerciseRoutes } from "../routes/exercise.routes";
 import { measurementRoutes } from "../routes/measurement.routes";
+import { notificationRoutes } from "../routes/notification.routes";
 import { progressPhotoRoutes } from "../routes/progressPhoto.routes";
 import { studentRoutes } from "../routes/student.routes";
 import { workoutRoutes } from "../routes/workout.routes";
@@ -57,6 +58,7 @@ let measurementBId = "";
 let progressPhotoAId = "";
 let progressPhotoBId = "";
 let membershipPlanId = "";
+let notificationPaymentIds: string[] = [];
 
 function createToken(userId: string, role: string) {
   return jwt.sign({ id: userId, role }, JWT_SECRET, {
@@ -307,6 +309,45 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       ],
     });
 
+    const [paymentA, paymentB] = await Promise.all([
+      prisma.payment.create({
+        data: {
+          studentId: studentAId,
+          gymId: gymAId,
+          amount: 99.9,
+          dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+        select: { id: true },
+      }),
+      prisma.payment.create({
+        data: {
+          studentId: studentBId,
+          gymId: gymBId,
+          amount: 99.9,
+          dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+        select: { id: true },
+      }),
+    ]);
+    notificationPaymentIds = [paymentA.id, paymentB.id];
+
+    await prisma.assessmentAppointment.createMany({
+      data: [
+        {
+          studentId: studentAId,
+          instructorId: instructorAId,
+          scheduledAt: new Date(Date.now() + 60 * 60 * 1000),
+        },
+        {
+          studentId: studentBId,
+          instructorId: instructorBId,
+          scheduledAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
+        },
+      ],
+    });
+
     const app = express();
     app.use(requestIdMiddleware);
     app.use(express.json());
@@ -317,6 +358,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     app.use("/exercises", exerciseRoutes);
     app.use("/measurements", measurementRoutes);
     app.use("/progress-photos", progressPhotoRoutes);
+    app.use("/notifications", notificationRoutes);
     app.use(errorMiddleware);
 
     server = await new Promise<Server>((resolve) => {
@@ -359,6 +401,15 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       }
 
       if (studentIds.length) {
+        await prisma.assessmentAppointment.deleteMany({
+          where: { studentId: { in: studentIds } },
+        });
+        await prisma.payment.deleteMany({
+          where: { studentId: { in: studentIds } },
+        });
+        await prisma.notification.deleteMany({
+          where: { userId: { in: userIds } },
+        });
         await prisma.attendance.deleteMany({
           where: { studentId: { in: studentIds } },
         });
@@ -461,6 +512,28 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       adminToken
     );
     expect(foreignPhoto.status).toBe(404);
+  });
+
+  it("scopes administrator notifications to the selected gym", async () => {
+    const response = await apiRequest(
+      "/notifications",
+      createToken(adminAUserId, "ADMIN")
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    const notifications = body.data.notifications as Array<{
+      message: string;
+      link: string | null;
+      type: string;
+    }>;
+
+    expect(notifications.length).toBeGreaterThan(0);
+    expect(notifications.some((item) => item.message.includes("Student A"))).toBe(true);
+    expect(notifications.some((item) => item.message.includes("Student B"))).toBe(false);
+    expect(notifications.some((item) => item.link?.includes(studentBId))).toBe(false);
+    expect(notifications.some((item) => item.type === "PAYMENT_DUE")).toBe(true);
+    expect(notifications.some((item) => item.type === "ASSESSMENT_APPOINTMENT")).toBe(true);
   });
 
   it("prevents QR check-in from resolving a student in another gym", async () => {
