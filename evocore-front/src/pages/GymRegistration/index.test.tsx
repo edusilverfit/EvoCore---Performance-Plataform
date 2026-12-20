@@ -52,7 +52,7 @@ describe("GymRegistration", () => {
         password: "strongpass123",
         gymName: "Evo Fitness",
       });
-      expect(navigateMock).toHaveBeenCalledWith("/dashboard", { replace: true });
+      expect(navigateMock).toHaveBeenCalledWith("/gym-profile", { replace: true });
     });
 
     expect(localStorage.getItem("token")).toBe("owner-token");
