@@ -82,7 +82,21 @@ beforeEach(async () => {
   vi.stubEnv("JWT_SECRET", JWT_SECRET);
 
   mocks.userFindUnique.mockResolvedValue(null);
-  mocks.userSessionFindFirst.mockImplementation(async ({ where }: { where: { id: string } }) => ({ id: where.id }));
+  mocks.userSessionFindFirst.mockImplementation(async ({ where }: {
+    where: {
+      id: string;
+      userId: string;
+      revokedAt: Date | null;
+      expiresAt: { gt: Date };
+    };
+  }) => {
+    const expectedUserId = where.id.replace(/^session-/, "");
+    return where.userId === expectedUserId &&
+      where.revokedAt === null &&
+      where.expiresAt.gt instanceof Date
+      ? { id: where.id }
+      : null;
+  });
   mocks.instructorFindUnique.mockResolvedValue(null);
   mocks.studentFindMany.mockResolvedValue([]);
   mocks.studentFindFirst.mockResolvedValue(null);
