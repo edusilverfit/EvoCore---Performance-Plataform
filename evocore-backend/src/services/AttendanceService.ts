@@ -105,14 +105,14 @@ export class AttendanceService {
   }
 
   async getTodayAttendances(actor: AuthenticatedActor) {
-    return this.repository.findToday(this.getInstructorScope(actor));
+    return this.repository.findToday(this.getInstructorScope(actor), actor.gymId ?? null);
   }
 
   async getTodayCount(actor: AuthenticatedActor) {
-    return this.repository.countToday(this.getInstructorScope(actor));
+    return this.repository.countToday(this.getInstructorScope(actor), actor.gymId ?? null);
   }
 
   async getLastSevenDays(actor: AuthenticatedActor) {
-    return this.repository.getLastSevenDays(this.getInstructorScope(actor));
+    return this.repository.getLastSevenDays(this.getInstructorScope(actor), actor.gymId ?? null);
   }
 }
