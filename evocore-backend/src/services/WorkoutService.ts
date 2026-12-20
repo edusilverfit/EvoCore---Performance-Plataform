@@ -252,7 +252,7 @@ export class WorkoutService {
 
   async delete(id: string, actor: AuthenticatedActor) {
     await assertWorkoutAccess(actor, id);
-    const sessionCount = await prisma.workoutSession.count({ where: { workout: { is: { student: { is: { gymId: actor.gymId ?? null } }, instructor: { is: { gymId: actor.gymId ?? null } } } } } });
+    const sessionCount = await prisma.workoutSession.count({ where: { workoutId: id, workout: { is: { student: { is: { gymId: actor.gymId ?? null } }, instructor: { is: { gymId: actor.gymId ?? null } } } } } });
     if (sessionCount > 0) {
       throw new AppError(
         "Este treino possui sessões registradas. Arquive-o em vez de excluí-lo para preservar o histórico.",
