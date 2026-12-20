@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma";
+import { AppError } from "../errors/AppError";
 
 import PDFDocument from "pdfkit";
 
@@ -17,15 +18,17 @@ export class ReportService {
     new ReportPdfService();
 
 async generateStudentReport(
-  studentId: string
+  studentId: string,
+  gymId: string | null = null
 ) {
 
   // 1 - Buscar aluno
 
   const student =
-    await prisma.student.findUnique({
+    await prisma.student.findFirst({
       where: {
-        id: studentId
+        id: studentId,
+        gymId,
       },
       include: {
         user: true
@@ -33,9 +36,7 @@ async generateStudentReport(
     });
 
   if (!student) {
-    throw new Error(
-      "Aluno não encontrado"
-    );
+    throw new AppError("Aluno não encontrado.", 404, "STUDENT_NOT_FOUND");
   }
 
   // 2 - Buscar avaliações
@@ -44,7 +45,9 @@ async generateStudentReport(
     await prisma.physicalAssessment.findMany({
 
       where: {
-        studentId
+        studentId,
+        student: { is: { gymId } },
+        instructor: { is: { gymId } },
       },
 
       include: {
@@ -62,7 +65,8 @@ async generateStudentReport(
   const attendances =
     await prisma.attendance.count({
       where: {
-        studentId
+        studentId,
+        student: { is: { gymId } },
       }
     });
 
