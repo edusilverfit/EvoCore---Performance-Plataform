@@ -33,7 +33,7 @@ describe("PublicGymPage", () => {
 
   it("renders the academy identity, public details and its own active plans", async () => {
     render(<PublicGymPage />);
-    expect(await screen.findByRole("heading", { name: "Evo Fitness" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Evo Fitness" })).toBeInTheDocument();
     expect(screen.getByText("Treinamento de alta performance.")).toBeInTheDocument();
     expect(screen.getByText("Plano Mensal")).toBeInTheDocument();
     expect(screen.getByText("R$ 119,90")).toBeInTheDocument();
