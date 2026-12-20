@@ -146,6 +146,39 @@ describe("authMiddleware", () => {
     expect(next).toHaveBeenCalledWith();
   });
 
+  it("rejects a valid JWT without a persisted session id", async () => {
+    const token = jwt.sign({ id: "user-1", role: "ADMIN" }, secret);
+    req.headers.authorization = `Bearer ${token}`;
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 401, code: "INVALID_TOKEN" })
+    );
+    expect(prisma.userSession.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("rejects a revoked or missing persisted session", async () => {
+    vi.mocked(prisma.userSession.findFirst).mockResolvedValue(null as never);
+    const token = createToken({ id: "user-1", role: "ADMIN" });
+    req.headers.authorization = `Bearer ${token}`;
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(prisma.userSession.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "session-1",
+        userId: "user-1",
+        revokedAt: null,
+        expiresAt: { gt: expect.any(Date) },
+      },
+      select: { id: true },
+    });
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 401, code: "SESSION_REVOKED" })
+    );
+  });
+
   it("rejects a token with a string payload", async () => {
     const token = jwt.sign("invalid-payload", secret);
     req.headers.authorization = `Bearer ${token}`;
