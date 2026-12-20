@@ -81,7 +81,18 @@ export class WorkoutSessionService {
     }
 
     const updated = await prisma.workoutSession.updateMany({
-      where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED, startedAt: null, student: { is: { gymId: actor.gymId ?? null } }, workout: { is: { student: { is: { gymId: actor.gymId ?? null } }, instructor: { is: { gymId: actor.gymId ?? null } } } } },
+      where: {
+        id: sessionId,
+        status: WorkoutSessionStatus.SCHEDULED,
+        startedAt: null,
+        student: { is: { gymId: actor.gymId ?? null } },
+        workout: {
+          is: {
+            student: { is: { gymId: actor.gymId ?? null } },
+            instructor: { is: { gymId: actor.gymId ?? null } },
+          },
+        },
+      },
       data: { startedAt: new Date() },
     });
     if (updated.count !== 1) {
@@ -116,7 +127,7 @@ export class WorkoutSessionService {
     await assertWorkoutAccess(actor, session.workoutId);
     if (actor.role === "STUDENT") {
       const ownsSession = await prisma.student.findFirst({
-        where: { id: session.studentId, userId: actor.id },
+        where: { id: session.studentId, userId: actor.id, gymId: actor.gymId ?? null },
         select: { id: true },
       });
       if (!ownsSession) throw new AppError("Recurso não encontrado.", 404, "RESOURCE_NOT_FOUND");
@@ -221,7 +232,18 @@ export class WorkoutSessionService {
     }
 
     const updated = await prisma.workoutSession.updateMany({
-      where: { id: sessionId, status: WorkoutSessionStatus.SCHEDULED, startedAt: { not: null }, student: { is: { gymId: actor.gymId ?? null } }, workout: { is: { student: { is: { gymId: actor.gymId ?? null } }, instructor: { is: { gymId: actor.gymId ?? null } } } } },
+      where: {
+        id: sessionId,
+        status: WorkoutSessionStatus.SCHEDULED,
+        startedAt: { not: null },
+        student: { is: { gymId: actor.gymId ?? null } },
+        workout: {
+          is: {
+            student: { is: { gymId: actor.gymId ?? null } },
+            instructor: { is: { gymId: actor.gymId ?? null } },
+          },
+        },
+      },
       data: {
         status: WorkoutSessionStatus.COMPLETED,
         completedAt: new Date(),
