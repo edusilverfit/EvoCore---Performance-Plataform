@@ -13,9 +13,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../lib/prisma", () => ({
   prisma: {
-    student: { findUnique: mocks.findStudent },
-    instructor: { findUnique: mocks.findInstructor },
-    physicalAssessment: { findUnique: mocks.findExistingAssessment },
+    student: { findFirst: mocks.findStudent },
+    instructor: { findFirst: mocks.findInstructor },
+    physicalAssessment: { findFirst: mocks.findExistingAssessment },
   },
 }));
 
@@ -169,7 +169,7 @@ describe("AssessmentService", () => {
   it("finds an assessment by ID", async () => {
     const result = await new AssessmentService().findById("assessment-1", { id: "admin-1", role: "ADMIN" });
 
-    expect(mocks.findAssessmentById).toHaveBeenCalledWith("assessment-1");
+    expect(mocks.findAssessmentById).toHaveBeenCalledWith("assessment-1", null);
     expect(result).toEqual({ id: "assessment-1" });
   });
 
@@ -180,14 +180,14 @@ describe("AssessmentService", () => {
 
     const result = await new AssessmentService().findByStudent("student-1", { id: "admin-1", role: "ADMIN" });
 
-    expect(mocks.findAssessmentsByStudent).toHaveBeenCalledWith("student-1");
+    expect(mocks.findAssessmentsByStudent).toHaveBeenCalledWith("student-1", null);
     expect(result).toEqual(assessments);
   });
 
   it("deletes an assessment by ID", async () => {
     const result = await new AssessmentService().delete("assessment-1", { id: "admin-1", role: "ADMIN" });
 
-    expect(mocks.deleteAssessment).toHaveBeenCalledWith("assessment-1");
+    expect(mocks.deleteAssessment).toHaveBeenCalledWith("assessment-1", null);
     expect(result).toEqual({ id: "assessment-1" });
   });
 });
