@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import GymProfilePage from "./index";
@@ -15,7 +16,7 @@ vi.mock("react-router-dom", async (importOriginal) => {
 });
 vi.mock("../../services/api", () => ({ api: { get: getMock, patch: patchMock } }));
 vi.mock("../../components/ManagementLayout", () => ({
-  default: ({ title, children }: { title: string; children: React.ReactNode }) => (
+  default: ({ title, children }: { title: string; children: ReactNode }) => (
     <main><h1>{title}</h1>{children}</main>
   ),
 }));
