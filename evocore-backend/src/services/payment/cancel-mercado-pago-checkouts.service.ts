@@ -84,14 +84,35 @@ export async function cancelMercadoPagoCheckoutsForPayment(paymentId: string) {
       );
     }
 
-    await prisma.paymentCheckoutAttempt.update({
-      where: { id: attempt.id },
-      data: {
-        providerStatus: cancelledOrder.status,
-        providerStatusDetail: cancelledOrder.status_detail ?? null,
-        providerPaymentId:
-          cancelledOrder.transactions?.payments?.[0]?.id ?? null,
-      },
+    // Serialize the provider cancellation response with webhook settlement.
+    // If a signed webhook already confirmed the invoice, do not overwrite its
+    // newer approved order snapshot with a stale cancellation response.
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT "id"
+        FROM "payments"
+        WHERE "id" = ${paymentId}
+        FOR UPDATE
+      `;
+
+      const payment = await tx.payment.findUnique({
+        where: { id: paymentId },
+        select: { status: true },
+      });
+
+      if (payment?.status === "PAID" || payment?.status === "REFUNDED") {
+        return;
+      }
+
+      await tx.paymentCheckoutAttempt.update({
+        where: { id: attempt.id },
+        data: {
+          providerStatus: cancelledOrder.status,
+          providerStatusDetail: cancelledOrder.status_detail ?? null,
+          providerPaymentId:
+            cancelledOrder.transactions?.payments?.[0]?.id ?? null,
+        },
+      });
     });
   }
 }
