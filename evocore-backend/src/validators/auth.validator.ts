@@ -22,6 +22,7 @@ export const registerStudentSchema = z.object({
       "A senha deve conter no máximo 72 bytes."
     ),
   gymSlug: z.string().trim().min(1).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i),
+  planId: z.string().uuid("Plano inválido.").optional(),
 });
 
 export const registerGymOwnerSchema = z.object({
