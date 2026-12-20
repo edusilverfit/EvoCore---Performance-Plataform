@@ -65,7 +65,7 @@ export class AttendanceRepository {
     });
   }
 
-  async findToday(instructorUserId?: string) {
+  async findToday(instructorUserId?: string, gymId: string | null = null) {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
 
@@ -75,9 +75,12 @@ export class AttendanceRepository {
     return prisma.attendance.findMany({
       where: {
         checkInAt: { gte: startOfDay, lte: endOfDay },
-        ...(instructorUserId
-          ? { student: { is: instructorStudentScope(instructorUserId) } }
-          : {}),
+        student: {
+          is: {
+            gymId,
+            ...(instructorUserId ? instructorStudentScope(instructorUserId, gymId) : {}),
+          },
+        },
       },
       include: {
         student: {
@@ -98,7 +101,7 @@ export class AttendanceRepository {
     });
   }
 
-  async countToday(instructorUserId?: string) {
+  async countToday(instructorUserId?: string, gymId: string | null = null) {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
 
@@ -108,14 +111,17 @@ export class AttendanceRepository {
     return prisma.attendance.count({
       where: {
         checkInAt: { gte: startOfDay, lte: endOfDay },
-        ...(instructorUserId
-          ? { student: { is: instructorStudentScope(instructorUserId) } }
-          : {}),
+        student: {
+          is: {
+            gymId,
+            ...(instructorUserId ? instructorStudentScope(instructorUserId, gymId) : {}),
+          },
+        },
       },
     });
   }
 
-  async getLastSevenDays(instructorUserId?: string) {
+  async getLastSevenDays(instructorUserId?: string, gymId: string | null = null) {
     const startDate = new Date();
     startDate.setHours(0, 0, 0, 0);
     startDate.setDate(startDate.getDate() - 6);
@@ -123,9 +129,12 @@ export class AttendanceRepository {
     const attendances = await prisma.attendance.findMany({
       where: {
         checkInAt: { gte: startDate },
-        ...(instructorUserId
-          ? { student: { is: instructorStudentScope(instructorUserId) } }
-          : {}),
+        student: {
+          is: {
+            gymId,
+            ...(instructorUserId ? instructorStudentScope(instructorUserId, gymId) : {}),
+          },
+        },
       },
       select: { checkInAt: true },
     });
