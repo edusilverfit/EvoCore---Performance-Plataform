@@ -36,7 +36,8 @@ export class PaymentController {
 
     const checkout = await createMercadoPagoCheckoutService(
       id,
-      getAuthenticatedUserId(req)
+      getAuthenticatedUserId(req),
+      req.tenant?.gymId ?? null
     );
 
     return res.status(200).json({
