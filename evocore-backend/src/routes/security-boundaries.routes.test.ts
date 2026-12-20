@@ -233,7 +233,7 @@ describe("HTTP security boundaries", () => {
       OR: [
         {
           workouts: {
-            some: { instructor: { is: { userId: "instructor-user-a" } } },
+            some: { instructor: { is: { userId: "instructor-user-a", gymId: null } } },
           },
         },
         {
