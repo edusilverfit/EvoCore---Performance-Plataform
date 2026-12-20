@@ -20,6 +20,12 @@ authRoutes.post(
 );
 
 authRoutes.post(
+  "/register-gym",
+  publicRegistrationRateLimiter,
+  controller.registerGymOwner
+);
+
+authRoutes.post(
   "/register-student",
   publicRegistrationRateLimiter,
   controller.registerStudent
