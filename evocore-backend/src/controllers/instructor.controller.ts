@@ -13,7 +13,7 @@ import {
 export class InstructorController {
   static async create(req: Request, res: Response) {
     const data = createInstructorSchema.parse(req.body);
-    const instructor = await createInstructorService(data);
+    const instructor = await createInstructorService(data, req.tenant?.gymId ?? null);
 
     return res.status(201).json({
       success: true,
@@ -26,7 +26,7 @@ export class InstructorController {
       req.user?.role === "INSTRUCTOR"
         ? req.user.id
         : undefined;
-    const instructors = await listInstructorsService(userId);
+    const instructors = await listInstructorsService(userId, req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
@@ -35,7 +35,7 @@ export class InstructorController {
   }
 
   static async getById(req: Request<{ id: string }>, res: Response) {
-    const instructor = await getInstructorService(req.params.id);
+    const instructor = await getInstructorService(req.params.id, req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
@@ -48,7 +48,7 @@ export class InstructorController {
     const instructor = await updateInstructorService({
       id: req.params.id,
       ...data,
-    });
+    }, req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
@@ -57,7 +57,7 @@ export class InstructorController {
   }
 
   static async delete(req: Request<{ id: string }>, res: Response) {
-    await deleteInstructorService(req.params.id);
+    await deleteInstructorService(req.params.id, req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
