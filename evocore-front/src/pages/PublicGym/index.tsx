@@ -1,0 +1,109 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { ArrowRight, CheckCircle2, Dumbbell, Instagram, MapPin, Phone, Globe } from "lucide-react";
+import { api } from "../../services/api";
+
+type PublicPlan = { id: string; name: string; price: number | string; durationMonths: number };
+type PublicGym = {
+  name: string;
+  slug: string;
+  description: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  instagram: string | null;
+  membershipPlans: PublicPlan[];
+};
+
+const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+export default function PublicGymPage() {
+  const { slug = "" } = useParams();
+  const [gym, setGym] = useState<PublicGym | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    api.get<{ success: boolean; data: PublicGym }>(`/api/gyms/public/${encodeURIComponent(slug)}`)
+      .then(({ data }) => { if (active) setGym(data.data); })
+      .catch((requestError) => {
+        const err = requestError as { response?: { data?: { message?: string } } };
+        if (active) setError(err.response?.data?.message || "Não foi possível localizar esta academia.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [slug]);
+
+  if (loading) return <main className="grid min-h-screen place-items-center bg-slate-950 text-slate-300"><p role="status">Carregando academia...</p></main>;
+  if (error || !gym) return <main className="grid min-h-screen place-items-center bg-slate-950 px-5 text-center text-white"><div><h1 className="text-3xl font-bold">Academia não encontrada</h1><p role="alert" className="mt-3 text-slate-400">{error || "Confira o endereço e tente novamente."}</p><Link to="/" className="mt-6 inline-block text-sky-400">Voltar ao início</Link></div></main>;
+
+  const location = [gym.address, gym.city, gym.state, gym.postalCode].filter(Boolean).join(", ");
+
+  return (
+    <main className="min-h-screen bg-slate-950 text-white">
+      <header className="border-b border-slate-800 bg-slate-900/70">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">
+          <Link to={`/academia/${gym.slug}`} className="flex items-center gap-3 text-xl font-bold">
+            <span className="rounded-xl bg-sky-500/10 p-2 text-sky-400"><Dumbbell size={24} /></span>{gym.name}
+          </Link>
+          <Link to="/login" className="text-sm text-slate-300 hover:text-white">Área do aluno</Link>
+        </div>
+      </header>
+
+      <section className="border-b border-slate-800 bg-gradient-to-br from-sky-950/60 via-slate-950 to-slate-950">
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.25em] text-sky-400">Sua próxima evolução começa aqui</p>
+          <h1 className="max-w-3xl text-4xl font-black tracking-tight sm:text-6xl">{gym.name}</h1>
+          <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">{gym.description || "Conheça nossos planos e faça parte da nossa comunidade."}</p>
+          <a href="#planos" className="mt-9 inline-flex items-center gap-2 rounded-xl bg-sky-500 px-6 py-3 font-bold text-slate-950 transition hover:bg-sky-400">Conhecer planos <ArrowRight size={18} /></a>
+        </div>
+      </section>
+
+      <section id="planos" className="mx-auto max-w-6xl px-5 py-16 sm:py-20">
+        <div className="mb-10 text-center">
+          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-sky-400">Matrículas abertas</p>
+          <h2 className="mt-3 text-3xl font-bold sm:text-4xl">Escolha seu plano</h2>
+          <p className="mt-3 text-slate-400">Planos disponibilizados por {gym.name}.</p>
+        </div>
+
+        {gym.membershipPlans.length === 0 ? (
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-10 text-center">
+            <h3 className="text-xl font-semibold">Novos planos em breve</h3>
+            <p className="mt-2 text-slate-400">Entre em contato com a academia para saber mais.</p>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {gym.membershipPlans.map((plan) => (
+              <article key={plan.id} className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-7 shadow-xl shadow-black/10">
+                <div className="flex items-center gap-3"><span className="rounded-xl bg-sky-500/10 p-3 text-sky-400"><Dumbbell size={22} /></span><h3 className="text-xl font-semibold">{plan.name}</h3></div>
+                <p className="mt-7 text-3xl font-bold">{currency.format(Number(plan.price))}</p>
+                <p className="mt-2 text-sm text-slate-400">{plan.durationMonths} {plan.durationMonths === 1 ? "mês" : "meses"}</p>
+                <p className="my-6 flex items-center gap-2 text-sm text-slate-300"><CheckCircle2 size={17} className="text-emerald-400" />Plano ativo para novas matrículas</p>
+                <Link to={`/academia/${gym.slug}/cadastro?planId=${encodeURIComponent(plan.id)}`} className="mt-auto flex items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 py-3 font-semibold text-slate-950 hover:bg-sky-400">Quero me matricular <ArrowRight size={18} /></Link>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <footer className="border-t border-slate-800 bg-slate-900/50">
+        <div className="mx-auto grid max-w-6xl gap-5 px-5 py-10 text-sm text-slate-400 sm:grid-cols-2">
+          <div><h2 className="text-lg font-bold text-white">{gym.name}</h2>{location && <p className="mt-3 flex items-start gap-2"><MapPin size={17} className="mt-0.5 shrink-0" />{location}</p>}</div>
+          <div className="flex flex-col gap-3 sm:items-end">
+            {gym.phone && <a href={`tel:${gym.phone.replace(/[^0-9+]/g, "")}`} className="flex items-center gap-2 hover:text-white"><Phone size={16} />{gym.phone}</a>}
+            {gym.website && <a href={gym.website} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:text-white"><Globe size={16} />Site oficial</a>}
+            {gym.instagram && <span className="flex items-center gap-2"><Instagram size={16} />{gym.instagram}</span>}
+            {gym.email && <a href={`mailto:${gym.email}`} className="hover:text-white">{gym.email}</a>}
+          </div>
+        </div>
+        <p className="pb-6 text-center text-xs text-slate-600">Página de matrícula gerenciada pelo EvoCore.</p>
+      </footer>
+    </main>
+  );
+}
