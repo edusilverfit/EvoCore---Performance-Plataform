@@ -40,6 +40,7 @@ import { studentRoutes } from "./student.routes";
 import { workoutRoutes } from "./workout.routes";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
+import { authMiddleware } from "../middlewares/auth.middleware";
 
 const JWT_SECRET = "security-boundary-test-secret";
 
@@ -52,11 +53,12 @@ function createToken(userId: string, role: string) {
   });
 }
 
-function setAuthenticatedUser(userId: string, role: string) {
+function setAuthenticatedUser(userId: string, role: string, gyms: string[] = []) {
   mocks.userFindUnique.mockResolvedValue({
     id: userId,
     role,
     active: true,
+    gyms: gyms.map((id) => ({ id })),
   });
 }
 
@@ -91,6 +93,7 @@ beforeEach(async () => {
   app.use(express.json());
   app.use("/students", studentRoutes);
   app.use("/workouts", workoutRoutes);
+  app.get("/tenant-context", authMiddleware, (req, res) => res.json({ gymId: req.tenant?.gymId ?? null }));
   app.use(errorMiddleware);
 
   server = await new Promise<Server>((resolve) => {
@@ -110,6 +113,29 @@ afterEach(async () => {
 });
 
 describe("HTTP security boundaries", () => {
+  it("automatically selects the only gym linked to an administrator", async () => {
+    setAuthenticatedUser("admin-a", "ADMIN", ["gym-a"]);
+    const response = await request("/tenant-context", createToken("admin-a", "ADMIN"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ gymId: "gym-a" });
+  });
+
+  it("requires an explicit gym context when an administrator belongs to multiple gyms", async () => {
+    setAuthenticatedUser("admin-a", "ADMIN", ["gym-a", "gym-b"]);
+    const response = await request("/tenant-context", createToken("admin-a", "ADMIN"));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "GYM_CONTEXT_REQUIRED" });
+  });
+
+  it("rejects a requested gym that is not linked to the authenticated administrator", async () => {
+    setAuthenticatedUser("admin-a", "ADMIN", ["gym-a"]);
+    const response = await request("/tenant-context", createToken("admin-a", "ADMIN"), {
+      headers: { "x-gym-id": "gym-victim" },
+    });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "GYM_ACCESS_DENIED" });
+  });
+
   it("requires authentication before exposing protected resources", async () => {
     const response = await request("/workouts");
 
