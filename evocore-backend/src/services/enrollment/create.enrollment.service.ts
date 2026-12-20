@@ -9,7 +9,8 @@ interface CreateEnrollmentDTO {
 }
 
 export async function createEnrollmentService(
-  data: CreateEnrollmentDTO
+  data: CreateEnrollmentDTO,
+  gymId: string | null = null
 ) {
   return prisma.$transaction(async (tx) => {
     // Serialize enrollment creation per student. The lock is transaction-scoped
@@ -25,7 +26,7 @@ export async function createEnrollmentService(
     `;
 
     const student = await tx.student.findUnique({
-      where: { id: data.studentId },
+      where: { id: data.studentId, gymId },
     });
 
     if (!student || !student.active) {
@@ -33,7 +34,7 @@ export async function createEnrollmentService(
     }
 
     const plan = await tx.membershipPlan.findUnique({
-      where: { id: data.planId },
+      where: { id: data.planId, gymId },
     });
 
     if (!plan || !plan.active) {
@@ -43,6 +44,7 @@ export async function createEnrollmentService(
     const activeEnrollment = await tx.enrollment.findFirst({
       where: {
         studentId: data.studentId,
+        gymId,
         status: { in: ["ACTIVE", "PENDING"] },
       },
     });
@@ -66,6 +68,7 @@ export async function createEnrollmentService(
       data: {
         studentId: data.studentId,
         planId: data.planId,
+        gymId,
         startDate,
         endDate,
         status: "ACTIVE",
