@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const controllerMocks = vi.hoisted(() => ({
   register: vi.fn(),
   registerStudent: vi.fn(),
+  registerGymOwner: vi.fn(),
   login: vi.fn(),
 }));
 
@@ -23,6 +24,11 @@ vi.mock("../controllers/auth.controller", () => ({
         success: true,
         data: { user: { role: "STUDENT" } },
       });
+    };
+
+    registerGymOwner = (req: Request, res: Response) => {
+      controllerMocks.registerGymOwner(req, res);
+      return res.status(201).json({ success: true, data: { user: { role: "ADMIN" }, gym: { slug: "studio-demo" }, token: "token" } });
     };
 
     login = (req: Request, res: Response) => {
@@ -80,6 +86,17 @@ describe("authentication routes", () => {
       data: { user: { role: "STUDENT" } },
     });
     expect(controllerMocks.registerStudent).toHaveBeenCalledOnce();
+  });
+
+  it("allows a gym owner to register without an existing session", async () => {
+    const response = await fetch(baseUrl + "/auth/register-gym", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ownerName: "Eduardo Silva", email: "owner@example.test", password: "strong-password-123", gymName: "Studio Demo" }),
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ success: true, data: { user: { role: "ADMIN" }, gym: { slug: "studio-demo" }, token: "token" } });
+    expect(controllerMocks.registerGymOwner).toHaveBeenCalledOnce();
   });
 
   it("keeps privileged account registration protected by an admin session", async () => {
