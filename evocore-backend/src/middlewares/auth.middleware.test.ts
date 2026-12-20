@@ -10,6 +10,8 @@ vi.mock("../lib/prisma", () => ({
     user: {
       findUnique: vi.fn(),
     },
+    instructor: { findUnique: vi.fn() },
+    student: { findUnique: vi.fn() },
   },
 }));
 
@@ -37,6 +39,7 @@ describe("authMiddleware", () => {
       id: "user-1",
       role: "ADMIN",
       active: true,
+      gyms: [],
     } as never);
   });
 
@@ -116,7 +119,7 @@ describe("authMiddleware", () => {
 
     expect(prisma.user.findUnique).toHaveBeenCalledWith({
       where: { id: "user-1" },
-      select: { id: true, role: true, active: true },
+      select: { id: true, role: true, active: true, gyms: { select: { id: true } } },
     });
     expect(req.user).toEqual({ id: "user-1", role: "ADMIN" });
     expect(next).toHaveBeenCalledWith();
@@ -127,6 +130,7 @@ describe("authMiddleware", () => {
       id: "user-1",
       role: "INSTRUCTOR",
       active: true,
+      gyms: [],
     } as never);
 
     const token = createToken({ id: "user-1", role: "ADMIN" });
