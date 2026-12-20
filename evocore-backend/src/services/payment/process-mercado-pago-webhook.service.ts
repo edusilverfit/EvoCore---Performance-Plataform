@@ -191,12 +191,44 @@ export async function processMercadoPagoOrderWebhook(input: {
       return { duplicate: true, matched: true };
     }
 
+    // Revalidate tenant ownership inside the settlement transaction. The
+    // earlier check is useful for fast rejection, but must not be the only
+    // guard: related ownership could have changed before this row lock.
     const currentPayment = await tx.payment.findUnique({
       where: { id: attempt!.paymentId },
+      include: paymentRelations,
     });
 
     if (!currentPayment) {
       return { duplicate: false, matched: false };
+    }
+
+    const currentTenantRelationsAreConsistent =
+      currentPayment.gymId === currentPayment.student.gymId &&
+      (!currentPayment.enrollment ||
+        (currentPayment.enrollment.studentId === currentPayment.studentId &&
+          currentPayment.enrollment.gymId === currentPayment.gymId &&
+          currentPayment.enrollment.plan.gymId === currentPayment.gymId));
+
+    if (!currentTenantRelationsAreConsistent) {
+      await tx.paymentCheckoutAttempt.update({
+        where: { id: attempt!.id },
+        data: {
+          providerStatus: order.status,
+          providerStatusDetail: "local_order_validation_mismatch",
+        },
+      });
+
+      await tx.mercadoPagoWebhookEvent.create({
+        data: {
+          id: eventFingerprint,
+          resourceId: order.id,
+          eventType: input.eventType,
+          action: input.action ?? null,
+        },
+      });
+
+      return { duplicate: false, matched: true, rejected: true };
     }
 
     await tx.paymentCheckoutAttempt.update({
