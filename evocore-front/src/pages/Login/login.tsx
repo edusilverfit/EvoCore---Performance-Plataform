@@ -107,6 +107,13 @@ export default function Login() {
               Solicitar cadastro
             </Link>
           </div>
+
+          <div className="border-t border-slate-700/80 pt-4">
+            <p className="text-sm text-slate-400">É proprietário de uma academia?</p>
+            <Link to="/register-gym" className="mt-2 inline-block font-semibold text-sky-400 transition-colors hover:text-sky-300">
+              Cadastrar minha academia
+            </Link>
+          </div>
         </div>
 
         <p className="mt-6 text-center text-sm text-slate-400">
