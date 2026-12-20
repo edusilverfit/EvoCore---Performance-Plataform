@@ -18,6 +18,10 @@ vi.mock("../services/payment/mercado-pago.client", () => ({
 }));
 
 import { prisma } from "../lib/prisma";
+import {
+  createPersistedIntegrationSession,
+  getPersistedIntegrationSessionId,
+} from "../utils/integration-session";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { paymentRoutes } from "../routes/payment.routes";
@@ -43,7 +47,7 @@ const webhookResourceIds: string[] = [];
 const additionalPaymentIds: string[] = [];
 
 function createToken(userId: string, role: "ADMIN" | "STUDENT" = "STUDENT") {
-  return jwt.sign({ id: userId, role }, JWT_SECRET, {
+  return jwt.sign({ id: userId, role, sid: getPersistedIntegrationSessionId(userId) }, JWT_SECRET, {
     algorithm: "HS256",
     expiresIn: "5m",
   });
@@ -126,6 +130,10 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     adminUserId = adminUser.id;
     studentUserId = studentUser.id;
     otherStudentUserId = otherStudentUser.id;
+
+    await Promise.all(
+      [adminUserId, studentUserId, otherStudentUserId].map(createPersistedIntegrationSession)
+    );
 
     const [student, otherStudent] = await Promise.all([
       prisma.student.create({
