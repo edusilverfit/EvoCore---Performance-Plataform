@@ -23,6 +23,16 @@ export const registerStudentSchema = z.object({
     ),
 });
 
+export const registerGymOwnerSchema = z.object({
+  ownerName: z.string().trim().min(3).max(120),
+  email: z.string().trim().email().max(254).transform((email) => email.toLowerCase()),
+  password: z.string().min(8).refine(
+    (password) => Buffer.byteLength(password, "utf8") <= 72,
+    "A senha deve conter no máximo 72 bytes."
+  ),
+  gymName: z.string().trim().min(2).max(120),
+});
+
 export const loginSchema = z.object({
   email: z.string().email("E-mail inválido"),
   password: z.string().min(6),
