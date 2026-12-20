@@ -23,7 +23,7 @@ function formatBrazilDate(date: Date, includeTime = false) {
 }
 
 export class NotificationService {
-  private async createCurrentNotifications(userId: string, role: string, gymId: string | null) {
+  private async createCurrentNotifications(userId: string, role: string, gymId: string | null): Promise<string[]> {
     const now = new Date();
     const recentSince = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const dueBefore = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
@@ -150,25 +150,34 @@ export class NotificationService {
         },
       });
     }
+
+    // Only return notifications backed by records visible in the current
+    // tenant context. This also hides cross-gym notifications persisted
+    // before tenant scoping was introduced.
+    return notifications.map((notification) => notification.sourceKey);
   }
 
   async list(userId: string, role: string, gymId: string | null = null) {
-    await this.createCurrentNotifications(userId, role, gymId);
+    const visibleSourceKeys = await this.createCurrentNotifications(userId, role, gymId);
     const [notifications, unreadCount] = await Promise.all([
       prisma.notification.findMany({
-        where: { userId },
+        where: { userId, sourceKey: { in: visibleSourceKeys } },
         orderBy: { createdAt: "desc" },
         take: 100,
       }),
-      prisma.notification.count({ where: { userId, readAt: null } }),
+      prisma.notification.count({
+        where: { userId, readAt: null, sourceKey: { in: visibleSourceKeys } },
+      }),
     ]);
 
     return { notifications, unreadCount };
   }
 
   async unreadCount(userId: string, role: string, gymId: string | null = null) {
-    await this.createCurrentNotifications(userId, role, gymId);
-    return prisma.notification.count({ where: { userId, readAt: null } });
+    const visibleSourceKeys = await this.createCurrentNotifications(userId, role, gymId);
+    return prisma.notification.count({
+      where: { userId, readAt: null, sourceKey: { in: visibleSourceKeys } },
+    });
   }
 
   async markRead(userId: string, id: string) {
