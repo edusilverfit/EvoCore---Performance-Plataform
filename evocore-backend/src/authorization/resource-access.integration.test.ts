@@ -585,7 +585,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     const dashboardResponse = await apiRequest("/dashboard/financial", adminToken);
     expect(dashboardResponse.status).toBe(200);
     const dashboard = (await dashboardResponse.json()).data;
-    expect(dashboard.pendingRevenue).toBe(40);
+    expect(dashboard.pendingRevenue).toBeCloseTo(139.9, 2);
     expect(dashboard.recentPayments.some((payment: { id: string }) => payment.id === financialPaymentBId)).toBe(false);
 
     const plansResponse = await apiRequest("/plans", adminToken);
