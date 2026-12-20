@@ -308,7 +308,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       ],
     });
 
-    const [paymentA, paymentB] = await Promise.all([
+    await Promise.all([
       prisma.payment.create({
         data: {
           studentId: studentAId,
@@ -317,7 +317,6 @@ describe("PostgreSQL integration: protected gym management modules", () => {
           dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
           status: "PENDING",
         },
-        select: { id: true },
       }),
       prisma.payment.create({
         data: {
@@ -327,7 +326,6 @@ describe("PostgreSQL integration: protected gym management modules", () => {
           dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
           status: "PENDING",
         },
-        select: { id: true },
       }),
     ]);
 
