@@ -885,4 +885,76 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     await prisma.payment.delete({ where: { id: payment.id } });
   });
 
+
+  it("processes concurrent deliveries of the same approved webhook exactly once", async () => {
+    const payment = await prisma.payment.create({
+      data: {
+        studentId,
+        amount: 67.5,
+        dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        status: "PENDING",
+      },
+      select: { id: true },
+    });
+    const orderId = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
+    const updatedAt = new Date().toISOString();
+
+    await prisma.paymentCheckoutAttempt.create({
+      data: {
+        paymentId: payment.id,
+        idempotencyKey: randomUUID(),
+        externalOrderId: orderId,
+        providerStatus: "created",
+      },
+    });
+
+    mocks.getMercadoPagoOrder.mockResolvedValue({
+      id: orderId,
+      type: "online",
+      status: "processed",
+      status_detail: "accredited",
+      external_reference: payment.id,
+      total_amount: "67.50",
+      total_paid_amount: "67.50",
+      currency: "BRL",
+      last_updated_date: updatedAt,
+      transactions: {
+        payments: [{
+          id: `MP-PAYMENT-${randomUUID()}`,
+          status: "processed",
+          status_detail: "accredited",
+        }],
+      },
+    });
+
+    const webhookPath = `/api/payments/mercado-pago/webhook?data.id=${orderId}`;
+    const [firstResponse, secondResponse] = await Promise.all([
+      apiRequest(webhookPath, undefined, webhookRequest(orderId, `evt-${randomUUID()}`)),
+      apiRequest(webhookPath, undefined, webhookRequest(orderId, `evt-${randomUUID()}`)),
+    ]);
+
+    expect(firstResponse.status).toBe(200);
+    expect(secondResponse.status).toBe(200);
+
+    const settled = await prisma.payment.findUniqueOrThrow({
+      where: { id: payment.id },
+    });
+    expect(settled.status).toBe("PAID");
+    expect(await prisma.auditLog.count({
+      where: {
+        entityType: "PAYMENT",
+        entityId: payment.id,
+        action: "PAYMENT_MARKED_PAID",
+      },
+    })).toBe(1);
+    expect(await prisma.mercadoPagoWebhookEvent.count({
+      where: { resourceId: orderId },
+    })).toBe(1);
+
+    await prisma.auditLog.deleteMany({ where: { entityId: payment.id } });
+    await prisma.mercadoPagoWebhookEvent.deleteMany({ where: { resourceId: orderId } });
+    await prisma.paymentCheckoutAttempt.deleteMany({ where: { paymentId: payment.id } });
+    await prisma.payment.delete({ where: { id: payment.id } });
+  });
+
 });
