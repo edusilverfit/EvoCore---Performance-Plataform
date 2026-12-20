@@ -4,7 +4,7 @@ import { AppError } from "../../errors/AppError";
 
 export async function deleteStudentService(
   id: string,
-  gymId: string | null
+  gymId: string | null = null
 ) {
   const student =
     await prisma.student.findUnique({
