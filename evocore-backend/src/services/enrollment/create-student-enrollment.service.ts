@@ -25,7 +25,7 @@ export async function createStudentEnrollmentService(
     `;
 
     const plan = await tx.membershipPlan.findFirst({
-      where: { id: planId, active: true },
+      where: { id: planId, active: true, gymId: student.gymId },
     });
 
     if (!plan) {
@@ -35,6 +35,7 @@ export async function createStudentEnrollmentService(
     const existingEnrollment = await tx.enrollment.findFirst({
       where: {
         studentId: student.id,
+        gymId: student.gymId,
         status: { in: ["ACTIVE", "PENDING"] },
       },
       select: { id: true, status: true },
@@ -57,6 +58,7 @@ export async function createStudentEnrollmentService(
       data: {
         studentId: student.id,
         planId: plan.id,
+        gymId: student.gymId,
         startDate,
         endDate,
         status: "PENDING",
