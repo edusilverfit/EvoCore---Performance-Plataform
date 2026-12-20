@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import express from "express";
 import jwt from "jsonwebtoken";
 import type { AddressInfo } from "node:net";
@@ -130,7 +130,12 @@ describe("PostgreSQL integration: protected gym management modules", () => {
         select: { id: true },
       }),
       prisma.student.create({
-        data: { userId: studentBUserId, active: true, gymId: gymBId },
+        data: {
+          userId: studentBUserId,
+          active: true,
+          gymId: gymBId,
+          qrCodeTokenHash: createHash("sha256").update("gym-b-private-qr-token").digest("hex"),
+        },
         select: { id: true },
       }),
     ]);
@@ -456,6 +461,29 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       adminToken
     );
     expect(foreignPhoto.status).toBe(404);
+  });
+
+  it("prevents QR check-in from resolving a student in another gym", async () => {
+    const response = await apiRequest(
+      "/attendance/qr-check-in",
+      createToken(adminAUserId, "ADMIN"),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token: "gym-b-private-qr-token" }),
+      }
+    );
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      code: "RESOURCE_NOT_FOUND",
+      message: "Recurso não encontrado.",
+    });
+
+    expect(
+      await prisma.attendance.count({ where: { studentId: studentBId } })
+    ).toBe(0);
   });
 
   it("prevents an administrator from updating a student in another gym", async () => {
