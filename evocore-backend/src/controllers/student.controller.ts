@@ -24,7 +24,8 @@ export class StudentController {
     const data = createStudentSchema.parse(req.body);
     const student = await createStudentService(
       data,
-      getAuthenticatedUserId(req)
+      getAuthenticatedUserId(req),
+      req.tenant?.gymId ?? null
     );
 
     return res.status(201).json({
@@ -37,7 +38,7 @@ export class StudentController {
   static async list(req: Request, res: Response) {
     const students =
       req.user?.role === "ADMIN"
-        ? await listStudentsService()
+        ? await listStudentsService(req.tenant?.gymId ?? null)
         : await listInstructorStudentsService(getAuthenticatedUserId(req));
 
     return res.status(200).json({
@@ -47,7 +48,7 @@ export class StudentController {
   }
 
   static async getById(req: Request<{ id: string }>, res: Response) {
-    const student = await getStudentService(req.params.id);
+    const student = await getStudentService(req.params.id, req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
@@ -60,6 +61,7 @@ export class StudentController {
     const student = await updateStudentService({
       id: req.params.id,
       actorId: getAuthenticatedUserId(req),
+      gymId: req.tenant?.gymId ?? null,
       ...data,
     });
 
@@ -70,7 +72,7 @@ export class StudentController {
   }
 
   static async delete(req: Request<{ id: string }>, res: Response) {
-    await deleteStudentService(req.params.id);
+    await deleteStudentService(req.params.id, req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
@@ -82,6 +84,7 @@ export class StudentController {
     const result = await regenerateStudentQrService({
       studentId: req.params.id,
       actorId: getAuthenticatedUserId(req),
+      gymId: req.tenant?.gymId ?? null,
     });
 
     return res.status(200).json({
