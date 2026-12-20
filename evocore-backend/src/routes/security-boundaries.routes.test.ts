@@ -238,7 +238,7 @@ describe("HTTP security boundaries", () => {
         },
         {
           assessments: {
-            some: { instructor: { is: { userId: "instructor-user-a" } } },
+            some: { instructor: { is: { userId: "instructor-user-a", gymId: null } } },
           },
         },
         {
