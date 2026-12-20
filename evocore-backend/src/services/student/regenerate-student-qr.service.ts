@@ -5,7 +5,7 @@ import { generateStudentQrCode } from "../access/generate-student-qr.service";
 interface RegenerateStudentQrDTO {
   studentId: string;
   actorId: string;
-  gymId: string | null;
+  gymId?: string | null;
 }
 
 export async function regenerateStudentQrService({
@@ -16,7 +16,7 @@ export async function regenerateStudentQrService({
   const student = await prisma.student.findUnique({
     where: {
       id: studentId,
-      gymId,
+      gymId: gymId ?? null,
     },
     include: {
       user: {
