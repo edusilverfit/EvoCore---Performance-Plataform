@@ -49,7 +49,7 @@ export default function GymRegistration() {
       localStorage.setItem("user", JSON.stringify(result.user));
       localStorage.setItem("activeGymId", result.gym.id);
       localStorage.setItem("activeGym", JSON.stringify(result.gym));
-      navigate("/dashboard", { replace: true });
+      navigate("/gym-profile", { replace: true });
     } catch (requestError) {
       const err = requestError as {
         response?: { data?: { message?: string; error?: string } };
