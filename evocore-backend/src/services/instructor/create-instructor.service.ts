@@ -1,7 +1,5 @@
 import bcrypt from "bcrypt";
-
 import { prisma } from "../../lib/prisma";
-
 import { AppError } from "../../errors/AppError";
 
 interface CreateInstructorDTO {
@@ -11,55 +9,18 @@ interface CreateInstructorDTO {
   specialty: string;
 }
 
-export async function createInstructorService(
-  data: CreateInstructorDTO
-) {
-  const existingUser =
-    await prisma.user.findUnique({
-      where: {
-        email: data.email.toLowerCase(),
-      },
-    });
-
-  if (existingUser) {
-    throw new AppError(
-      "E-mail já cadastrado.",
-      409
-    );
-  }
-
-  const passwordHash =
-    await bcrypt.hash(data.password, 10);
-
+export async function createInstructorService(data: CreateInstructorDTO, gymId: string | null = null) {
+  const existingUser = await prisma.user.findUnique({ where: { email: data.email.toLowerCase() } });
+  if (existingUser) throw new AppError("E-mail já cadastrado.", 409);
+  const passwordHash = await bcrypt.hash(data.password, 10);
   return prisma.$transaction(async (tx) => {
     const user = await tx.user.create({
-      data: {
-        name: data.name,
-        email: data.email.toLowerCase(),
-        password: passwordHash,
-        role: "INSTRUCTOR",
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        active: true,
-        createdAt: true,
-      },
+      data: { name: data.name, email: data.email.toLowerCase(), password: passwordHash, role: "INSTRUCTOR" },
+      select: { id: true, name: true, email: true, role: true, active: true, createdAt: true },
     });
-
-    const instructor =
-      await tx.instructor.create({
-        data: {
-          userId: user.id,
-          specialty: data.specialty,
-        },
-      });
-
-    return {
-      user,
-      instructor,
-    };
+    const instructor = await tx.instructor.create({
+      data: { userId: user.id, specialty: data.specialty, gymId },
+    });
+    return { user, instructor };
   });
 }
