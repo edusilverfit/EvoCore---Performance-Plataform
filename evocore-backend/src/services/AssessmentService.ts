@@ -19,7 +19,12 @@ export class AssessmentService {
     const validatePositive = (value: unknown, field: string) => {
       if (value !== undefined && value !== null &&
           (typeof value !== "number" || !Number.isFinite(value) || value <= 0)) {
-        throw new AppError(`${field} inválido.`, 400, "INVALID_ASSESSMENT_VALUE");
+        const messages: Record<string, string> = {
+          Peso: "Peso inválido",
+          Altura: "Altura inválida",
+          "Massa muscular": "Massa muscular inválida",
+        };
+        throw new AppError(messages[field] ?? "Medida inválida.", 400, "INVALID_ASSESSMENT_VALUE");
       }
     };
     validatePositive(data.weight, "Peso");
