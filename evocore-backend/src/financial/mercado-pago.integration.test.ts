@@ -564,6 +564,108 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     await prisma.payment.delete({ where: { id: mismatchPayment.id } });
   });
 
+  it("does not mark an invoice paid when the provider reports an amount above the invoice", async () => {
+    const payment = await prisma.payment.create({
+      data: {
+        studentId,
+        amount: 46.8,
+        dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        status: "PENDING",
+      },
+      select: { id: true },
+    });
+    additionalPaymentIds.push(payment.id);
+
+    const orderId = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
+    await prisma.paymentCheckoutAttempt.create({
+      data: {
+        paymentId: payment.id,
+        idempotencyKey: randomUUID(),
+        externalOrderId: orderId,
+      },
+    });
+    mocks.getMercadoPagoOrder.mockResolvedValue({
+      id: orderId,
+      type: "online",
+      status: "processed",
+      status_detail: "accredited",
+      external_reference: payment.id,
+      total_amount: "46.80",
+      total_paid_amount: "46.81",
+      currency: "BRL",
+    });
+
+    const response = await apiRequest(
+      `/api/payments/mercado-pago/webhook?data.id=${orderId}`,
+      undefined,
+      webhookRequest(orderId, `evt-${randomUUID()}`)
+    );
+
+    expect(response.status).toBe(200);
+    const unchanged = await prisma.payment.findUniqueOrThrow({
+      where: { id: payment.id },
+    });
+    expect(unchanged.status).toBe("PENDING");
+    expect(unchanged.paidAt).toBeNull();
+
+    await prisma.mercadoPagoWebhookEvent.deleteMany({ where: { resourceId: orderId } });
+    await prisma.paymentCheckoutAttempt.deleteMany({ where: { paymentId: payment.id } });
+    await prisma.payment.delete({ where: { id: payment.id } });
+    additionalPaymentIds.splice(additionalPaymentIds.indexOf(payment.id), 1);
+  });
+
+  it("rejects an authoritative order that does not explicitly confirm BRL currency", async () => {
+    const payment = await prisma.payment.create({
+      data: {
+        studentId,
+        amount: 46.8,
+        dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        status: "PENDING",
+      },
+      select: { id: true },
+    });
+    additionalPaymentIds.push(payment.id);
+
+    const orderId = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
+    const attempt = await prisma.paymentCheckoutAttempt.create({
+      data: {
+        paymentId: payment.id,
+        idempotencyKey: randomUUID(),
+        externalOrderId: orderId,
+      },
+    });
+    mocks.getMercadoPagoOrder.mockResolvedValue({
+      id: orderId,
+      type: "online",
+      status: "processed",
+      status_detail: "accredited",
+      external_reference: payment.id,
+      total_amount: "46.80",
+      total_paid_amount: "46.80",
+    });
+
+    const response = await apiRequest(
+      `/api/payments/mercado-pago/webhook?data.id=${orderId}`,
+      undefined,
+      webhookRequest(orderId, `evt-${randomUUID()}`)
+    );
+
+    expect(response.status).toBe(200);
+    const unchanged = await prisma.payment.findUniqueOrThrow({
+      where: { id: payment.id },
+    });
+    expect(unchanged.status).toBe("PENDING");
+    const updatedAttempt = await prisma.paymentCheckoutAttempt.findUniqueOrThrow({
+      where: { id: attempt.id },
+    });
+    expect(updatedAttempt.providerStatusDetail).toBe("local_order_validation_mismatch");
+
+    await prisma.mercadoPagoWebhookEvent.deleteMany({ where: { resourceId: orderId } });
+    await prisma.paymentCheckoutAttempt.deleteMany({ where: { paymentId: payment.id } });
+    await prisma.payment.delete({ where: { id: payment.id } });
+    additionalPaymentIds.splice(additionalPaymentIds.indexOf(payment.id), 1);
+  });
+
   it("activates a student enrollment only after the first installment is confirmed by the signed provider webhook", async () => {
     const plan = await prisma.membershipPlan.create({
       data: {
