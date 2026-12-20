@@ -52,15 +52,13 @@ export async function processMercadoPagoOrderWebhook(input: {
   }
 
   const paymentRelations = {
-    include: {
-      student: { select: { id: true, gymId: true } },
-      enrollment: {
-        select: {
-          id: true,
-          studentId: true,
-          gymId: true,
-          plan: { select: { gymId: true } },
-        },
+    student: { select: { id: true, gymId: true } },
+    enrollment: {
+      select: {
+        id: true,
+        studentId: true,
+        gymId: true,
+        plan: { select: { gymId: true } },
       },
     },
   };
