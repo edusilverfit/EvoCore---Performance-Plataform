@@ -166,15 +166,10 @@ describe("AttendanceService QR check-in", () => {
     expect(mocks.createAttendance).not.toHaveBeenCalled();
   });
 
-  it("allows future pending installments and paid installments", async () => {
-    mocks.findByQrCodeTokenHash.mockResolvedValue(
-      makeStudent({
-        payments: [
-          { status: "PENDING", dueDate: new Date(Date.now() + 86400000) },
-          { status: "PAID", dueDate: new Date(Date.now() - 86400000) },
-        ],
-      })
-    );
+  it("allows check-in when the repository returns no overdue pending installments", async () => {
+    // StudentRepository filters out PAID installments and PENDING installments
+    // whose due date is still in the future; only blocking payments are returned.
+    mocks.findByQrCodeTokenHash.mockResolvedValue(makeStudent({ payments: [] }));
 
     await expect(service.checkInWithQrCode(token, actor)).resolves.toMatchObject({
       attendance: { id: "attendance-1" },
