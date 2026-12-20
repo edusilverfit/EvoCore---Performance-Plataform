@@ -97,6 +97,7 @@ describe("StudentRegistration", () => {
 
   it("prevents registration when the password confirmation does not match", async () => {
     render(<StudentRegistration />);
+    await screen.findByText("Evo Fitness");
     fillForm();
 
     fireEvent.change(screen.getByPlaceholderText("Digite a senha novamente"), {
@@ -118,6 +119,7 @@ describe("StudentRegistration", () => {
     });
 
     render(<StudentRegistration />);
+    await screen.findByText("Evo Fitness");
     fillForm();
     fireEvent.click(screen.getByRole("button", { name: "Criar conta de aluno" }));
 
