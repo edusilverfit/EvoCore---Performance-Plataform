@@ -3,13 +3,16 @@ import { prisma } from "../lib/prisma";
 export class EvolutionRepository {
 
   async getAssessmentsByStudent(
-    studentId: string
+    studentId: string,
+    gymId: string | null = null
   ) {
 
     return prisma.physicalAssessment.findMany({
 
       where: {
-        studentId
+        studentId,
+        student: { is: { gymId } },
+        instructor: { is: { gymId } },
       },
 
       orderBy: {
@@ -24,13 +27,15 @@ export class EvolutionRepository {
   }
 
   async getAttendancesByStudent(
-    studentId: string
+    studentId: string,
+    gymId: string | null = null
   ) {
 
     return prisma.attendance.findMany({
 
       where: {
-        studentId
+        studentId,
+        student: { is: { gymId } },
       },
 
       orderBy: {
