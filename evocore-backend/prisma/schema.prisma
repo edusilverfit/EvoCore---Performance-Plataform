@@ -61,7 +61,10 @@ model Student {
   workouts        Workout[]
   workoutSessions WorkoutSession[]
   exercisePerformances ExercisePerformance[]
+  gymId           String?
+  gym             Gym?                    @relation(fields: [gymId], references: [id], onDelete: Restrict)
 
+  @@index([gymId])
   @@map("students")
 }
 
@@ -88,7 +91,10 @@ model MembershipPlan {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   enrollments    Enrollment[]
+  gymId          String?
+  gym            Gym?         @relation(fields: [gymId], references: [id], onDelete: Restrict)
 
+  @@index([gymId])
   @@map("membership_plans")
 }
 
@@ -106,7 +112,10 @@ model Enrollment {
   plan      MembershipPlan   @relation(fields: [planId], references: [id])
   student   Student          @relation(fields: [studentId], references: [id])
   payments  Payment[]
+  gymId     String?
+  gym       Gym?             @relation(fields: [gymId], references: [id], onDelete: Restrict)
 
+  @@index([gymId])
   @@index([studentId])
   @@index([planId])
   @@map("enrollments")
@@ -126,7 +135,10 @@ model Payment {
   enrollment      Enrollment?              @relation(fields: [enrollmentId], references: [id])
   student         Student                  @relation(fields: [studentId], references: [id])
   checkoutAttempts PaymentCheckoutAttempt[]
+  gymId            String?
+  gym              Gym?                    @relation(fields: [gymId], references: [id], onDelete: Restrict)
 
+  @@index([gymId])
   @@index([studentId])
   @@index([status])
   @@unique([enrollmentId, installmentNumber])
@@ -377,9 +389,15 @@ model ProgressPhoto {
 }
 
 model Gym {
-  id    String @id @default(uuid())
-  name  String
-  users User[] @relation("GymToUser")
+  id             String           @id @default(uuid())
+  name           String
+  slug           String?          @unique
+  users          User[]           @relation("GymToUser")
+  students       Student[]
+  instructors    Instructor[]
+  membershipPlans MembershipPlan[]
+  enrollments    Enrollment[]
+  payments       Payment[]
 }
 
 enum Role {
