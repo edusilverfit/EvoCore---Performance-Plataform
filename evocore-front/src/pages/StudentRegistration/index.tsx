@@ -14,6 +14,8 @@ type RegistrationResponse = {
   user: RegisteredUser;
   token: string;
   qrCode: string;
+  enrollmentId?: string | null;
+  initialPaymentId?: string | null;
 };
 
 export default function StudentRegistration() {
@@ -60,6 +62,7 @@ export default function StudentRegistration() {
         email,
         password,
         gymSlug: slug,
+        planId: new URLSearchParams(window.location.search).get("planId") || undefined,
       });
 
       const data = response.data?.data as RegistrationResponse | undefined;
@@ -70,6 +73,19 @@ export default function StudentRegistration() {
 
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
+
+      if (data.initialPaymentId) {
+        const checkoutResponse = await api.post(
+          `/api/payments/${encodeURIComponent(data.initialPaymentId)}/checkout`
+        );
+        const checkoutUrl = checkoutResponse.data?.data?.checkoutUrl;
+        if (typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://")) {
+          throw new Error("Não foi possível iniciar o pagamento. Acesse seu portal para tentar novamente.");
+        }
+        window.location.assign(checkoutUrl);
+        return;
+      }
+
       setRegistered(data);
     } catch (err) {
       const requestError = err as {
