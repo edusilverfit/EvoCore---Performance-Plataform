@@ -72,6 +72,7 @@ describe("WorkoutSessionService", () => {
       id: "session-1",
       workoutId: "workout-1",
       studentId: "student-1",
+      workout: { studentId: "student-1" },
       status: "SCHEDULED",
       startedAt: new Date("2026-12-19T10:00:00.000Z"),
       prescriptionSnapshot: snapshot,
@@ -117,6 +118,7 @@ describe("WorkoutSessionService", () => {
       id: "session-1",
       workoutId: "workout-1",
       studentId: "student-1",
+      workout: { studentId: "student-1" },
       status: "SCHEDULED",
       startedAt: null,
     });
@@ -136,6 +138,7 @@ describe("WorkoutSessionService", () => {
       id: "session-1",
       workoutId: "workout-1",
       studentId: "student-1",
+      workout: { studentId: "student-1" },
       status: "SCHEDULED",
       startedAt: null,
       prescriptionSnapshot: snapshot,
