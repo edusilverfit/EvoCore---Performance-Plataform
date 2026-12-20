@@ -12,5 +12,5 @@ export async function deleteInstructorService(id: string, gymId: string | null =
     data: { active: false },
   });
   if (updated.count !== 1) throw new AppError("Professor não encontrado.", 404);
-  return updated;
+  return prisma.user.findUnique({ where: { id: instructor.userId } });
 }
