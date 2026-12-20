@@ -51,9 +51,23 @@ export async function processMercadoPagoOrderWebhook(input: {
     return { duplicate: true, matched: true };
   }
 
+  const paymentRelations = {
+    include: {
+      student: { select: { id: true, gymId: true } },
+      enrollment: {
+        select: {
+          id: true,
+          studentId: true,
+          gymId: true,
+          plan: { select: { gymId: true } },
+        },
+      },
+    },
+  };
+
   let attempt = await prisma.paymentCheckoutAttempt.findUnique({
     where: { externalOrderId: order.id },
-    include: { payment: true },
+    include: { payment: paymentRelations },
   });
 
   // A webhook can arrive before the order-creation HTTP response is persisted.
@@ -90,22 +104,34 @@ export async function processMercadoPagoOrderWebhook(input: {
     attempt = await prisma.paymentCheckoutAttempt.update({
       where: { id: pendingAttempt.id },
       data: { externalOrderId: order.id },
-      include: { payment: true },
+      include: { payment: paymentRelations },
     });
   }
 
+  const payment = attempt.payment;
+  const enrollment = payment.enrollment;
+  const tenantRelationsAreConsistent =
+    payment.gymId === payment.student.gymId &&
+    (!enrollment ||
+      (enrollment.studentId === payment.studentId &&
+        enrollment.gymId === payment.gymId &&
+        enrollment.plan.gymId === payment.gymId));
+  const providerCurrency = order.currency ?? order.currency_id;
+  const amountMatches =
+    toCents(order.total_amount) === toCents(payment.amount);
+
   if (
     attempt.paymentId !== order.external_reference ||
-    toCents(order.total_amount) !== toCents(attempt.payment.amount) ||
-    ((order.currency ?? order.currency_id) &&
-      (order.currency ?? order.currency_id) !== "BRL")
+    !amountMatches ||
+    providerCurrency !== "BRL" ||
+    !tenantRelationsAreConsistent
   ) {
     console.error("[mercado-pago] Order validation mismatch", {
       orderId: order.id,
       paymentId: attempt.paymentId,
-      amountMatches:
-        toCents(order.total_amount) === toCents(attempt.payment.amount),
-      currency: order.currency ?? order.currency_id ?? null,
+      amountMatches,
+      currency: providerCurrency ?? null,
+      tenantRelationsAreConsistent,
     });
 
     await prisma.$transaction(async (tx) => {
@@ -165,11 +191,11 @@ export async function processMercadoPagoOrderWebhook(input: {
       return { duplicate: true, matched: true };
     }
 
-    const payment = await tx.payment.findUnique({
+    const currentPayment = await tx.payment.findUnique({
       where: { id: attempt!.paymentId },
     });
 
-    if (!payment) {
+    if (!currentPayment) {
       return { duplicate: false, matched: false };
     }
 
@@ -186,13 +212,13 @@ export async function processMercadoPagoOrderWebhook(input: {
     const wasApproved =
       order.status === "processed" &&
       order.status_detail === "accredited" &&
-      (toCents(order.total_paid_amount) ?? -1) >= toCents(payment.amount)!;
+      toCents(order.total_paid_amount) === toCents(currentPayment.amount);
 
     const wasRefunded = order.status === "refunded";
 
     // A provider-side settlement must never silently override a local
     // cancellation. Record an explicit reconciliation event for an operator.
-    if (wasApproved && payment.status === "CANCELLED") {
+    if (wasApproved && currentPayment.status === "CANCELLED") {
       const alreadyFlagged =
         attempt!.providerStatusDetail === "paid_after_local_cancellation";
 
@@ -207,7 +233,7 @@ export async function processMercadoPagoOrderWebhook(input: {
             actorId: null,
             action: "PAYMENT_RECONCILIATION_REQUIRED",
             entityType: "PAYMENT",
-            entityId: payment.id,
+            entityId: currentPayment.id,
             metadata: {
               source: "MERCADO_PAGO",
               reason: "paid_after_local_cancellation",
@@ -232,7 +258,7 @@ export async function processMercadoPagoOrderWebhook(input: {
         duplicate: false,
         matched: true,
         reconciliationRequired: true,
-        paymentStatus: payment.status,
+        paymentStatus: currentPayment.status,
       };
     }
 
@@ -258,7 +284,7 @@ export async function processMercadoPagoOrderWebhook(input: {
             actorId: null,
             action: "PAYMENT_RECONCILIATION_REQUIRED",
             entityType: "PAYMENT",
-            entityId: payment.id,
+            entityId: currentPayment.id,
             metadata: {
               source: "MERCADO_PAGO",
               reason: reconciliationReason,
@@ -287,9 +313,9 @@ export async function processMercadoPagoOrderWebhook(input: {
       };
     }
 
-    if (wasApproved && payment.status !== "PAID" && payment.status !== "REFUNDED") {
+    if (wasApproved && currentPayment.status !== "PAID" && currentPayment.status !== "REFUNDED") {
       const paidPayment = await tx.payment.update({
-        where: { id: payment.id },
+        where: { id: currentPayment.id },
         data: {
           status: "PAID",
           paidAt: order.last_updated_date
@@ -298,9 +324,9 @@ export async function processMercadoPagoOrderWebhook(input: {
         },
       });
 
-      if (payment.enrollmentId && payment.installmentNumber === 1) {
+      if (currentPayment.enrollmentId && currentPayment.installmentNumber === 1) {
         const pendingEnrollment = await tx.enrollment.findFirst({
-          where: { id: payment.enrollmentId, status: "PENDING" },
+          where: { id: currentPayment.enrollmentId, status: "PENDING" },
           select: { id: true, billingInstallments: true },
         });
 
@@ -343,7 +369,7 @@ export async function processMercadoPagoOrderWebhook(input: {
           actorId: null,
           action: "PAYMENT_MARKED_PAID",
           entityType: "PAYMENT",
-          entityId: payment.id,
+          entityId: currentPayment.id,
           metadata: {
             source: "MERCADO_PAGO",
             providerOrderId: order.id,
@@ -371,16 +397,16 @@ export async function processMercadoPagoOrderWebhook(input: {
       };
     }
 
-    if (wasRefunded && payment.status !== "REFUNDED" && payment.status !== "CANCELLED") {
+    if (wasRefunded && currentPayment.status !== "REFUNDED" && currentPayment.status !== "CANCELLED") {
       const refundedPayment = await tx.payment.update({
-        where: { id: payment.id },
+        where: { id: currentPayment.id },
         data: { status: "REFUNDED" },
       });
 
-      if (payment.enrollmentId && payment.installmentNumber === 1) {
+      if (currentPayment.enrollmentId && currentPayment.installmentNumber === 1) {
         await tx.enrollment.updateMany({
           where: {
-            id: payment.enrollmentId,
+            id: currentPayment.enrollmentId,
             status: { in: ["PENDING", "ACTIVE"] },
           },
           data: { status: "CANCELLED" },
@@ -392,7 +418,7 @@ export async function processMercadoPagoOrderWebhook(input: {
           actorId: null,
           action: "PAYMENT_REFUNDED",
           entityType: "PAYMENT",
-          entityId: payment.id,
+          entityId: currentPayment.id,
           metadata: {
             source: "MERCADO_PAGO",
             providerOrderId: order.id,
