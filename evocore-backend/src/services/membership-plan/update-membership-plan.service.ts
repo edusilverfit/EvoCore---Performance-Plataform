@@ -10,9 +10,10 @@ interface UpdateMembershipPlanDTO {
 
 export async function updateMembershipPlanService(
   id: string,
-  data: UpdateMembershipPlanDTO
+  data: UpdateMembershipPlanDTO,
+  gymId: string | null = null
 ) {
-  const plan = await prisma.membershipPlan.findUnique({ where: { id } });
+  const plan = await prisma.membershipPlan.findFirst({ where: { id, gymId } });
 
   if (!plan) {
     throw new AppError("Plano não encontrado.", 404);
@@ -24,7 +25,7 @@ export async function updateMembershipPlanService(
 
   if (data.name !== undefined) {
     const duplicate = await prisma.membershipPlan.findFirst({
-      where: { name: data.name, NOT: { id } },
+      where: { name: data.name, gymId, NOT: { id } },
       select: { id: true },
     });
 
@@ -37,7 +38,7 @@ export async function updateMembershipPlanService(
   // immutable commercial snapshots. Updating a catalog plan only affects
   // future enrollments; this service intentionally never writes those tables.
   return prisma.membershipPlan.update({
-    where: { id },
+    where: { id, gymId },
     data,
   });
 }
