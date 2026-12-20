@@ -7,11 +7,12 @@ export class WorkoutRepository {
     return client.workout.create({ data });
   }
 
-  async findAll(instructorUserId?: string) {
+  async findAll(instructorUserId?: string, gymId: string | null = null) {
     return prisma.workout.findMany({
-      where: instructorUserId
-        ? { instructor: { is: { userId: instructorUserId } } }
-        : undefined,
+      where: {
+        student: { is: { gymId } },
+        instructor: { is: { ...(instructorUserId ? { userId: instructorUserId } : {}), gymId } },
+      },
       include: {
         student: {
           select: {
@@ -45,16 +46,19 @@ export class WorkoutRepository {
     });
   }
 
-  async findById(id: string) {
-    return prisma.workout.findUnique({
-      where: { id },
+  async findById(id: string, gymId: string | null = null) {
+    return prisma.workout.findFirst({
+      where: { id, student: { is: { gymId } }, instructor: { is: { gymId } } },
       include: {
         exercises: { orderBy: { exerciseOrder: "asc" } },
       },
     });
   }
 
-  async delete(id: string) {
-    return prisma.workout.delete({ where: { id } });
+  async delete(id: string, gymId: string | null = null) {
+    const result = await prisma.workout.deleteMany({
+      where: { id, student: { is: { gymId } }, instructor: { is: { gymId } } },
+    });
+    return result;
   }
 }
