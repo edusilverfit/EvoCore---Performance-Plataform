@@ -4,6 +4,7 @@ import { AppError } from "../../errors/AppError";
 import { generateStudentQrCode } from "../access/generate-student-qr.service";
 import { addMonthsPreservingMonthEnd } from "../payment/recurring-billing.utils";
 import { ensureRecurringInstallments } from "../payment/recurring-payment.service";
+import { createStudentService } from "./create-student.service";
 
 type PublicStudentInput = {
   name: string;
@@ -24,6 +25,11 @@ export async function registerPublicStudentService(input: PublicStudentInput) {
     throw new AppError("Academia não encontrada. Verifique o link de cadastro.", 404, "GYM_NOT_FOUND");
   }
 
+  if (!input.planId) {
+    const { gymSlug: _gymSlug, planId: _planId, ...studentData } = input;
+    return createStudentService(studentData, null, gym.id);
+  }
+
   const normalizedEmail = input.email.trim().toLowerCase();
   const existingUser = await prisma.user.findUnique({
     where: { email: normalizedEmail },
@@ -33,13 +39,11 @@ export async function registerPublicStudentService(input: PublicStudentInput) {
     throw new AppError("E-mail já cadastrado.", 409, "EMAIL_ALREADY_EXISTS");
   }
 
-  const plan = input.planId
-    ? await prisma.membershipPlan.findFirst({
-        where: { id: input.planId, gymId: gym.id, active: true },
-      })
-    : null;
+  const plan = await prisma.membershipPlan.findFirst({
+    where: { id: input.planId, gymId: gym.id, active: true },
+  });
 
-  if (input.planId && !plan) {
+  if (!plan) {
     throw new AppError("Plano não encontrado ou indisponível para esta academia.", 404, "PLAN_NOT_AVAILABLE");
   }
 
@@ -64,7 +68,7 @@ export async function registerPublicStudentService(input: PublicStudentInput) {
     let enrollmentId: string | null = null;
     let initialPaymentId: string | null = null;
 
-    if (plan) {
+    {
       const startDate = new Date();
       const enrollment = await tx.enrollment.create({
         data: {
