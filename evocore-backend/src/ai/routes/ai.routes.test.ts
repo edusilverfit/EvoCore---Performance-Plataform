@@ -29,6 +29,8 @@ vi.mock("../../lib/prisma", () => ({
     user: {
       findUnique: mocks.findUser,
     },
+    instructor: { findUnique: vi.fn() },
+    student: { findUnique: vi.fn() },
   },
 }));
 
@@ -44,6 +46,7 @@ function token(role: string) {
     id: "user-1",
     role,
     active: true,
+    gyms: [],
   });
 
   return jwt.sign({ id: "user-1", role }, process.env.JWT_SECRET!);
