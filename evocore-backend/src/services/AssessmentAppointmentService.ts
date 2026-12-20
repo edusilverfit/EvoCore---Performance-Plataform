@@ -33,7 +33,7 @@ function formatScheduledAt(date: Date) {
 }
 
 export class AssessmentAppointmentService {
-  async list(from?: string, to?: string) {
+  async list(from?: string, to?: string, gymId: string | null = null) {
     const where: {
       scheduledAt?: { gte?: Date; lt?: Date };
     } = {};
@@ -57,25 +57,25 @@ export class AssessmentAppointmentService {
     }
 
     return prisma.assessmentAppointment.findMany({
-      where,
+      where: { ...where, student: { is: { gymId } }, instructor: { is: { gymId } } },
       include: appointmentInclude,
       orderBy: { scheduledAt: "asc" },
     });
   }
 
-  async create(input: CreateAppointmentInput, creatorUserId: string) {
+  async create(input: CreateAppointmentInput, creatorUserId: string, gymId: string | null = null) {
     const scheduledAt = new Date(input.scheduledAt);
     if (Number.isNaN(scheduledAt.getTime()) || scheduledAt <= new Date()) {
       throw new AppError("Escolha uma data futura para a avaliação.", 400);
     }
 
     const [student, instructor] = await Promise.all([
-      prisma.student.findUnique({
-        where: { id: input.studentId },
+      prisma.student.findFirst({
+        where: { id: input.studentId, gymId },
         include: { user: { select: { id: true, name: true, active: true } } },
       }),
-      prisma.instructor.findUnique({
-        where: { id: input.instructorId },
+      prisma.instructor.findFirst({
+        where: { id: input.instructorId, gymId },
         include: { user: { select: { id: true, name: true, active: true } } },
       }),
     ]);
@@ -125,10 +125,11 @@ export class AssessmentAppointmentService {
   async updateStatus(
     id: string,
     status: "COMPLETED" | "CANCELLED",
-    actorUserId: string
+    actorUserId: string,
+    gymId: string | null = null
   ) {
-    const appointment = await prisma.assessmentAppointment.findUnique({
-      where: { id },
+    const appointment = await prisma.assessmentAppointment.findFirst({
+      where: { id, student: { is: { gymId } }, instructor: { is: { gymId } } },
       include: {
         student: { include: { user: { select: { id: true, name: true } } } },
         instructor: { include: { user: { select: { id: true } } } },
@@ -142,7 +143,7 @@ export class AssessmentAppointmentService {
     }
 
     const admins = await prisma.user.findMany({
-      where: { role: "ADMIN", active: true },
+      where: { role: "ADMIN", active: true, ...(gymId ? { gyms: { some: { id: gymId } } } : {}) },
       select: { id: true },
     });
     const recipients = new Set([
@@ -153,9 +154,15 @@ export class AssessmentAppointmentService {
     ]);
 
     return prisma.$transaction(async (transaction) => {
-      const updatedAppointment = await transaction.assessmentAppointment.update({
-        where: { id },
+      const updatedAppointment = await transaction.assessmentAppointment.updateMany({
+        where: { id, student: { is: { gymId } }, instructor: { is: { gymId } }, status: "SCHEDULED" },
         data: { status },
+      });
+      if (updatedAppointment.count !== 1) {
+        throw new AppError("Este agendamento já foi alterado.", 409);
+      }
+      const refreshedAppointment = await transaction.assessmentAppointment.findFirst({
+        where: { id, student: { is: { gymId } }, instructor: { is: { gymId } } },
         include: appointmentInclude,
       });
 
@@ -180,7 +187,7 @@ export class AssessmentAppointmentService {
         skipDuplicates: true,
       });
 
-      return updatedAppointment;
+      return refreshedAppointment;
     });
   }
 }
