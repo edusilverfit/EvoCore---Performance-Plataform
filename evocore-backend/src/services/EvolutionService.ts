@@ -7,7 +7,7 @@ export class EvolutionService {
 
   async getEvolution(studentId: string, actor: AuthenticatedActor) {
     await assertStudentAccess(actor, studentId);
-    const assessments = await this.repository.getAssessmentsByStudent(studentId);
+    const assessments = await this.repository.getAssessmentsByStudent(studentId, actor.gymId ?? null);
 
     if (!assessments.length) {
       throw new AppError("Nenhuma avaliação encontrada", 404);
@@ -57,7 +57,7 @@ export class EvolutionService {
 
   async getFrequency(studentId: string, actor: AuthenticatedActor) {
     await assertStudentAccess(actor, studentId);
-    const attendances = await this.repository.getAttendancesByStudent(studentId);
+    const attendances = await this.repository.getAttendancesByStudent(studentId, actor.gymId ?? null);
 
     return {
       totalAttendances: attendances.length,
