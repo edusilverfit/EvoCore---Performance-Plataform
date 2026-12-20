@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import Logo from "../../components/Logo";
 import { api } from "../../services/api";
 
@@ -18,7 +18,9 @@ type RegistrationResponse = {
 
 export default function StudentRegistration() {
   const navigate = useNavigate();
-
+  const { slug = "" } = useParams();
+  const [gymName, setGymName] = useState("");
+  const [gymLoading, setGymLoading] = useState(true);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,6 +28,15 @@ export default function StudentRegistration() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [registered, setRegistered] = useState<RegistrationResponse | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.get<{ data: { name: string } }>(`/api/gyms/public/${encodeURIComponent(slug)}`)
+      .then(({ data }) => { if (active) setGymName(data.data.name); })
+      .catch(() => { if (active) setError("Não foi possível validar o link desta academia."); })
+      .finally(() => { if (active) setGymLoading(false); });
+    return () => { active = false; };
+  }, [slug]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,10 +50,16 @@ export default function StudentRegistration() {
     setLoading(true);
 
     try {
+      if (!slug || !gymName) {
+        setError("Acesse o cadastro pelo endereço público de uma academia.");
+        return;
+      }
+
       const response = await api.post("/auth/register-student", {
         name,
         email,
         password,
+        gymSlug: slug,
       });
 
       const data = response.data?.data as RegistrationResponse | undefined;
@@ -125,8 +142,11 @@ export default function StudentRegistration() {
               Cadastro de aluno
             </h1>
 
+            <p className="mb-3 text-center text-sm font-semibold text-sky-400">
+              {gymLoading ? "Validando academia..." : gymName || "Academia não identificada"}
+            </p>
             <p className="mb-8 text-center text-sm text-slate-400">
-              Crie sua conta para acessar seu portal e acompanhar sua evolução.
+              Crie sua conta para se matricular e acompanhar sua evolução.
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
