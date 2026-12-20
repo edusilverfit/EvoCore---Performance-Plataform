@@ -1,10 +1,11 @@
 import { AppError } from "../../errors/AppError";
 import { prisma } from "../../lib/prisma";
 
-export async function getStudentService(id: string) {
+export async function getStudentService(id: string, gymId: string | null) {
   const student = await prisma.student.findUnique({
     where: {
       id,
+      gymId,
     },
     include: {
       user: {
