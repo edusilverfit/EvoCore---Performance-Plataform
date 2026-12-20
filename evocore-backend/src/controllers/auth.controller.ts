@@ -30,7 +30,7 @@ export class AuthController {
     res: Response
   ) {
     const data = registerStudentSchema.parse(req.body);
-    const { user, qrCode } = await registerPublicStudentService(data);
+    const { user, qrCode, enrollmentId, initialPaymentId } = await registerPublicStudentService(data);
     const token = TokenService.generateToken({
       id: user.id,
       role: user.role,
@@ -42,6 +42,8 @@ export class AuthController {
         user,
         token,
         qrCode,
+        enrollmentId,
+        initialPaymentId,
       },
     });
   }
