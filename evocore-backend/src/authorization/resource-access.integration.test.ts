@@ -58,7 +58,6 @@ let measurementBId = "";
 let progressPhotoAId = "";
 let progressPhotoBId = "";
 let membershipPlanId = "";
-let notificationPaymentIds: string[] = [];
 
 function createToken(userId: string, role: string) {
   return jwt.sign({ id: userId, role }, JWT_SECRET, {
@@ -331,7 +330,6 @@ describe("PostgreSQL integration: protected gym management modules", () => {
         select: { id: true },
       }),
     ]);
-    notificationPaymentIds = [paymentA.id, paymentB.id];
 
     await prisma.assessmentAppointment.createMany({
       data: [
