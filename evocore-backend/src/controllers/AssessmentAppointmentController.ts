@@ -29,7 +29,7 @@ export class AssessmentAppointmentController {
       throw new AppError("Período inválido para a agenda.", 400);
     }
 
-    const appointments = await this.service.list(query.data.from, query.data.to);
+    const appointments = await this.service.list(query.data.from, query.data.to, req.tenant?.gymId ?? null);
     return res.status(200).json({ success: true, data: appointments });
   };
 
@@ -42,7 +42,7 @@ export class AssessmentAppointmentController {
       throw new AppError("Não autenticado.", 401);
     }
 
-    const appointment = await this.service.create(parsed.data, req.user.id);
+    const appointment = await this.service.create(parsed.data, req.user.id, req.tenant?.gymId ?? null);
     return res.status(201).json({ success: true, data: appointment });
   };
 
@@ -58,7 +58,8 @@ export class AssessmentAppointmentController {
     const appointment = await this.service.updateStatus(
       req.params.id,
       parsed.data.status,
-      req.user.id
+      req.user.id,
+      req.tenant?.gymId ?? null
     );
     return res.status(200).json({ success: true, data: appointment });
   };
