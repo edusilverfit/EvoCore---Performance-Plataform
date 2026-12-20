@@ -10,6 +10,9 @@ vi.mock("../lib/prisma", () => ({
     user: {
       findUnique: vi.fn(),
     },
+    userSession: {
+      findFirst: vi.fn(),
+    },
     instructor: { findUnique: vi.fn() },
     student: { findUnique: vi.fn() },
   },
@@ -24,7 +27,7 @@ describe("authMiddleware", () => {
   const createToken = (
     payload: Record<string, unknown>,
     options?: jwt.SignOptions
-  ) => jwt.sign(payload, secret, options);
+  ) => jwt.sign({ ...payload, sid: "session-1" }, secret, options);
 
   beforeEach(() => {
     vi.stubEnv("JWT_SECRET", secret);
@@ -35,6 +38,7 @@ describe("authMiddleware", () => {
 
     next = vi.fn() as unknown as NextFunction;
 
+    vi.mocked(prisma.userSession.findFirst).mockResolvedValue({ id: "session-1" } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue({
       id: "user-1",
       role: "ADMIN",
