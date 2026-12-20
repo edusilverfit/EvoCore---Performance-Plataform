@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   findUser: vi.fn(),
@@ -51,6 +51,10 @@ describe("PasswordRecoveryService", () => {
   const resetToken = "a".repeat(64);
   const tokenHash = createHash("sha256").update(resetToken).digest("hex");
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("PASSWORD_RESET_URL", "https://app.example.test/reset-password");
@@ -66,7 +70,7 @@ describe("PasswordRecoveryService", () => {
     });
     mocks.updateResetTokens.mockResolvedValue({ count: 1 });
     mocks.createResetToken.mockResolvedValue({ id: "reset-created" });
-    mocks.updateUser.mockResolvedValue({});
+    mocks.updateUser.mockResolvedValue({ count: 1 });
     mocks.revokeSessions.mockResolvedValue({ count: 2 });
     mocks.sendEmail.mockResolvedValue({ id: "email-1" });
     mocks.hashPassword.mockResolvedValue("bcrypt-hash");
@@ -77,7 +81,7 @@ describe("PasswordRecoveryService", () => {
           updateMany: mocks.updateResetTokens,
           create: mocks.createResetToken,
         },
-        user: { update: mocks.updateUser },
+        user: { updateMany: mocks.updateUser },
         userSession: { updateMany: mocks.revokeSessions },
       })
     );
@@ -230,7 +234,7 @@ describe("PasswordRecoveryService", () => {
       data: { usedAt: expect.any(Date) },
     });
     expect(mocks.updateUser).toHaveBeenCalledWith({
-      where: { id: "user-1" },
+      where: { id: "user-1", active: true },
       data: { password: "bcrypt-hash" },
     });
     expect(mocks.revokeSessions).toHaveBeenCalledWith({
