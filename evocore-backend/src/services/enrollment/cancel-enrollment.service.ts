@@ -2,10 +2,10 @@ import { prisma } from "../../lib/prisma";
 import { AppError } from "../../errors/AppError";
 import { cancelMercadoPagoCheckoutsForPayment } from "../payment/cancel-mercado-pago-checkouts.service";
 
-export async function cancelEnrollmentService(id: string) {
+export async function cancelEnrollmentService(id: string, gymId: string | null = null) {
   const enrollment = await prisma.enrollment.findUnique({
-    where: { id },
-    select: { id: true, status: true },
+    where: { id, gymId },
+    select: { id: true, status: true, gymId: true },
   });
 
   if (!enrollment) {
@@ -26,6 +26,7 @@ export async function cancelEnrollmentService(id: string) {
   const pendingPayments = await prisma.payment.findMany({
     where: {
       enrollmentId: id,
+      gymId,
       status: "PENDING",
       dueDate: { gte: startOfTodayUtc },
     },
@@ -43,12 +44,12 @@ export async function cancelEnrollmentService(id: string) {
     await tx.$queryRaw`
       SELECT "id"
       FROM "enrollments"
-      WHERE "id" = ${id}
+      WHERE "id" = ${id} AND "gymId" IS NOT DISTINCT FROM ${gymId}
       FOR UPDATE
     `;
 
     const currentEnrollment = await tx.enrollment.findUnique({
-      where: { id },
+      where: { id, gymId },
     });
 
     if (!currentEnrollment) {
@@ -60,13 +61,14 @@ export async function cancelEnrollmentService(id: string) {
     }
 
     const cancelled = await tx.enrollment.update({
-      where: { id },
+      where: { id, gymId },
       data: { status: "CANCELLED" },
     });
 
     await tx.payment.updateMany({
       where: {
         enrollmentId: id,
+        gymId,
         status: "PENDING",
         dueDate: { gte: startOfTodayUtc },
       },
