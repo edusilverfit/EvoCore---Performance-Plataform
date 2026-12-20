@@ -3,12 +3,14 @@ import { prisma } from "../../lib/prisma";
 import { AppError } from "../../errors/AppError";
 
 export async function deleteStudentService(
-  id: string
+  id: string,
+  gymId: string | null
 ) {
   const student =
     await prisma.student.findUnique({
       where: {
-        id
+        id,
+        gymId
       }
     });
 
@@ -21,7 +23,7 @@ export async function deleteStudentService(
 
   await prisma.$transaction(async (tx) => {
     await tx.student.update({
-      where: { id },
+      where: { id, gymId },
       data: { active: false }
     });
 
