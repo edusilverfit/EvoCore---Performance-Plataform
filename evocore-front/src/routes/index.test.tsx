@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { AppRoutes } from "./index";
 import type { ReactNode } from "react";
 
-vi.mock("../pages/Login/login", () => ({
+vi.mock("../pages/GymRegistration", () => ({\n  default: () => <div>Gym Registration Page</div>,\n}));\n\nvi.mock("../pages/Login/login", () => ({
   default: () => <div>Login Page</div>,
 }));
 
@@ -93,7 +93,7 @@ describe("AppRoutes", () => {
     expect(screen.getByText("Login Page")).toBeInTheDocument();
   });
 
-  it("should render the public student registration page", () => {
+  it("should render the public gym registration page", () => {\n    renderAtRoute("/register-gym");\n    expect(screen.getByText("Gym Registration Page")).toBeInTheDocument();\n    expect(screen.queryByTestId("protected-route")).not.toBeInTheDocument();\n  });\n\n  it("should render the public student registration page", () => {
     renderAtRoute("/student-registration");
     expect(screen.getByText("Student Registration Page")).toBeInTheDocument();
     expect(screen.queryByTestId("protected-route")).not.toBeInTheDocument();
