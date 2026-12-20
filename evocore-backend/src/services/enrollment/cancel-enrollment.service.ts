@@ -16,13 +16,18 @@ export async function cancelEnrollmentService(id: string) {
     return enrollment;
   }
 
-  // Cancel any active provider orders before cancelling their local invoices.
-  // Overdue invoices are retained as debt; only future PENDING installments
-  // are cancelled with the enrollment.
+  // Keep charges from past due dates as debt. A pending charge remains
+  // payable throughout its due calendar day, matching overdue reconciliation.
+  const startOfTodayUtc = new Date();
+  startOfTodayUtc.setUTCHours(0, 0, 0, 0);
+
+  // Cancel provider orders only for installments that are still within
+  // their payable window and will be cancelled with the enrollment.
   const pendingPayments = await prisma.payment.findMany({
     where: {
       enrollmentId: id,
       status: "PENDING",
+      dueDate: { gte: startOfTodayUtc },
     },
     select: { id: true },
     orderBy: { installmentNumber: "asc" },
@@ -63,6 +68,7 @@ export async function cancelEnrollmentService(id: string) {
       where: {
         enrollmentId: id,
         status: "PENDING",
+        dueDate: { gte: startOfTodayUtc },
       },
       data: { status: "CANCELLED" },
     });
