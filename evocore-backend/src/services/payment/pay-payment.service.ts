@@ -3,11 +3,12 @@ import { AppError } from "../../errors/AppError";
 
 export async function payPaymentService(
   id: string,
-  actorId: string
+  actorId: string,
+  gymId: string | null = null
 ) {
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({
-      where: { id },
+      where: { id, gymId },
     });
 
     if (!payment) {
@@ -32,7 +33,7 @@ export async function payPaymentService(
     }
 
     const paidPayment = await tx.payment.update({
-      where: { id },
+      where: { id, gymId },
       data: {
         status: "PAID",
         paidAt: new Date(),
