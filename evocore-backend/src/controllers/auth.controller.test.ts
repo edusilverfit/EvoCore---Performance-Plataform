@@ -46,6 +46,15 @@ describe("AuthController.login", () => {
     expect(mocks.login).not.toHaveBeenCalled();
   });
 
+  it("rejects passwords longer than bcrypt's 72-byte input limit", async () => {
+    const request = {
+      body: { email: "user@example.test", password: "a".repeat(73) },
+    } as Request;
+
+    await expect(controller.login(request, response)).rejects.toBeInstanceOf(ZodError);
+    expect(mocks.login).not.toHaveBeenCalled();
+  });
+
   it("passes validated credentials to the authentication service", async () => {
     await controller.login(
       {
