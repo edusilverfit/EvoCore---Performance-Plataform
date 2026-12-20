@@ -458,6 +458,27 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     expect(foreignPhoto.status).toBe(404);
   });
 
+  it("prevents an administrator from updating a student in another gym", async () => {
+    const response = await apiRequest(
+      `/students/${studentBId}`,
+      createToken(adminAUserId, "ADMIN"),
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ phone: "+5511999999999" }),
+      }
+    );
+
+    expect(response.status).toBe(404);
+
+    const unchangedStudent = await prisma.student.findUnique({
+      where: { id: studentBId },
+      select: { phone: true, gymId: true },
+    });
+
+    expect(unchangedStudent).toEqual({ phone: null, gymId: gymBId });
+  });
+
   it("requires authentication before exposing protected resources", async () => {
     const response = await apiRequest("/workouts");
 
