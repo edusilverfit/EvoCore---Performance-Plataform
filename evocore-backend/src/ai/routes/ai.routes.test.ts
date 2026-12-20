@@ -59,7 +59,21 @@ function token(role: string) {
 beforeEach(async () => {
   vi.stubEnv("JWT_SECRET", "test-secret-for-ai-routes");
   mocks.findUser.mockResolvedValue(null);
-  mocks.findSession.mockResolvedValue({ id: "session-user-1" });
+  mocks.findSession.mockImplementation(async ({ where }: {
+    where: {
+      id: string;
+      userId: string;
+      revokedAt: Date | null;
+      expiresAt: { gt: Date };
+    };
+  }) => (
+    where.id === "session-user-1" &&
+    where.userId === "user-1" &&
+    where.revokedAt === null &&
+    where.expiresAt.gt instanceof Date
+      ? { id: where.id }
+      : null
+  ));
   mocks.getAvailableTools.mockReturnValue([
     { name: "searchStudent", description: "Searches students." },
   ]);
