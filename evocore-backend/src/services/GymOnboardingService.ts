@@ -14,7 +14,7 @@ export type CreateGymOwnerInput = {
 function createSlug(name: string) {
   const base = name
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
@@ -32,7 +32,7 @@ export class GymOnboardingService {
     if (ownerName.length < 3 || ownerName.length > 120) {
       throw new AppError("Informe um nome válido para o responsável.", 400, "INVALID_OWNER_NAME");
     }
-    if (!email || email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new AppError("Informe um e-mail válido.", 400, "INVALID_EMAIL");
     }
     if (Buffer.byteLength(password, "utf8") < 8 || Buffer.byteLength(password, "utf8") > 72) {
