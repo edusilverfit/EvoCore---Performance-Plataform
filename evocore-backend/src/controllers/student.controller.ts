@@ -39,7 +39,7 @@ export class StudentController {
     const students =
       req.user?.role === "ADMIN"
         ? await listStudentsService(req.tenant?.gymId ?? null)
-        : await listInstructorStudentsService(getAuthenticatedUserId(req));
+        : await listInstructorStudentsService(getAuthenticatedUserId(req), req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
