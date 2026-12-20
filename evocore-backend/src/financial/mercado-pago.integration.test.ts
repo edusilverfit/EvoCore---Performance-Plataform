@@ -1210,4 +1210,74 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     expect(finalAttempt.providerPaymentId).toBe("MP-PAYMENT-CANCEL-RACE");
   });
 
+
+  it("preserves past-due pending installments when an enrollment is cancelled", async () => {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const plan = await prisma.membershipPlan.create({
+      data: { name: `Cancellation test ${randomUUID()}`, price: 100, durationMonths: 2 },
+      select: { id: true },
+    });
+    const enrollment = await prisma.enrollment.create({
+      data: {
+        studentId,
+        planId: plan.id,
+        startDate: today,
+        endDate: new Date(today.getTime() + 60 * 24 * 60 * 60 * 1000),
+        status: "ACTIVE",
+        billingAmount: 100,
+        billingInstallments: 2,
+      },
+      select: { id: true },
+    });
+    const [pastDue, future] = await Promise.all([
+      prisma.payment.create({
+        data: {
+          studentId,
+          enrollmentId: enrollment.id,
+          installmentNumber: 1,
+          amount: 100,
+          dueDate: new Date(today.getTime() - 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+        select: { id: true },
+      }),
+      prisma.payment.create({
+        data: {
+          studentId,
+          enrollmentId: enrollment.id,
+          installmentNumber: 2,
+          amount: 100,
+          dueDate: new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    try {
+      const response = await apiRequest(
+        `/api/enrollments/${enrollment.id}/cancel`,
+        createToken(adminUserId, "ADMIN"),
+        { method: "PATCH" }
+      );
+      expect(response.status).toBe(200);
+
+      const [updatedEnrollment, pastDuePayment, futurePayment] = await Promise.all([
+        prisma.enrollment.findUniqueOrThrow({ where: { id: enrollment.id } }),
+        prisma.payment.findUniqueOrThrow({ where: { id: pastDue.id } }),
+        prisma.payment.findUniqueOrThrow({ where: { id: future.id } }),
+      ]);
+      expect(updatedEnrollment.status).toBe("CANCELLED");
+      expect(pastDuePayment.status).toBe("PENDING");
+      expect(futurePayment.status).toBe("CANCELLED");
+    } finally {
+      await prisma.payment.deleteMany({
+        where: { id: { in: [pastDue.id, future.id] } },
+      });
+      await prisma.enrollment.delete({ where: { id: enrollment.id } });
+      await prisma.membershipPlan.delete({ where: { id: plan.id } });
+    }
+  });
+
 });
