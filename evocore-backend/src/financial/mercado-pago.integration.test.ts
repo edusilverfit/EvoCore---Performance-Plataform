@@ -986,7 +986,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       undefined,
       webhookRequest(orderId, `evt-${randomUUID()}`)
     );
-    expect(firstResponse.status).toBe(200);
+    expect(firstResponse.status).toBe(503);
     expect(await prisma.mercadoPagoWebhookEvent.count({
       where: { resourceId: orderId },
     })).toBe(0);
