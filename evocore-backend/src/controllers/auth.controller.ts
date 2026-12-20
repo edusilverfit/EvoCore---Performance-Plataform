@@ -4,6 +4,7 @@ import { registerPublicStudentService } from "../services/student/register-publi
 import { loginSchema, registerStudentSchema } from "../validators/auth.validator";
 import { SessionService } from "../services/SessionService";
 import { GymOnboardingService } from "../services/GymOnboardingService";
+import { AppError } from "../errors/AppError";
 import { registerGymOwnerSchema } from "../validators/auth.validator";
 
 const service = new AuthService();
@@ -46,6 +47,28 @@ export class AuthController {
         initialPaymentId,
       },
     });
+  }
+
+  async logout(req: Request, res: Response) {
+    const user = req.user;
+    if (!user?.sessionId) {
+      throw new AppError("Sessão não autenticada.", 401, "AUTHENTICATION_REQUIRED");
+    }
+
+    // Keep the response identical even when a concurrent logout already revoked it.
+    await SessionService.revoke(user.sessionId, user.id);
+    return res.status(200).json({ success: true });
+  }
+
+  async logoutAll(req: Request, res: Response) {
+    const user = req.user;
+    if (!user?.id) {
+      throw new AppError("Sessão não autenticada.", 401, "AUTHENTICATION_REQUIRED");
+    }
+
+    // Revoke every active session, including the current one.
+    await SessionService.revokeAll(user.id);
+    return res.status(200).json({ success: true });
   }
 
   async login(
