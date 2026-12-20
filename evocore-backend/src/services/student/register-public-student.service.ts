@@ -27,7 +27,8 @@ export async function registerPublicStudentService(input: PublicStudentInput) {
 
   if (!input.planId) {
     const { gymSlug: _gymSlug, planId: _planId, ...studentData } = input;
-    return createStudentService(studentData, null, gym.id);
+    const result = await createStudentService(studentData, null, gym.id);
+    return { ...result, enrollmentId: null, initialPaymentId: null };
   }
 
   const normalizedEmail = input.email.trim().toLowerCase();
