@@ -65,7 +65,7 @@ export async function processMercadoPagoOrderWebhook(input: {
 
   let attempt = await prisma.paymentCheckoutAttempt.findUnique({
     where: { externalOrderId: order.id },
-    include: { payment: paymentRelations },
+    include: { payment: { include: paymentRelations } },
   });
 
   // A webhook can arrive before the order-creation HTTP response is persisted.
@@ -101,7 +101,7 @@ export async function processMercadoPagoOrderWebhook(input: {
     attempt = await prisma.paymentCheckoutAttempt.update({
       where: { id: pendingAttempt.id },
       data: { externalOrderId: order.id },
-      include: { payment: paymentRelations },
+      include: { payment: { include: paymentRelations } },
     });
   }
 
