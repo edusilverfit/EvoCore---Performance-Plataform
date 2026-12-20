@@ -90,11 +90,11 @@ export class ExerciseService {
 
   async findByWorkout(workoutId: string, actor: AuthenticatedActor) {
     await assertWorkoutAccess(actor, workoutId);
-    return this.repository.findByWorkout(workoutId);
+    return this.repository.findByWorkout(workoutId, actor.gymId ?? null);
   }
 
   async findById(id: string, actor: AuthenticatedActor) {
-    const exercise = await this.repository.findById(id);
+    const exercise = await this.repository.findById(id, actor.gymId ?? null);
     if (!exercise) {
       throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
     }
@@ -134,11 +134,15 @@ export class ExerciseService {
       safeData.executionNotes = safeData.executionNotes.trim() || null;
     }
 
-    return this.repository.update(id, safeData);
+    const updated = await this.repository.update(id, safeData, actor.gymId ?? null);
+    if (!updated) throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
+    return updated;
   }
 
   async delete(id: string, actor: AuthenticatedActor) {
     await this.findById(id, actor);
-    return this.repository.delete(id);
+    const deleted = await this.repository.delete(id, actor.gymId ?? null);
+    if (!deleted) throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
+    return deleted;
   }
 }
