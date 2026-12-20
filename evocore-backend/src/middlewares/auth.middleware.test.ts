@@ -125,7 +125,11 @@ describe("authMiddleware", () => {
       where: { id: "user-1" },
       select: { id: true, role: true, active: true, gyms: { select: { id: true } } },
     });
-    expect(req.user).toEqual({ id: "user-1", role: "ADMIN" });
+    expect(req.user).toEqual({
+      id: "user-1",
+      role: "ADMIN",
+      sessionId: "session-1",
+    });
     expect(next).toHaveBeenCalledWith();
   });
 
@@ -142,7 +146,11 @@ describe("authMiddleware", () => {
 
     await authMiddleware(req, {} as Response, next);
 
-    expect(req.user).toEqual({ id: "user-1", role: "INSTRUCTOR" });
+    expect(req.user).toEqual({
+      id: "user-1",
+      role: "INSTRUCTOR",
+      sessionId: "session-1",
+    });
     expect(next).toHaveBeenCalledWith();
   });
 
