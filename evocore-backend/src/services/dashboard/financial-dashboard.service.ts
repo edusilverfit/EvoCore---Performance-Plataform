@@ -1,6 +1,6 @@
 import { prisma } from "../../lib/prisma";
 
-export async function financialDashboardService() {
+export async function financialDashboardService(gymId: string | null = null) {
   const now = new Date();
 
   const firstDayOfMonth = new Date(
@@ -29,17 +29,19 @@ export async function financialDashboardService() {
     activeStudentsBeforeMonth,
     activeStudentsCreatedThisMonth,
   ] = await Promise.all([
-    prisma.payment.findMany(),
+    prisma.payment.findMany({ where: { gymId } }),
 
     prisma.student.count({
       where: {
         active: true,
+        gymId,
       },
     }),
 
     prisma.payment.findMany({
       where: {
         status: "OVERDUE",
+        gymId,
       },
       select: {
         studentId: true,
@@ -49,6 +51,7 @@ export async function financialDashboardService() {
     prisma.payment.findMany({
       where: {
         status: "PAID",
+        gymId,
         paidAt: {
           gte: firstDayOfMonth,
         },
@@ -57,6 +60,7 @@ export async function financialDashboardService() {
 
     prisma.student.findMany({
       take: 5,
+      where: { gymId },
       orderBy: {
         createdAt: "desc",
       },
@@ -75,6 +79,7 @@ export async function financialDashboardService() {
 
     prisma.physicalAssessment.findMany({
       take: 5,
+      where: { student: { is: { gymId } }, instructor: { is: { gymId } } },
       orderBy: {
         createdAt: "desc",
       },
@@ -97,6 +102,7 @@ export async function financialDashboardService() {
 
     prisma.payment.findMany({
       take: 5,
+      where: { gymId },
       orderBy: {
         createdAt: "desc",
       },
@@ -121,6 +127,7 @@ export async function financialDashboardService() {
 
     prisma.enrollment.count({
       where: {
+        gymId,
         createdAt: {
           gte: firstDayOfMonth,
           lt: firstDayOfNextMonth,
@@ -131,6 +138,7 @@ export async function financialDashboardService() {
     prisma.enrollment.count({
       where: {
         status: "CANCELLED",
+        gymId,
         updatedAt: {
           gte: firstDayOfMonth,
           lt: firstDayOfNextMonth,
@@ -140,6 +148,7 @@ export async function financialDashboardService() {
 
     prisma.enrollment.findMany({
       where: {
+        gymId,
         createdAt: {
           lt: firstDayOfMonth,
         },
@@ -173,6 +182,7 @@ export async function financialDashboardService() {
 
     prisma.enrollment.findMany({
       where: {
+        gymId,
         status: "ACTIVE",
         startDate: {
           lte: now,
@@ -193,6 +203,7 @@ export async function financialDashboardService() {
     prisma.student.count({
       where: {
         active: true,
+        gymId,
         createdAt: {
           lt: firstDayOfMonth,
         },
@@ -202,6 +213,7 @@ export async function financialDashboardService() {
     prisma.student.count({
       where: {
         active: true,
+        gymId,
         createdAt: {
           gte: firstDayOfMonth,
           lt: firstDayOfNextMonth,
@@ -287,6 +299,7 @@ export async function financialDashboardService() {
   const paidPayments = await prisma.payment.findMany({
     where: {
       status: "PAID",
+      gymId,
       paidAt: {
         gte: sixMonthsAgo,
         lte: now,
