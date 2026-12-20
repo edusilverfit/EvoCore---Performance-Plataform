@@ -101,3 +101,18 @@ export const adminAccountRateLimiter = createRateLimiter({
   message: "Muitas contas criadas em sequência. Aguarde antes de continuar.",
   code: "ACCOUNT_CREATION_RATE_LIMITED",
 });
+
+
+export const passwordResetRequestRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  maxRequests: 5,
+  message: "Muitas solicitações de redefinição. Tente novamente mais tarde.",
+  code: "PASSWORD_RESET_RATE_LIMITED",
+});
+
+export const passwordResetConfirmRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  maxRequests: 10,
+  message: "Muitas tentativas de redefinição. Aguarde antes de tentar novamente.",
+  code: "PASSWORD_RESET_CONFIRM_RATE_LIMITED",
+});
