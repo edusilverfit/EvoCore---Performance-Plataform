@@ -78,7 +78,10 @@ model Instructor {
   user         User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   assessments  PhysicalAssessment[]
   workouts     Workout[]
+  gymId        String?
+  gym          Gym?                    @relation(fields: [gymId], references: [id], onDelete: Restrict)
 
+  @@index([gymId])
   @@map("instructors")
 }
 
