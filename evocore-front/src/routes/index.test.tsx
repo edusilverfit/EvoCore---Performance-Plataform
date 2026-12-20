@@ -15,6 +15,10 @@ vi.mock("../pages/Login/login", () => ({
   default: () => <div>Login Page</div>,
 }));
 
+vi.mock("../pages/PublicGym", () => ({
+  default: () => <div>Public Gym Page</div>,
+}));
+
 vi.mock("../pages/StudentRegistration", () => ({
   default: () => <div>Student Registration Page</div>,
 }));
@@ -107,8 +111,14 @@ describe("AppRoutes", () => {
     expect(screen.queryByTestId("protected-route")).not.toBeInTheDocument();
   });
 
-  it("should render the public student registration page", () => {
-    renderAtRoute("/student-registration");
+  it("should render the public academy page by slug", () => {
+    renderAtRoute("/academia/evo-fitness-123abc");
+    expect(screen.getByText("Public Gym Page")).toBeInTheDocument();
+    expect(screen.queryByTestId("protected-route")).not.toBeInTheDocument();
+  });
+
+  it("should render academy-specific student registration", () => {
+    renderAtRoute("/academia/evo-fitness-123abc/cadastro");
     expect(screen.getByText("Student Registration Page")).toBeInTheDocument();
     expect(screen.queryByTestId("protected-route")).not.toBeInTheDocument();
   });
