@@ -957,4 +957,150 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     await prisma.payment.delete({ where: { id: payment.id } });
   });
 
+
+  it("reuses the persisted idempotency key after an uncertain provider failure", async () => {
+    const payment = await prisma.payment.create({
+      data: {
+        studentId,
+        amount: 72.4,
+        dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+        status: "PENDING",
+      },
+      select: { id: true },
+    });
+    const checkoutPath = `/api/payments/${payment.id}/checkout`;
+    const token = createToken(studentUserId);
+
+    mocks.createMercadoPagoOrder
+      .mockRejectedValueOnce(new Error("Provider response timed out"))
+      .mockResolvedValueOnce({
+        id: `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`,
+        type: "online",
+        status: "created",
+        status_detail: "created",
+        external_reference: payment.id,
+        total_amount: "72.40",
+        checkout_url: "https://www.mercadopago.com.br/checkout/retry",
+      });
+
+    const failedResponse = await apiRequest(checkoutPath, token, { method: "POST" });
+    expect(failedResponse.status).toBe(500);
+
+    const persistedAttempt = await prisma.paymentCheckoutAttempt.findFirstOrThrow({
+      where: { paymentId: payment.id },
+    });
+    expect(persistedAttempt.externalOrderId).toBeNull();
+
+    const retryResponse = await apiRequest(checkoutPath, token, { method: "POST" });
+    expect(retryResponse.status).toBe(200);
+
+    const calls = mocks.createMercadoPagoOrder.mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][0].idempotencyKey).toBe(calls[1][0].idempotencyKey);
+
+    const attempts = await prisma.paymentCheckoutAttempt.findMany({
+      where: { paymentId: payment.id },
+    });
+    expect(attempts).toHaveLength(1);
+    expect(attempts[0].externalOrderId).toBe((await retryResponse.json()).data.orderId);
+
+    await prisma.paymentCheckoutAttempt.deleteMany({ where: { paymentId: payment.id } });
+    await prisma.payment.delete({ where: { id: payment.id } });
+  });
+
+  it("serializes concurrent checkout requests with one persisted provider idempotency key", async () => {
+    const payment = await prisma.payment.create({
+      data: {
+        studentId,
+        amount: 63.2,
+        dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+        status: "PENDING",
+      },
+      select: { id: true },
+    });
+    const orderId = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
+
+    mocks.createMercadoPagoOrder.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      return {
+        id: orderId,
+        type: "online",
+        status: "created",
+        status_detail: "created",
+        external_reference: payment.id,
+        total_amount: "63.20",
+        checkout_url: `https://www.mercadopago.com.br/checkout/v1/redirect?order_id=${orderId}`,
+      };
+    });
+
+    const checkoutPath = `/api/payments/${payment.id}/checkout`;
+    const token = createToken(studentUserId);
+    const [firstResponse, secondResponse] = await Promise.all([
+      apiRequest(checkoutPath, token, { method: "POST" }),
+      apiRequest(checkoutPath, token, { method: "POST" }),
+    ]);
+
+    expect(firstResponse.status).toBe(200);
+    expect(secondResponse.status).toBe(200);
+    const [firstBody, secondBody] = await Promise.all([
+      firstResponse.json(),
+      secondResponse.json(),
+    ]);
+    expect(firstBody.data.orderId).toBe(orderId);
+    expect(secondBody.data.orderId).toBe(orderId);
+
+    const calls = mocks.createMercadoPagoOrder.mock.calls;
+    expect(calls.length).toBeGreaterThanOrEqual(1);
+    expect(calls.every((call) =>
+      call[0].idempotencyKey === calls[0][0].idempotencyKey
+    )).toBe(true);
+
+    const attempts = await prisma.paymentCheckoutAttempt.findMany({
+      where: { paymentId: payment.id },
+    });
+    expect(attempts).toHaveLength(1);
+    expect(attempts[0].externalOrderId).toBe(orderId);
+
+    await prisma.paymentCheckoutAttempt.deleteMany({ where: { paymentId: payment.id } });
+    await prisma.payment.delete({ where: { id: payment.id } });
+  });
+
+  it("does not cancel an invoice while checkout creation has an uncertain outcome", async () => {
+    const payment = await prisma.payment.create({
+      data: {
+        studentId,
+        amount: 58.7,
+        dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+        status: "PENDING",
+      },
+      select: { id: true },
+    });
+    await prisma.paymentCheckoutAttempt.create({
+      data: {
+        paymentId: payment.id,
+        idempotencyKey: randomUUID(),
+      },
+    });
+
+    const response = await apiRequest(
+      `/api/payments/${payment.id}/cancel`,
+      createToken(adminUserId, "ADMIN"),
+      { method: "PATCH" }
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      code: "PAYMENT_CHECKOUT_CREATION_IN_PROGRESS",
+    });
+    const unchanged = await prisma.payment.findUniqueOrThrow({
+      where: { id: payment.id },
+    });
+    expect(unchanged.status).toBe("PENDING");
+    expect(mocks.cancelMercadoPagoOrder).not.toHaveBeenCalled();
+
+    await prisma.paymentCheckoutAttempt.deleteMany({ where: { paymentId: payment.id } });
+    await prisma.payment.delete({ where: { id: payment.id } });
+  });
+
 });
