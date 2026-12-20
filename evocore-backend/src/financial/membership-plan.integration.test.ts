@@ -202,11 +202,11 @@ describe("PostgreSQL integration: membership plan management", () => {
       await prisma.student.update({ where: { id: studentRecordIds[1] }, data: { gymId: gymB.id } });
 
       await expect(
-        createEnrollmentService(studentRecordIds[1], planA.id, gymA.id)
+        createEnrollmentService({ studentId: studentRecordIds[1], planId: planA.id }, gymA.id)
       ).rejects.toThrow("Aluno não encontrado ou inativo.");
 
       await expect(
-        createEnrollmentService(studentRecordIds[0], planB.id, gymA.id)
+        createEnrollmentService({ studentId: studentRecordIds[0], planId: planB.id }, gymA.id)
       ).rejects.toThrow("Plano não encontrado ou inativo.");
 
       expect(await prisma.enrollment.count({
