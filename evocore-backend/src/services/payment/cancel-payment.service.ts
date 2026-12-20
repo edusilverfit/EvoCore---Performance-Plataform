@@ -36,7 +36,7 @@ export async function cancelPaymentService(id: string, gymId: string | null = nu
     `;
 
     const payment = await tx.payment.findUnique({
-      where: { id },
+      where: { id, gymId },
     });
 
     if (!payment) {
@@ -56,7 +56,7 @@ export async function cancelPaymentService(id: string, gymId: string | null = nu
     }
 
     return tx.payment.update({
-      where: { id },
+      where: { id, gymId },
       data: { status: "CANCELLED" },
     });
   });
