@@ -12,16 +12,28 @@ export class AssessmentService {
   private repository = new AssessmentRepository();
 
   async create(data: any, actor: AuthenticatedActor) {
-    if (!data.studentId) {
+    if (!data || typeof data !== "object" || Array.isArray(data) || !data.studentId) {
       throw new AppError("studentId é obrigatório.", 400, "VALIDATION_ERROR");
     }
 
-    if (data.weight != null && Number(data.weight) <= 0) {
-      throw new AppError("Peso inválido.", 400, "INVALID_ASSESSMENT_WEIGHT");
-    }
+    const validatePositive = (value: unknown, field: string) => {
+      if (value !== undefined && value !== null &&
+          (typeof value !== "number" || !Number.isFinite(value) || value <= 0)) {
+        throw new AppError(`${field} inválido.`, 400, "INVALID_ASSESSMENT_VALUE");
+      }
+    };
+    validatePositive(data.weight, "Peso");
+    validatePositive(data.height, "Altura");
+    validatePositive(data.muscleMass, "Massa muscular");
 
-    if (data.height != null && Number(data.height) <= 0) {
-      throw new AppError("Altura inválida.", 400, "INVALID_ASSESSMENT_HEIGHT");
+    if (data.bodyFatPercentage !== undefined && data.bodyFatPercentage !== null &&
+        (typeof data.bodyFatPercentage !== "number" || !Number.isFinite(data.bodyFatPercentage) ||
+         data.bodyFatPercentage < 0 || data.bodyFatPercentage > 100)) {
+      throw new AppError("Percentual de gordura inválido.", 400, "INVALID_BODY_FAT_PERCENTAGE");
+    }
+    if (data.observations !== undefined &&
+        (typeof data.observations !== "string" || data.observations.length > 2000)) {
+      throw new AppError("As observações devem ter até 2000 caracteres.", 400, "INVALID_ASSESSMENT_OBSERVATIONS");
     }
 
     let instructorId: string;
@@ -55,16 +67,23 @@ export class AssessmentService {
       throw new AppError("Instrutor não encontrado ou inativo.", 404, "INSTRUCTOR_NOT_FOUND");
     }
 
-    let bmi = null;
-    if (data.weight && data.height) {
-      bmi = Number(data.weight) / (Number(data.height) * Number(data.height));
-    }
+    const weight = data.weight ?? null;
+    const height = data.height ?? null;
+    const bmi = weight !== null && height !== null
+      ? Number((weight / (height * height)).toFixed(2))
+      : null;
 
-    const { instructorId: _requestedInstructorId, ...safeData } = data;
+    // Explicit whitelist: never forward client-controlled IDs, timestamps, ownership,
+    // calculated fields, or arbitrary Prisma properties to the persistence layer.
     return this.repository.create({
-      ...safeData,
+      studentId: data.studentId,
       instructorId,
-      bmi: bmi ? Number(bmi.toFixed(2)) : null,
+      ...(weight !== null ? { weight } : {}),
+      ...(height !== null ? { height } : {}),
+      ...(data.bodyFatPercentage !== undefined ? { bodyFatPercentage: data.bodyFatPercentage } : {}),
+      ...(data.muscleMass !== undefined ? { muscleMass: data.muscleMass } : {}),
+      ...(data.observations !== undefined ? { observations: data.observations.trim() } : {}),
+      bmi,
     });
   }
 
