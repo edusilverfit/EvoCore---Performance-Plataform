@@ -18,12 +18,10 @@ export class AssessmentRepository {
     });
   }
 
-  async findById(id: string) {
+  async findById(id: string, gymId: string | null = null) {
 
-    return prisma.physicalAssessment.findUnique({
-      where: {
-        id
-      },
+    return prisma.physicalAssessment.findFirst({
+      where: { id, student: { is: { gymId } }, instructor: { is: { gymId } } },
       include: {
         measurements: true,
         photos: true
@@ -31,12 +29,10 @@ export class AssessmentRepository {
     });
   }
 
-  async findByStudent(studentId: string) {
+  async findByStudent(studentId: string, gymId: string | null = null) {
 
     return prisma.physicalAssessment.findMany({
-      where: {
-        studentId
-      },
+      where: { studentId, student: { is: { gymId } }, instructor: { is: { gymId } } },
 
       include: {
         measurements: true,
@@ -49,12 +45,14 @@ export class AssessmentRepository {
     });
   }
 
-  async delete(id: string) {
-
-    return prisma.physicalAssessment.delete({
-      where: {
-        id
-      }
+  async delete(id: string, gymId: string | null = null) {
+    const assessment = await prisma.physicalAssessment.findFirst({
+      where: { id, student: { is: { gymId } }, instructor: { is: { gymId } } },
     });
+    if (!assessment) return null;
+    await prisma.physicalAssessment.deleteMany({
+      where: { id, student: { is: { gymId } }, instructor: { is: { gymId } } },
+    });
+    return assessment;
   }
 }
