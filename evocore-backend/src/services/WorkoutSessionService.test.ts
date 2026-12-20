@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../lib/prisma", () => ({
   prisma: {
-    workout: { findUnique: mocks.workoutFindUnique },
+    workout: { findFirst: mocks.workoutFindUnique },
     workoutSession: {
       findUnique: mocks.sessionFindUnique,
       create: mocks.sessionCreate,
@@ -126,7 +126,7 @@ describe("WorkoutSessionService", () => {
       .rejects.toMatchObject({ statusCode: 409, code: "SESSION_STATE_CONFLICT" });
 
     expect(mocks.sessionUpdateMany).toHaveBeenCalledWith({
-      where: { id: "session-1", status: "SCHEDULED", startedAt: null },
+      where: expect.objectContaining({ id: "session-1", status: "SCHEDULED", startedAt: null, student: { is: { gymId: null } } }),
       data: { startedAt: expect.any(Date) },
     });
   });
@@ -182,7 +182,7 @@ describe("WorkoutSessionService", () => {
       .rejects.toMatchObject({ statusCode: 409, code: "SESSION_STATE_CONFLICT" });
 
     expect(mocks.sessionUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: "session-1", status: "SCHEDULED", startedAt: { not: null } },
+      where: expect.objectContaining({ id: "session-1", status: "SCHEDULED", startedAt: { not: null }, student: { is: { gymId: null } } }),
       data: expect.objectContaining({ status: "COMPLETED" }),
     }));
   });
