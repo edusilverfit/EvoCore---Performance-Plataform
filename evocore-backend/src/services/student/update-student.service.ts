@@ -4,6 +4,7 @@ import { AppError } from "../../errors/AppError";
 interface UpdateStudentDTO {
   id: string;
   actorId: string;
+  gymId: string | null;
   phone?: string;
   address?: string;
   active?: boolean;
@@ -16,6 +17,7 @@ export async function updateStudentService(
     const student = await tx.student.findUnique({
       where: {
         id: data.id,
+        gymId: data.gymId,
       },
     });
 
