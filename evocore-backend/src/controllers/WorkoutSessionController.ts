@@ -9,7 +9,7 @@ export class WorkoutSessionController {
     const data = await this.service.schedule(
       req.params.workoutId,
       req.body?.scheduledAt,
-      { id: getAuthenticatedUserId(req), role: req.user?.role ?? "" },
+      { id: getAuthenticatedUserId(req), role: req.user?.role ?? "", gymId: req.tenant?.gymId ?? null },
       req.body?.notes
     );
     return res.status(201).json({ success: true, data });
@@ -19,6 +19,7 @@ export class WorkoutSessionController {
     const data = await this.service.list(req.params.workoutId, {
       id: getAuthenticatedUserId(req),
       role: req.user?.role ?? "",
+      gymId: req.tenant?.gymId ?? null,
     });
     return res.status(200).json({ success: true, data });
   };
