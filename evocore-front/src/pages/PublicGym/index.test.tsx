@@ -38,7 +38,7 @@ describe("PublicGymPage", () => {
     expect(screen.getByText("Plano Mensal")).toBeInTheDocument();
     expect(screen.getByText("R$ 119,90")).toBeInTheDocument();
     expect(getMock).toHaveBeenCalledWith("/api/gyms/public/evo-fitness-123abc");
-    expect(screen.getByRole("link", { name: /Quero me matricular/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Criar conta de aluno/ })).toHaveAttribute(
       "href", "/academia/evo-fitness-123abc/cadastro?planId=plan-1"
     );
   });
