@@ -243,7 +243,7 @@ describe("HTTP security boundaries", () => {
         },
         {
           appointments: {
-            some: { instructor: { is: { userId: "instructor-user-a" } } },
+            some: { instructor: { is: { userId: "instructor-user-a", gymId: null } } },
           },
         },
       ],
@@ -329,7 +329,7 @@ describe("HTTP security boundaries", () => {
           OR: expect.arrayContaining([
             {
               workouts: {
-                some: { instructor: { is: { userId: "instructor-user-a" } } },
+                some: { instructor: { is: { userId: "instructor-user-a", gymId: null } } },
               },
             },
           ]),
