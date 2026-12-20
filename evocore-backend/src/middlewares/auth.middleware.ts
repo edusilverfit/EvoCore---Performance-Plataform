@@ -61,12 +61,12 @@ export async function authMiddleware(
     return next(new AppError("Token inválido.", 401, "INVALID_TOKEN"));
   }
 
-  let user: { id: string; role: string; active: boolean } | null;
+  let user: { id: string; role: string; active: boolean; gyms: { id: string }[] } | null;
 
   try {
     user = await prisma.user.findUnique({
       where: { id: decoded.id },
-      select: { id: true, role: true, active: true },
+      select: { id: true, role: true, active: true, gyms: { select: { id: true } } },
     });
   } catch (error) {
     return next(error);
@@ -78,11 +78,51 @@ export async function authMiddleware(
     );
   }
 
-  // Use the current database role so role changes take effect immediately.
+  // Resolve tenant membership from the database; never trust the client header alone.
+  const requestedGymId = req.headers["x-gym-id"];
+  if (Array.isArray(requestedGymId) || (requestedGymId && (requestedGymId.length > 100 || requestedGymId.trim() !== requestedGymId))) {
+    return next(new AppError("Contexto de academia inválido.", 400, "INVALID_GYM_CONTEXT"));
+  }
+
+  let accessibleGymIds = (user.gyms ?? []).map((gym) => gym.id);
+
+  try {
+    if (user.role === "INSTRUCTOR") {
+      const instructor = await prisma.instructor.findUnique({
+        where: { userId: user.id },
+        select: { gymId: true },
+      });
+      accessibleGymIds = instructor?.gymId ? [instructor.gymId] : [];
+    } else if (user.role === "STUDENT") {
+      const student = await prisma.student.findUnique({
+        where: { userId: user.id },
+        select: { gymId: true },
+      });
+      accessibleGymIds = student?.gymId ? [student.gymId] : [];
+    }
+  } catch (error) {
+    return next(error);
+  }
+
+  let activeGymId: string | null = null;
+  if (requestedGymId) {
+    if (!accessibleGymIds.includes(requestedGymId)) {
+      return next(new AppError("Você não possui acesso a esta academia.", 403, "GYM_ACCESS_DENIED"));
+    }
+    activeGymId = requestedGymId;
+  } else if (accessibleGymIds.length === 1) {
+    activeGymId = accessibleGymIds[0];
+  } else if (accessibleGymIds.length > 1) {
+    return next(new AppError("Selecione a academia para continuar.", 409, "GYM_CONTEXT_REQUIRED"));
+  }
+
+  // Accounts without a gym remain in compatibility mode during the staged migration.
+  // Tenant-scoped data access will be enabled only after legacy records are backfilled.
   req.user = {
     id: user.id,
     role: user.role,
   };
+  req.tenant = activeGymId ? { gymId: activeGymId } : undefined;
 
   return next();
 }
