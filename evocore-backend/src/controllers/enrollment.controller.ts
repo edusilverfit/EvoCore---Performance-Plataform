@@ -53,7 +53,7 @@ export class EnrollmentController {
     res: Response
   ) {
     const enrollments =
-      await listEnrollmentsService();
+      await listEnrollmentsService(req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
