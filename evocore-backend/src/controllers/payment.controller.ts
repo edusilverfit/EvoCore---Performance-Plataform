@@ -103,7 +103,8 @@ export class PaymentController {
 
     const payment =
       await createPaymentService(
-        data
+        data,
+        req.tenant?.gymId ?? null
       );
 
     return res.status(201).json({
@@ -151,7 +152,8 @@ export class PaymentController {
     const payment =
       await payPaymentService(
         id,
-        getAuthenticatedUserId(req)
+        getAuthenticatedUserId(req),
+        req.tenant?.gymId ?? null
       );
 
     return res.status(200).json({
@@ -172,7 +174,8 @@ export class PaymentController {
 
     const payment =
       await cancelPaymentService(
-        id
+        id,
+        req.tenant?.gymId ?? null
       );
 
     return res.status(200).json({
