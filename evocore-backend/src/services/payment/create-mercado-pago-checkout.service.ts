@@ -20,7 +20,8 @@ const RECONCILIATION_REQUIRED_DETAILS = new Set([
 
 export async function createMercadoPagoCheckoutService(
   paymentId: string,
-  userId: string
+  userId: string,
+  gymId: string | null = null
 ) {
   const checkout = await prisma.$transaction(async (tx) => {
     // Serialize attempts for a single invoice. The persistent idempotency key
@@ -28,12 +29,12 @@ export async function createMercadoPagoCheckoutService(
     await tx.$queryRaw`
       SELECT "id"
       FROM "payments"
-      WHERE "id" = ${paymentId}
+      WHERE "id" = ${paymentId} AND "gymId" IS NOT DISTINCT FROM ${gymId}
       FOR UPDATE
     `;
 
     const payment = await tx.payment.findUnique({
-      where: { id: paymentId },
+      where: { id: paymentId, gymId },
       include: {
         student: {
           include: {
@@ -58,7 +59,7 @@ export async function createMercadoPagoCheckoutService(
     });
 
     // Use the same response for a missing invoice and another student's invoice.
-    if (!payment || payment.student.userId !== userId) {
+    if (!payment || payment.student.userId !== userId || payment.student.gymId !== gymId) {
       throw new AppError(
         "Cobrança não encontrada.",
         404,
