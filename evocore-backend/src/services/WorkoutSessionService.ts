@@ -68,7 +68,7 @@ export class WorkoutSessionService {
     await assertWorkoutAccess(actor, session.workoutId);
     if (actor.role === "STUDENT") {
       const ownsSession = await prisma.student.findFirst({
-        where: { id: session.studentId, userId: actor.id },
+        where: { id: session.studentId, userId: actor.id, gymId: actor.gymId ?? null },
         select: { id: true },
       });
       if (!ownsSession) throw new AppError("Recurso não encontrado.", 404, "RESOURCE_NOT_FOUND");
