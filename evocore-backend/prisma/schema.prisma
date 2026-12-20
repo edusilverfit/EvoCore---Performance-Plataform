@@ -22,6 +22,7 @@ model User {
   gyms                       Gym[]                           @relation("GymToUser")
   instructorRequestsReviewed InstructorRegistrationRequest[] @relation("InstructorRequestReviewedBy")
   instructorInvitation       InstructorInvitation?
+  sessions                   UserSession[]
 
   @@map("users")
 }
@@ -518,4 +519,19 @@ model InstructorInvitation {
 
   @@index([expiresAt])
   @@map("instructor_invitations")
+}
+
+
+model UserSession {
+  id         String    @id @default(uuid())
+  userId     String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+  @@index([expiresAt])
+  @@map("user_sessions")
 }
