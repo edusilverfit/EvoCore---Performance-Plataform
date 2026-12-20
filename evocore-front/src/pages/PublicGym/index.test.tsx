@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
 import PublicGymPage from "./index";
 
 const { getMock } = vi.hoisted(() => ({ getMock: vi.fn() }));
 vi.mock("react-router-dom", () => ({
-  Link: ({ children, to, ...props }: { children: React.ReactNode; to: string }) => <a href={to} {...props}>{children}</a>,
+  Link: ({ children, to, ...props }: { children: ReactNode; to: string }) => <a href={to} {...props}>{children}</a>,
   useParams: () => ({ slug: "evo-fitness-123abc" }),
 }));
 vi.mock("../../services/api", () => ({ api: { get: getMock } }));
