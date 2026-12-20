@@ -34,6 +34,9 @@ vi.mock("../services/UploadService", () => ({
 let server: Server;
 let baseUrl: string;
 
+let gymAId = "";
+let gymBId = "";
+let adminAUserId = "";
 let instructorAUserId = "";
 let instructorBUserId = "";
 let instructorAId = "";
@@ -95,6 +98,19 @@ describe("PostgreSQL integration: protected gym management modules", () => {
   beforeAll(async () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
 
+    const [gymA, gymB] = await Promise.all([
+      prisma.gym.create({ data: { name: `Integration Gym A ${randomUUID()}` }, select: { id: true } }),
+      prisma.gym.create({ data: { name: `Integration Gym B ${randomUUID()}` }, select: { id: true } }),
+    ]);
+    gymAId = gymA.id;
+    gymBId = gymB.id;
+
+    adminAUserId = await createUser("Admin A", "ADMIN");
+    await prisma.user.update({
+      where: { id: adminAUserId },
+      data: { gyms: { connect: { id: gymAId } } },
+    });
+
     instructorAUserId = await createUser("Instructor A", "INSTRUCTOR");
     instructorBUserId = await createUser("Instructor B", "INSTRUCTOR");
     studentAUserId = await createUser("Student A", "STUDENT");
@@ -102,19 +118,19 @@ describe("PostgreSQL integration: protected gym management modules", () => {
 
     const [instructorA, instructorB, studentA, studentB] = await Promise.all([
       prisma.instructor.create({
-        data: { userId: instructorAUserId, specialty: "Strength" },
+        data: { userId: instructorAUserId, specialty: "Strength", gymId: gymAId },
         select: { id: true },
       }),
       prisma.instructor.create({
-        data: { userId: instructorBUserId, specialty: "Conditioning" },
+        data: { userId: instructorBUserId, specialty: "Conditioning", gymId: gymBId },
         select: { id: true },
       }),
       prisma.student.create({
-        data: { userId: studentAUserId, active: true },
+        data: { userId: studentAUserId, active: true, gymId: gymAId },
         select: { id: true },
       }),
       prisma.student.create({
-        data: { userId: studentBUserId, active: true },
+        data: { userId: studentBUserId, active: true, gymId: gymBId },
         select: { id: true },
       }),
     ]);
@@ -315,6 +331,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     }
 
     const userIds = [
+      adminAUserId,
       instructorAUserId,
       instructorBUserId,
       studentAUserId,
@@ -393,11 +410,53 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       if (userIds.length) {
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
+
+      const gymIds = [gymAId, gymBId].filter(Boolean);
+      if (gymIds.length) {
+        await prisma.gym.deleteMany({ where: { id: { in: gymIds } } });
+      }
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
     }
   }, 30_000);
+
+  it("enforces tenant membership and isolates real gym records across tenants", async () => {
+    const adminToken = createToken(adminAUserId, "ADMIN");
+
+    const ownStudents = await apiRequest("/students", adminToken);
+    expect(ownStudents.status).toBe(200);
+    expect((await ownStudents.json()).data.map((student: { id: string }) => student.id)).toContain(studentAId);
+    expect((await apiRequest(`/students/${studentBId}`, adminToken)).status).toBe(404);
+
+    const foreignGymHeader = await apiRequest("/students", adminToken, {
+      headers: { "x-gym-id": gymBId },
+    });
+    expect(foreignGymHeader.status).toBe(403);
+    expect(await foreignGymHeader.json()).toMatchObject({
+      success: false,
+      code: "GYM_ACCESS_DENIED",
+    });
+
+    const ownWorkout = await apiRequest(`/workouts/${workoutAId}`, adminToken);
+    expect(ownWorkout.status).toBe(200);
+    expect((await apiRequest(`/workouts/${workoutBId}`, adminToken)).status).toBe(404);
+
+    const foreignAssessment = await apiRequest(`/assessments/${assessmentBId}`, adminToken);
+    expect(foreignAssessment.status).toBe(404);
+
+    const foreignMeasurement = await apiRequest(
+      `/measurements/assessment/${assessmentBId}`,
+      adminToken
+    );
+    expect(foreignMeasurement.status).toBe(404);
+
+    const foreignPhoto = await apiRequest(
+      `/progress-photos/assessment/${assessmentBId}`,
+      adminToken
+    );
+    expect(foreignPhoto.status).toBe(404);
+  });
 
   it("requires authentication before exposing protected resources", async () => {
     const response = await apiRequest("/workouts");
