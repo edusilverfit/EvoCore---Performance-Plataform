@@ -66,15 +66,9 @@ export async function processMercadoPagoOrderWebhook(input: {
     });
 
     if (!payment) {
-      await prisma.mercadoPagoWebhookEvent.createMany({
-        data: [{
-          id: eventFingerprint,
-          resourceId: order.id,
-          eventType: input.eventType,
-          action: input.action ?? null,
-        }],
-        skipDuplicates: true,
-      });
+      // Do not persist unmatched notifications as processed. Mercado Pago may
+      // retry while checkout creation is still persisting its order ID; a later
+      // delivery must be allowed to correlate and reconcile the payment.
       return { duplicate: false, matched: false };
     }
 
@@ -87,15 +81,9 @@ export async function processMercadoPagoOrderWebhook(input: {
     });
 
     if (!pendingAttempt) {
-      await prisma.mercadoPagoWebhookEvent.createMany({
-        data: [{
-          id: eventFingerprint,
-          resourceId: order.id,
-          eventType: input.eventType,
-          action: input.action ?? null,
-        }],
-        skipDuplicates: true,
-      });
+      // Do not persist unmatched notifications as processed. Mercado Pago may
+      // retry while checkout creation is still persisting its order ID; a later
+      // delivery must be allowed to correlate and reconcile the payment.
       return { duplicate: false, matched: false };
     }
 
