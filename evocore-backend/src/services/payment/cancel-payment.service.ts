@@ -2,9 +2,9 @@ import { prisma } from "../../lib/prisma";
 import { AppError } from "../../errors/AppError";
 import { cancelMercadoPagoCheckoutsForPayment } from "./cancel-mercado-pago-checkouts.service";
 
-export async function cancelPaymentService(id: string) {
+export async function cancelPaymentService(id: string, gymId: string | null = null) {
   const current = await prisma.payment.findUnique({
-    where: { id },
+    where: { id, gymId },
   });
 
   if (!current) {
@@ -31,7 +31,7 @@ export async function cancelPaymentService(id: string) {
     await tx.$queryRaw`
       SELECT "id"
       FROM "payments"
-      WHERE "id" = ${id}
+      WHERE "id" = ${id} AND "gymId" IS NOT DISTINCT FROM ${gymId}
       FOR UPDATE
     `;
 
