@@ -7,6 +7,7 @@ import {
 import { ProtectedRoute } from "./ProtectedRoute";
 
 import Login from "../pages/Login/login";
+import GymRegistration from "../pages/GymRegistration";
 import Dashboard from "../pages/Dashboard";
 import FinancialDashboard from "../pages/FinancialDashboard";
 import Students from "../pages/Students";
@@ -35,6 +36,7 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/register-gym" element={<GymRegistration />} />
         <Route path="/plans" element={<PublicMembershipPlans />} />
         <Route path="/accept-invitation" element={<AcceptInvitation />} />
         <Route path="/instructor-registration" element={<InstructorRegistration />} />
