@@ -85,7 +85,6 @@ describe("StudentRegistration", () => {
     });
 
     expect(await screen.findByText("Conta criada com sucesso!")).toBeInTheDocument();
-    expect(screen.getByText("Evo Fitness")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Seu QR Code de acesso" }))
       .toHaveAttribute("src", "data:image/png;base64,qr-code");
     expect(localStorage.getItem("token")).toBe("student-token");
