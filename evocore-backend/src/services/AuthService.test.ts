@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   createUser: vi.fn(),
   hashPassword: vi.fn(),
   comparePassword: vi.fn(),
-  generateToken: vi.fn(),
+  createSession: vi.fn(),
 }));
 
 vi.mock("../repositories/UserRepository.js", () => ({
@@ -23,9 +23,9 @@ vi.mock("./PasswordService", () => ({
   },
 }));
 
-vi.mock("./TokenService", () => ({
-  TokenService: {
-    generateToken: mocks.generateToken,
+vi.mock("./SessionService", () => ({
+  SessionService: {
+    create: mocks.createSession,
   },
 }));
 
@@ -45,7 +45,7 @@ describe("AuthService", () => {
     mocks.createUser.mockResolvedValue(activeUser);
     mocks.hashPassword.mockResolvedValue("hashed-password");
     mocks.comparePassword.mockResolvedValue(true);
-    mocks.generateToken.mockReturnValue("signed-token");
+    mocks.createSession.mockResolvedValue({ id: "session-1", token: "signed-token", expiresAt: new Date("2030-01-01T00:00:00.000Z") });
   });
 
   it("authenticates active users and returns a safe user plus token", async () => {
@@ -58,7 +58,7 @@ describe("AuthService", () => {
       "plain-password",
       activeUser.password
     );
-    expect(mocks.generateToken).toHaveBeenCalledWith({
+    expect(mocks.createSession).toHaveBeenCalledWith({
       id: activeUser.id,
       role: activeUser.role,
     });
@@ -87,7 +87,7 @@ describe("AuthService", () => {
     await expect(
       new AuthService().login(activeUser.email, "wrong-password")
     ).rejects.toMatchObject({ statusCode: 401 });
-    expect(mocks.generateToken).not.toHaveBeenCalled();
+    expect(mocks.createSession).not.toHaveBeenCalled();
   });
 
   it("blocks disabled accounts before checking the password", async () => {
