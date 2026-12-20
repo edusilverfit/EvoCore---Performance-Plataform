@@ -26,7 +26,7 @@ export class AssessmentService {
 
     let instructorId: string;
     if (actor.role === "INSTRUCTOR") {
-      instructorId = await getInstructorId(actor.id);
+      instructorId = await getInstructorId(actor.id, actor.gymId ?? null);
       await assertStudentAccess(actor, data.studentId);
     } else if (actor.role === "ADMIN") {
       if (typeof data.instructorId !== "string" || !data.instructorId) {
@@ -37,8 +37,8 @@ export class AssessmentService {
       throw new AppError("Acesso negado.", 403, "ACCESS_DENIED");
     }
 
-    const student = await prisma.student.findUnique({
-      where: { id: data.studentId },
+    const student = await prisma.student.findFirst({
+      where: { id: data.studentId, gymId: actor.gymId ?? null },
       select: { id: true, active: true, user: { select: { active: true } } },
     });
 
@@ -46,8 +46,8 @@ export class AssessmentService {
       throw new AppError("Aluno não encontrado ou inativo.", 404, "STUDENT_NOT_FOUND");
     }
 
-    const instructor = await prisma.instructor.findUnique({
-      where: { id: instructorId },
+    const instructor = await prisma.instructor.findFirst({
+      where: { id: instructorId, gymId: actor.gymId ?? null },
       select: { id: true, user: { select: { active: true } } },
     });
 
@@ -70,16 +70,16 @@ export class AssessmentService {
 
   async findById(id: string, actor: AuthenticatedActor) {
     await assertAssessmentAccess(actor, id);
-    return this.repository.findById(id);
+    return this.repository.findById(id, actor.gymId ?? null);
   }
 
   async findByStudent(studentId: string, actor: AuthenticatedActor) {
     await assertStudentAccess(actor, studentId);
-    return this.repository.findByStudent(studentId);
+    return this.repository.findByStudent(studentId, actor.gymId ?? null);
   }
 
   async delete(id: string, actor: AuthenticatedActor) {
     await assertAssessmentAccess(actor, id);
-    return this.repository.delete(id);
+    return this.repository.delete(id, actor.gymId ?? null);
   }
 }
