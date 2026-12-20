@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { AuthService } from "../services/AuthService";
 import { registerPublicStudentService } from "../services/student/register-public-student.service";
 import { loginSchema, registerStudentSchema } from "../validators/auth.validator";
-import { TokenService } from "../services/TokenService";
+import { SessionService } from "../services/SessionService";
 import { GymOnboardingService } from "../services/GymOnboardingService";
 import { registerGymOwnerSchema } from "../validators/auth.validator";
 
@@ -31,7 +31,7 @@ export class AuthController {
   ) {
     const data = registerStudentSchema.parse(req.body);
     const { user, qrCode, enrollmentId, initialPaymentId } = await registerPublicStudentService(data);
-    const token = TokenService.generateToken({
+    const { token } = await SessionService.create({
       id: user.id,
       role: user.role,
     });
