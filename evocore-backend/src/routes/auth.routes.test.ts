@@ -9,6 +9,8 @@ const controllerMocks = vi.hoisted(() => ({
   registerStudent: vi.fn(),
   registerGymOwner: vi.fn(),
   login: vi.fn(),
+  logout: vi.fn(),
+  logoutAll: vi.fn(),
 }));
 
 vi.mock("../controllers/auth.controller", () => ({
@@ -34,6 +36,16 @@ vi.mock("../controllers/auth.controller", () => ({
     login = (req: Request, res: Response) => {
       controllerMocks.login(req, res);
       return res.status(200).json({ token: "token" });
+    };
+
+    logout = (req: Request, res: Response) => {
+      controllerMocks.logout(req, res);
+      return res.status(200).json({ success: true });
+    };
+
+    logoutAll = (req: Request, res: Response) => {
+      controllerMocks.logoutAll(req, res);
+      return res.status(200).json({ success: true });
     };
   },
 }));
@@ -113,5 +125,22 @@ describe("authentication routes", () => {
 
     expect(response.status).toBe(401);
     expect(controllerMocks.register).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("logout routes", () => {
+  it("requires an authenticated session for single-session logout", async () => {
+    const response = await fetch(`${baseUrl}/auth/logout`, { method: "POST" });
+
+    expect(response.status).toBe(401);
+    expect(controllerMocks.logout).not.toHaveBeenCalled();
+  });
+
+  it("requires an authenticated session for logout-all", async () => {
+    const response = await fetch(`${baseUrl}/auth/logout-all`, { method: "POST" });
+
+    expect(response.status).toBe(401);
+    expect(controllerMocks.logoutAll).not.toHaveBeenCalled();
   });
 });
