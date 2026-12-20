@@ -4,5 +4,8 @@ declare namespace Express {
       id: string;
       role: string;
     };
+    tenant?: {
+      gymId: string;
+    };
   }
 }
