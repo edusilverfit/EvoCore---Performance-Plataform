@@ -166,6 +166,53 @@ describe("AssessmentService", () => {
     expect(mocks.createAssessment).not.toHaveBeenCalled();
   });
 
+  it("persists only whitelisted assessment fields and derives ownership", async () => {
+    await new AssessmentService().create({
+      id: "attacker-controlled-id",
+      studentId: "student-1",
+      instructorId: "instructor-1",
+      gymId: "another-gym",
+      createdAt: new Date("2000-01-01"),
+      bmi: 999,
+      weight: 80,
+      height: 1.8,
+      observations: "  avaliação inicial  ",
+    }, { id: "admin-1", role: "ADMIN", gymId: "gym-1" });
+
+    expect(mocks.createAssessment).toHaveBeenCalledWith({
+      studentId: "student-1",
+      instructorId: "instructor-1",
+      weight: 80,
+      height: 1.8,
+      observations: "avaliação inicial",
+      bmi: 24.69,
+    });
+  });
+
+  it("rejects non-finite assessment measurements", async () => {
+    await expect(new AssessmentService().create({
+      studentId: "student-1",
+      instructorId: "instructor-1",
+      weight: Number.NaN,
+    }, { id: "admin-1", role: "ADMIN" })).rejects.toMatchObject({
+      statusCode: 400,
+      code: "INVALID_ASSESSMENT_VALUE",
+    });
+    expect(mocks.createAssessment).not.toHaveBeenCalled();
+  });
+
+  it("rejects body fat percentages outside the valid range", async () => {
+    await expect(new AssessmentService().create({
+      studentId: "student-1",
+      instructorId: "instructor-1",
+      bodyFatPercentage: 101,
+    }, { id: "admin-1", role: "ADMIN" })).rejects.toMatchObject({
+      statusCode: 400,
+      code: "INVALID_BODY_FAT_PERCENTAGE",
+    });
+    expect(mocks.createAssessment).not.toHaveBeenCalled();
+  });
+
   it("finds an assessment by ID", async () => {
     const result = await new AssessmentService().findById("assessment-1", { id: "admin-1", role: "ADMIN" });
 
