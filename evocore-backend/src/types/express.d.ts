@@ -1,9 +1,17 @@
-import "express-serve-static-core";
+import "express";
 
-declare module "express-serve-static-core" {
-  interface Request {
-    tenant?: {
-      gymId: string;
-    };
+declare global {
+  namespace Express {
+    interface Request {
+      user?: {
+        id: string;
+        role: string;
+      };
+      tenant?: {
+        gymId: string;
+      };
+    }
   }
 }
+
+export {};
