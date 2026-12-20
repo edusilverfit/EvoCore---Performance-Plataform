@@ -9,7 +9,8 @@ export class WorkoutController {
     const workout = await this.service.create(
       req.body,
       getAuthenticatedUserId(req),
-      req.user?.role ?? ""
+      req.user?.role ?? "",
+      req.tenant?.gymId ?? null
     );
 
     return res.status(201).json({
@@ -21,7 +22,8 @@ export class WorkoutController {
   findAll = async (req: Request, res: Response) => {
     const workouts = await this.service.findAll(
       getAuthenticatedUserId(req),
-      req.user?.role ?? ""
+      req.user?.role ?? "",
+      req.tenant?.gymId ?? null
     );
 
     return res.json({
@@ -34,6 +36,7 @@ export class WorkoutController {
     const workout = await this.service.findById(req.params.id, {
       id: getAuthenticatedUserId(req),
       role: req.user?.role ?? "",
+      gymId: req.tenant?.gymId ?? null,
     });
 
     return res.json({
