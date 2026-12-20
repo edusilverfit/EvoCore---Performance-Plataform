@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { authRoutes } from "./routes/auth.routes";
+import { gymRoutes } from "./routes/gym.routes";
 import { studentRoutes } from "./routes/student.routes";
 import { instructorRoutes } from "./routes/instructor.routes";
 import { membershipPlanRoutes } from "./routes/membership-plan.routes";
@@ -72,6 +73,7 @@ app.get("/health", (_, res) => {
 });
 
 app.use("/auth", authRoutes);
+app.use("/api/gyms", gymRoutes);
 app.use("/students", studentRoutes);
 app.use("/api/instructors", instructorRoutes);
 app.use("/api/plans", membershipPlanRoutes);
