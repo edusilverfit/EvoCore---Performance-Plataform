@@ -58,7 +58,7 @@ describe("API Service", () => {
     expect(result.headers.Authorization).toBe("Bearer meu-token");
   });
 
-  it("não deve adicionar Authorization quando não existir token", () => {
+  it("deve enviar o contexto da academia ativa quando estiver selecionado", () => {\n    localStorage.setItem("activeGymId", "gym-123");\n    const config = { headers: {} } as unknown as InternalAxiosRequestConfig;\n\n    const result = requestInterceptor(config);\n\n    expect(result.headers["X-Gym-Id"]).toBe("gym-123");\n  });\n\n  it("não deve enviar o contexto da academia quando não estiver selecionado", () => {\n    const config = { headers: {} } as unknown as InternalAxiosRequestConfig;\n    const result = requestInterceptor(config);\n\n    expect(result.headers["X-Gym-Id"]).toBeUndefined();\n  });\n\n  it("não deve adicionar Authorization quando não existir token", () => {
     const config = {
       headers: {},
     } as unknown as InternalAxiosRequestConfig;
