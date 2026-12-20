@@ -40,6 +40,7 @@ let otherPaymentId = "";
 let enrollmentPlanId = "";
 let pendingEnrollmentId = "";
 const webhookResourceIds: string[] = [];
+const additionalPaymentIds: string[] = [];
 
 function createToken(userId: string, role: "ADMIN" | "STUDENT" = "STUDENT") {
   return jwt.sign({ id: userId, role }, JWT_SECRET, {
@@ -209,7 +210,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
         await prisma.membershipPlan.deleteMany({ where: { id: enrollmentPlanId } });
       }
 
-      const paymentIds = [paymentId, otherPaymentId].filter(Boolean);
+      const paymentIds = [paymentId, otherPaymentId, ...additionalPaymentIds].filter(Boolean);
 
       if (webhookResourceIds.length) {
         await prisma.mercadoPagoWebhookEvent.deleteMany({
@@ -1101,6 +1102,112 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
 
     await prisma.paymentCheckoutAttempt.deleteMany({ where: { paymentId: payment.id } });
     await prisma.payment.delete({ where: { id: payment.id } });
+  });
+
+
+  it("preserves an approved provider payment when webhook confirmation races with checkout cancellation", async () => {
+    const racePayment = await prisma.payment.create({
+      data: {
+        studentId,
+        amount: 67.4,
+        dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+        status: "PENDING",
+      },
+      select: { id: true },
+    });
+    additionalPaymentIds.push(racePayment.id);
+
+    const raceOrderId = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
+    await prisma.paymentCheckoutAttempt.create({
+      data: {
+        paymentId: racePayment.id,
+        idempotencyKey: randomUUID(),
+        externalOrderId: raceOrderId,
+        checkoutUrl: "https://www.mercadopago.com.br/checkout/race",
+        providerStatus: "created",
+      },
+    });
+
+    let resolveCancellation!: (value: unknown) => void;
+    mocks.cancelMercadoPagoOrder.mockImplementation(
+      () => new Promise((resolve) => { resolveCancellation = resolve; })
+    );
+    mocks.getMercadoPagoOrder
+      .mockResolvedValueOnce({
+        id: raceOrderId,
+        type: "online",
+        status: "created",
+        status_detail: "created",
+        external_reference: racePayment.id,
+        total_amount: "67.40",
+      })
+      .mockResolvedValueOnce({
+        id: raceOrderId,
+        type: "online",
+        status: "processed",
+        status_detail: "accredited",
+        external_reference: racePayment.id,
+        total_amount: "67.40",
+        total_paid_amount: "67.40",
+        currency_id: "BRL",
+        last_updated_date: new Date().toISOString(),
+        transactions: {
+          payments: [{
+            id: "MP-PAYMENT-CANCEL-RACE",
+            status: "processed",
+            status_detail: "accredited",
+          }],
+        },
+      });
+
+    const cancellationPromise = apiRequest(
+      `/api/payments/${racePayment.id}/cancel`,
+      createToken(adminUserId, "ADMIN"),
+      { method: "PATCH" }
+    );
+
+    await vi.waitFor(() => {
+      expect(mocks.cancelMercadoPagoOrder).toHaveBeenCalledOnce();
+    });
+
+    const webhookResponse = await apiRequest(
+      `/api/payments/mercado-pago/webhook?data.id=${raceOrderId}`,
+      undefined,
+      webhookRequest(raceOrderId, `evt-${randomUUID()}`)
+    );
+    expect(webhookResponse.status).toBe(200);
+
+    const paidDuringRace = await prisma.payment.findUniqueOrThrow({
+      where: { id: racePayment.id },
+    });
+    expect(paidDuringRace.status).toBe("PAID");
+
+    resolveCancellation({
+      id: raceOrderId,
+      type: "online",
+      status: "canceled",
+      status_detail: "canceled",
+      external_reference: racePayment.id,
+      total_amount: "67.40",
+    });
+
+    const cancellationResponse = await cancellationPromise;
+    expect(cancellationResponse.status).toBe(409);
+    expect(await cancellationResponse.json()).toMatchObject({
+      success: false,
+      code: "PAYMENT_NOT_CANCELLABLE",
+    });
+
+    const finalPayment = await prisma.payment.findUniqueOrThrow({
+      where: { id: racePayment.id },
+    });
+    expect(finalPayment.status).toBe("PAID");
+
+    const finalAttempt = await prisma.paymentCheckoutAttempt.findFirstOrThrow({
+      where: { paymentId: racePayment.id },
+    });
+    expect(finalAttempt.providerStatus).toBe("processed");
+    expect(finalAttempt.providerPaymentId).toBe("MP-PAYMENT-CANCEL-RACE");
   });
 
 });
