@@ -8,6 +8,7 @@ import { ProtectedRoute } from "./ProtectedRoute";
 
 import Login from "../pages/Login/login";
 import GymRegistration from "../pages/GymRegistration";
+import GymProfilePage from "../pages/GymProfile";
 import Dashboard from "../pages/Dashboard";
 import FinancialDashboard from "../pages/FinancialDashboard";
 import Students from "../pages/Students";
@@ -41,6 +42,11 @@ export function AppRoutes() {
         <Route path="/accept-invitation" element={<AcceptInvitation />} />
         <Route path="/instructor-registration" element={<InstructorRegistration />} />
         <Route path="/student-registration" element={<StudentRegistration />} />
+
+        <Route
+          path="/gym-profile"
+          element={<ProtectedRoute allowedRoles={["ADMIN"]}><GymProfilePage /></ProtectedRoute>}
+        />
 
         <Route
           path="/dashboard"
