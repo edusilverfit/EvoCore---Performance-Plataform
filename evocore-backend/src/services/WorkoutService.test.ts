@@ -16,8 +16,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../lib/prisma", () => ({
   prisma: {
-    student: { findUnique: mocks.findStudent },
-    instructor: { findUnique: mocks.findInstructor },
+    student: { findFirst: mocks.findStudent },
+    instructor: { findFirst: mocks.findInstructor },
     workout: { findFirst: mocks.findWorkout },
     workoutSession: { count: mocks.countWorkoutSessions },
     $transaction: mocks.transaction,
@@ -225,7 +225,7 @@ describe("WorkoutService", () => {
     const result = await new WorkoutService().findById("workout-1", { id: "admin-1", role: "ADMIN" });
 
     expect(result).toEqual(workout);
-    expect(mocks.findByIdWorkout).toHaveBeenCalledWith("workout-1");
+    expect(mocks.findByIdWorkout).toHaveBeenCalledWith("workout-1", null);
   });
 
   it("preserves workouts that have session history", async () => {
@@ -240,7 +240,7 @@ describe("WorkoutService", () => {
   it("deletes a workout by ID when no sessions exist", async () => {
     const result = await new WorkoutService().delete("workout-1", { id: "admin-1", role: "ADMIN" });
 
-    expect(mocks.deleteWorkout).toHaveBeenCalledWith("workout-1");
+    expect(mocks.deleteWorkout).toHaveBeenCalledWith("workout-1", null);
     expect(result).toEqual({ id: "workout-1" });
   });
 });
