@@ -37,7 +37,8 @@ export class EnrollmentController {
 
     const enrollment =
       await createEnrollmentService(
-        data
+        data,
+        req.tenant?.gymId ?? null
       );
 
     return res.status(201).json({
@@ -71,7 +72,8 @@ export class EnrollmentController {
 
     const enrollment =
       await cancelEnrollmentService(
-        id
+        id,
+        req.tenant?.gymId ?? null
       );
 
     return res.status(200).json({
