@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   enrollmentFindMany: vi.fn(),
 }));
 
-vi.mock("../../lib/prisma", () => ({
+vi.mock("../lib/prisma", () => ({
   prisma: {
     payment: {
       findMany: mocks.paymentFindMany,
