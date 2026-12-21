@@ -39,6 +39,10 @@ vi.mock("../pages/FinancialDashboard", () => ({
   default: () => <div>Financial Dashboard Page</div>,
 }));
 
+vi.mock("../pages/OperationsHealth", () => ({
+  default: () => <div>Operations Health Page</div>,
+}));
+
 vi.mock("../pages/Students", () => ({
   default: () => <div>Students Page</div>,
 }));
@@ -152,6 +156,12 @@ describe("AppRoutes", () => {
   it("should render Dashboard at /dashboard", () => {
     renderAtRoute("/dashboard");
     expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
+    expect(screen.getByTestId("protected-route")).toHaveAttribute("data-roles", "ADMIN");
+  });
+
+  it("should render Operations Health at /operations-health for administrators", () => {
+    renderAtRoute("/operations-health");
+    expect(screen.getByText("Operations Health Page")).toBeInTheDocument();
     expect(screen.getByTestId("protected-route")).toHaveAttribute("data-roles", "ADMIN");
   });
 

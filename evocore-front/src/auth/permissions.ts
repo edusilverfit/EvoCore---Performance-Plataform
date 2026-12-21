@@ -21,6 +21,7 @@ function isAppRole(value: unknown): value is AppRole {
 export const routePermissions = {
   dashboard: ["ADMIN"],
   financialDashboard: ["ADMIN"],
+  operationsHealth: ["ADMIN"],
   students: ["ADMIN"],
   studentPortal: ["STUDENT"],
   studentProfile: ["ADMIN"],
@@ -42,10 +43,7 @@ const defaultRoutes: Record<AppRole, string> = {
   STUDENT: "/student-portal",
 };
 
-export function roleCanAccess(
-  allowedRoles: readonly AppRole[],
-  role: AppRole
-) {
+export function roleCanAccess(allowedRoles: readonly AppRole[], role: AppRole) {
   return allowedRoles.some((allowedRole) => allowedRole === role);
 }
 
@@ -57,11 +55,8 @@ export function getStoredUser(): StoredUser | null {
   if (!localStorage.getItem("token")) return null;
 
   try {
-    const storedUser: unknown = JSON.parse(
-      localStorage.getItem("user") ?? "null"
-    );
+    const storedUser: unknown = JSON.parse(localStorage.getItem("user") ?? "null");
     if (!storedUser || typeof storedUser !== "object") return null;
-
     const user = storedUser as Record<string, unknown>;
     if (!isAppRole(user.role)) return null;
 
