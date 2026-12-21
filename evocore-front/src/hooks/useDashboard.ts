@@ -45,6 +45,18 @@ export interface DashboardData {
       };
     };
   }[];
+  paymentReconciliationItems: {
+    id: string;
+    reason: string | null;
+    updatedAt: string;
+    payment: {
+      id: string;
+      amount: number | string;
+      status: string;
+      dueDate: string;
+      studentName: string;
+    };
+  }[];
   monthlyRevenueHistory: {
     month: string;
     revenue: number;
