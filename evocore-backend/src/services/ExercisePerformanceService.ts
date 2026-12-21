@@ -91,7 +91,7 @@ export class ExercisePerformanceService {
           },
         },
       },
-      select: { id: true, workoutId: true, studentId: true, workout: { select: { studentId: true } } },
+      select: { id: true, workoutId: true, workout: { select: { studentId: true } } },
     });
     if (!exercise) {
       throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
