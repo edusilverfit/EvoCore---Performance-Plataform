@@ -50,7 +50,7 @@ function token(role: string) {
     id: "user-1",
     role,
     active: true,
-    gyms: [],
+    gyms: role === "ADMIN" ? [{ id: "gym-1" }] : [],
   });
 
   return jwt.sign({ id: "user-1", role, sid: "session-user-1" }, process.env.JWT_SECRET!);
