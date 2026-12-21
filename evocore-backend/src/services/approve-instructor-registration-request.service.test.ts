@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../lib/prisma", () => ({
   prisma: {
     instructorRegistrationRequest: {
-      findUnique: mocks.findRequest,
+      findFirst: mocks.findRequest,
     },
     user: {
       findUnique: mocks.findUser,
@@ -27,6 +27,7 @@ vi.mock("../lib/prisma", () => ({
 describe("approveInstructorRegistrationRequest", () => {
   const requestId = "request-1";
   const reviewedById = "admin-1";
+  const gymId = "gym-a";
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -88,12 +89,13 @@ describe("approveInstructorRegistrationRequest", () => {
     const result = await approveInstructorRegistrationRequest({
       requestId,
       reviewedById,
+      gymId,
     });
 
     const after = Date.now();
 
     expect(mocks.findRequest).toHaveBeenCalledWith({
-      where: { id: requestId },
+      where: { id: requestId, gymId },
     });
 
     expect(mocks.findUser).toHaveBeenCalledWith({
@@ -121,6 +123,7 @@ describe("approveInstructorRegistrationRequest", () => {
       data: {
         userId: "user-1",
         specialty: "Musculação",
+        gymId,
       },
     });
 
