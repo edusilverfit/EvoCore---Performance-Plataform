@@ -7,7 +7,8 @@
     "prisma:generate": "prisma generate",
     "dev": "tsx watch src/server.ts",
     "prisma:deploy": "node scripts/baseline-existing-db.mjs && prisma migrate deploy",
-    "test:integration": "vitest run --config vitest.integration.config.ts"
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "backup:media-restore-drill": "tsx scripts/backup-media-restore-drill.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
