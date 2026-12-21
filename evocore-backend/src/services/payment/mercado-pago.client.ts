@@ -43,6 +43,13 @@ export interface MercadoPagoOrder {
   };
 }
 
+function amountToCents(value: string): number | null {
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount > 0
+    ? Math.round(amount * 100)
+    : null;
+}
+
 function getAccessToken() {
   const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim();
 
@@ -123,8 +130,15 @@ export async function createMercadoPagoOrder(input: {
 
     const order = response.data;
 
+    const requestedAmountCents = amountToCents(input.amount);
+    const returnedAmountCents = amountToCents(order.total_amount);
+
     if (
       !order.id ||
+      order.type !== "online" ||
+      order.external_reference !== input.paymentId ||
+      requestedAmountCents === null ||
+      returnedAmountCents !== requestedAmountCents ||
       typeof order.checkout_url !== "string" ||
       !isTrustedCheckoutUrl(order.checkout_url)
     ) {
