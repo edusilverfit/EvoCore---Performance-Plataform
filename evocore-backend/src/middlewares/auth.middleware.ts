@@ -99,12 +99,12 @@ export async function authMiddleware(
     return next(new AppError("Sessão inválida ou encerrada.", 401, "SESSION_REVOKED"));
   }
 
-  // Resolve tenant membership from the database; never trust the client header alone.
   const requestedGymId = req.headers["x-gym-id"];
   if (Array.isArray(requestedGymId) || (requestedGymId && (requestedGymId.length > 100 || requestedGymId.trim() !== requestedGymId))) {
     return next(new AppError("Contexto de academia inválido.", 400, "INVALID_GYM_CONTEXT"));
   }
 
+  // Resolve every tenant membership from the database; never trust the client header alone.
   let accessibleGymIds = (user.gyms ?? []).map((gym) => gym.id);
 
   try {
@@ -125,6 +125,18 @@ export async function authMiddleware(
     return next(error);
   }
 
+  // Fail closed for legacy/orphaned accounts: no authenticated session may proceed
+  // without an explicit tenant association in the database.
+  if (accessibleGymIds.length === 0) {
+    return next(
+      new AppError(
+        "Esta conta não está vinculada a uma academia. Solicite a regularização do cadastro.",
+        403,
+        "GYM_NOT_ASSOCIATED"
+      )
+    );
+  }
+
   let activeGymId: string | null = null;
   if (requestedGymId) {
     if (!accessibleGymIds.includes(requestedGymId)) {
@@ -137,8 +149,6 @@ export async function authMiddleware(
     return next(new AppError("Selecione a academia para continuar.", 409, "GYM_CONTEXT_REQUIRED"));
   }
 
-  // Accounts without a gym remain in compatibility mode during the staged migration.
-  // Tenant-scoped data access will be enabled only after legacy records are backfilled.
   req.user = {
     id: user.id,
     role: user.role,

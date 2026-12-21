@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   sendMessage: vi.fn(),
   findUser: vi.fn(),
   findSession: vi.fn(),
+  findInstructor: vi.fn(),
+  findStudent: vi.fn(),
 }));
 
 vi.mock("../ai.service", () => ({
@@ -33,8 +35,8 @@ vi.mock("../../lib/prisma", () => ({
     userSession: {
       findFirst: mocks.findSession,
     },
-    instructor: { findUnique: vi.fn() },
-    student: { findUnique: vi.fn() },
+    instructor: { findUnique: mocks.findInstructor },
+    student: { findUnique: mocks.findStudent },
   },
 }));
 
@@ -50,7 +52,7 @@ function token(role: string) {
     id: "user-1",
     role,
     active: true,
-    gyms: [],
+    gyms: role === "ADMIN" ? [{ id: "gym-1" }] : [],
   });
 
   return jwt.sign({ id: "user-1", role, sid: "session-user-1" }, process.env.JWT_SECRET!);
@@ -59,6 +61,8 @@ function token(role: string) {
 beforeEach(async () => {
   vi.stubEnv("JWT_SECRET", "test-secret-for-ai-routes");
   mocks.findUser.mockResolvedValue(null);
+  mocks.findInstructor.mockResolvedValue({ gymId: "gym-1" });
+  mocks.findStudent.mockResolvedValue({ gymId: "gym-1" });
   mocks.findSession.mockImplementation(async ({ where }: {
     where: {
       id: string;

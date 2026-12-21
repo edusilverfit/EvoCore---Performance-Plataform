@@ -23,6 +23,7 @@ let studentIds: string[] = [];
 let studentRecordIds: string[] = [];
 let planId = "";
 let enrollmentId = "";
+let gymId = "";
 const planName = `Plan management ${randomUUID()}`;
 
 function token(id: string, role: "ADMIN" | "STUDENT") {
@@ -42,7 +43,7 @@ async function createStudent(index: number) {
   });
   studentIds.push(user.id);
   const student = await prisma.student.create({
-    data: { userId: user.id, active: true },
+    data: { userId: user.id, active: true, gymId },
     select: { id: true },
   });
   studentRecordIds.push(student.id);
@@ -62,6 +63,8 @@ function json(method: string, data: unknown): RequestInit {
 describe("PostgreSQL integration: membership plan management", () => {
   beforeAll(async () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
+    const gym = await prisma.gym.create({ data: { name: `Membership integration gym ${randomUUID()}` }, select: { id: true } });
+    gymId = gym.id;
     const admin = await prisma.user.create({
       data: {
         name: "Plan Management Admin",
@@ -73,6 +76,7 @@ describe("PostgreSQL integration: membership plan management", () => {
       select: { id: true },
     });
     adminId = admin.id;
+    await prisma.user.update({ where: { id: adminId }, data: { gyms: { connect: { id: gymId } } } });
     await createStudent(1);
     await createStudent(2);
 
@@ -108,6 +112,7 @@ describe("PostgreSQL integration: membership plan management", () => {
       if (planId) await prisma.membershipPlan.deleteMany({ where: { id: planId } });
       const ids = [adminId, ...studentIds].filter(Boolean);
       if (ids.length) await prisma.user.deleteMany({ where: { id: { in: ids } } });
+      if (gymId) await prisma.gym.delete({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
@@ -223,7 +228,7 @@ describe("PostgreSQL integration: membership plan management", () => {
     } finally {
       await prisma.student.updateMany({
         where: { id: { in: studentRecordIds } },
-        data: { gymId: null },
+        data: { gymId },
       });
       await prisma.membershipPlan.deleteMany({ where: { id: { in: [planA.id, planB.id] } } });
       await prisma.gym.deleteMany({ where: { id: { in: [gymA.id, gymB.id] } } });

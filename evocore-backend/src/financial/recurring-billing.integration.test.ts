@@ -32,6 +32,7 @@ let studentUserId = "";
 let studentId = "";
 let planId = "";
 let enrollmentId = "";
+let gymId = "";
 
 const planName = `Recurring billing plan ${randomUUID()}`;
 
@@ -79,6 +80,8 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
   beforeAll(async () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
 
+    const gym = await prisma.gym.create({ data: { name: `Recurring billing gym ${randomUUID()}` }, select: { id: true } });
+    gymId = gym.id;
     adminUserId = await createUser("Recurring Billing Admin", "ADMIN");
     studentUserId = await createUser("Recurring Billing Student", "STUDENT");
 
@@ -91,6 +94,8 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
       select: { id: true },
     });
     studentId = student.id;
+    await prisma.user.update({ where: { id: adminUserId }, data: { gyms: { connect: { id: gymId } } } });
+    await prisma.student.update({ where: { id: studentId }, data: { gymId } });
 
     const app = express();
     app.use(requestIdMiddleware);
@@ -141,6 +146,7 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
       if (userIds.length) {
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
+      if (gymId) await prisma.gym.delete({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
