@@ -1,6 +1,7 @@
 import { AutomaticBackupService } from "./automatic-backup.service";
 import { requireBackupEncryptionKey } from "./backup-crypto";
 import { EmailService } from "../EmailService";
+import { createBackupRun, updateBackupRun, updateBackupRunAttempt } from "./backup-history.service";
 import {
   recordBackupFailed,
   recordBackupStarted,
@@ -93,15 +94,18 @@ export function startBackupScheduler(
     const startedAt = Date.now();
     let attempt = 0;
     let finalError: unknown;
+    const persistedRunId = await createBackupRun();
 
     try {
       while (true) {
         attempt += 1;
         recordBackupStarted(attempt);
+        await updateBackupRunAttempt(persistedRunId, attempt);
         try {
           const result = await runBackup();
           const durationMs = Date.now() - startedAt;
           recordBackupSucceeded(durationMs);
+          await updateBackupRun(persistedRunId, "SUCCEEDED", { attemptCount: attempt, durationMs });
           logBackupEvent("info", "backup_succeeded", {
             durationMs,
             attempt,
@@ -123,7 +127,9 @@ export function startBackupScheduler(
             error: errorMessage(error).slice(0, 1000),
           });
           if (!retryable) {
-            recordBackupFailed(Date.now() - startedAt);
+            const durationMs = Date.now() - startedAt;
+            recordBackupFailed(durationMs);
+            await updateBackupRun(persistedRunId, "FAILED", { attemptCount: attempt, durationMs, error });
             break;
           }
           await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
