@@ -43,7 +43,7 @@ describe("authMiddleware", () => {
       id: "user-1",
       role: "ADMIN",
       active: true,
-      gyms: [],
+      gyms: [{ id: "gym-1" }],
     } as never);
   });
 
