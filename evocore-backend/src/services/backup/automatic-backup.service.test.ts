@@ -97,7 +97,7 @@ describe("AutomaticBackupService", () => {
     expect(firstRun.mediaFilesWritten).toBe(1);
     expect(mocks.spawn).toHaveBeenCalledWith(
       "pg_dump",
-      ["--format=custom", "--no-owner", "--no-acl"],
+      expect.arrayContaining(["--format=custom", "--no-owner", "--no-acl", "--dbname"]),
       expect.objectContaining({ windowsHide: true })
     );
     expect(mocks.listResources).toHaveBeenCalledWith(
@@ -355,12 +355,7 @@ it("uses default PostgreSQL connection settings when optional values are absent"
     expect.any(Array),
     expect.objectContaining({
       env: expect.objectContaining({
-        PGHOST: "db.example.test",
-        PGPORT: "5432",
-        PGUSER: "backup-user",
         PGPASSWORD: "secret",
-        PGDATABASE: "evocore",
-        PGSSLMODE: "require",
         PGCONNECT_TIMEOUT: "30",
       }),
     })
@@ -379,13 +374,14 @@ it("decodes PostgreSQL connection credentials and options", async () => {
     "pg_dump",
     expect.any(Array),
     expect.objectContaining({
+      args: expect.arrayContaining([
+        expect.stringContaining("postgresql://backup%40user@db.example.test:5433/evocore?sslmode=disable&options=--search_path%3Devocore"),
+      ]),
       env: expect.objectContaining({
-        PGPORT: "5433",
-        PGUSER: "backup@user",
         PGPASSWORD: "p@ss:word",
-        PGSSLMODE: "disable",
-        PGOPTIONS: "--search_path=evocore",
+        PGCONNECT_TIMEOUT: "30",
       }),
+
     })
   );
 });
