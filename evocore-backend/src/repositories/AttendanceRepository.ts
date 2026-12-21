@@ -20,7 +20,7 @@ export class AttendanceRepository {
       const scopedStudent = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id
         FROM students
-        WHERE id = ${studentId} AND gym_id = ${gymId}
+        WHERE id = ${studentId} AND "gymId" = ${gymId}
         FOR UPDATE
       `;
 
@@ -62,7 +62,7 @@ export class AttendanceRepository {
 
   async countByStudent(studentId: string, gymId: string) {
     return prisma.attendance.count({
-      where: { studentId, student: { is: { gymId } } },
+      where: { studentId, gymId, student: { is: { gymId } } },
     });
   }
 
@@ -105,6 +105,7 @@ export class AttendanceRepository {
   async countToday(instructorUserId?: string, gymId: string | null = null) {
     return prisma.attendance.count({
       where: {
+        gymId,
         checkInAt: getDayRange(),
         student: {
           is: {
