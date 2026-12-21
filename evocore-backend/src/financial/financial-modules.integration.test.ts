@@ -31,6 +31,7 @@ let enrollmentId = "";
 let paidPaymentId = "";
 let overduePaymentId = "";
 let cancelledPaymentId = "";
+let gymId = "";
 
 const planName = `Financial integration plan ${randomUUID()}`;
 
@@ -78,6 +79,8 @@ describe("PostgreSQL integration: financial modules", () => {
   beforeAll(async () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
 
+    const gym = await prisma.gym.create({ data: { name: `Financial integration gym ${randomUUID()}` }, select: { id: true } });
+    gymId = gym.id;
     adminUserId = await createUser("Financial Admin", "ADMIN");
     instructorUserId = await createUser("Financial Instructor", "INSTRUCTOR");
     studentUserId = await createUser("Financial Student", "STUDENT");
@@ -91,6 +94,9 @@ describe("PostgreSQL integration: financial modules", () => {
       select: { id: true },
     });
     studentId = student.id;
+    await prisma.user.update({ where: { id: adminUserId }, data: { gyms: { connect: { id: gymId } } } });
+    await prisma.instructor.create({ data: { userId: instructorUserId, gymId } });
+    await prisma.student.update({ where: { id: studentId }, data: { gymId } });
 
     const app = express();
     app.use(requestIdMiddleware);
@@ -141,8 +147,10 @@ describe("PostgreSQL integration: financial modules", () => {
       }
 
       if (userIds.length) {
+        await prisma.instructor.deleteMany({ where: { userId: { in: userIds } } });
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
+      if (gymId) await prisma.gym.delete({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
