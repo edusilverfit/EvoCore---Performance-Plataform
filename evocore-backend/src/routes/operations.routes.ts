@@ -5,6 +5,7 @@ import { authorize } from "../middlewares/authorize.middleware";
 import { getBackupHealthState } from "../services/backup/backup-health-state";
 
 const operationsRoutes = Router();
+const MAX_BACKUP_RUN_DURATION_MS = 2 * 60 * 60 * 1000;
 
 operationsRoutes.get("/health", authMiddleware, authorize(["ADMIN"]), async (_req, res) => {
   let databaseStatus: "available" | "unavailable" = "available";
@@ -29,11 +30,17 @@ operationsRoutes.get("/health", authMiddleware, authorize(["ADMIN"]), async (_re
   } catch {
     // The database health check below reports database availability; the in-memory state remains a fallback.
   }
+  const latestRunStartedAt = latestRun?.startedAt?.getTime?.() ?? null;
+  const latestRunIsStale = latestRun?.status === "RUNNING" &&
+    latestRunStartedAt !== null &&
+    Date.now() - latestRunStartedAt > MAX_BACKUP_RUN_DURATION_MS;
   const backup = {
     ...memoryBackup,
-    status: latestRun
-      ? latestRun.status.toLowerCase()
-      : memoryBackup.status,
+    status: latestRunIsStale
+      ? "failed"
+      : latestRun
+        ? latestRun.status.toLowerCase()
+        : memoryBackup.status,
     lastStartedAt: latestRun?.startedAt?.toISOString?.() ?? memoryBackup.lastStartedAt,
     lastFinishedAt: latestRun?.finishedAt?.toISOString?.() ?? memoryBackup.lastFinishedAt,
     lastSuccessAt: latestSuccess?.finishedAt?.toISOString?.() ?? memoryBackup.lastSuccessAt,
@@ -76,6 +83,7 @@ operationsRoutes.get("/health", authMiddleware, authorize(["ADMIN"]), async (_re
       notes: [
         "O histórico persistido permanece disponível após reinicializações; o estado de execução atual também é mantido em memória.",
         "A disponibilidade do armazenamento remoto indica apenas que as variáveis necessárias estão configuradas; não representa um teste ativo de upload.",
+        ...(latestRunIsStale ? ["Uma execução de backup permaneceu em andamento por mais de duas horas e foi sinalizada como falha presumida."] : []),
       ],
     },
   });
