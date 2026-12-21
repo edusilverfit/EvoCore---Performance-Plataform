@@ -49,7 +49,20 @@ describe("tenant-scoped listings", () => {
 
     expect(mocks.paymentFindMany).toHaveBeenCalledWith({
       where: { gymId: "gym-b", status: "PENDING" },
-      include: { student: { include: { user: true } } },
+      include: {
+        student: {
+          select: {
+            id: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
+        },
+      },
     });
   });
 
