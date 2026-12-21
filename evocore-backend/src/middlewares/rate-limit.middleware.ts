@@ -30,7 +30,7 @@ function hashKey(scope: string, key: string): string {
 }
 
 async function incrementBucket(key: string, windowMs: number): Promise<RateLimitBucket> {
-  const rows = await prisma.$queryRaw<RateLimitBucket[]>\`
+  const rows = await prisma.$queryRaw<RateLimitBucket[]>`
     INSERT INTO auth_rate_limit_buckets (key, count, window_started_at, expires_at)
     VALUES (${key}, 1, NOW(), NOW() + (${windowMs} * INTERVAL '1 millisecond'))
     ON CONFLICT (key) DO UPDATE SET
@@ -46,7 +46,7 @@ async function incrementBucket(key: string, windowMs: number): Promise<RateLimit
       END,
       expires_at = NOW() + (${windowMs} * INTERVAL '1 millisecond')
     RETURNING count, window_started_at
-  \`;
+  `;
 
   if (!rows[0]) throw new Error("Rate limit bucket was not returned.");
   return { count: Number(rows[0].count), window_started_at: new Date(rows[0].window_started_at) };
@@ -116,7 +116,7 @@ export function createRateLimiter({
       cleanupCounter += 1;
       if (cleanupCounter >= 100) {
         cleanupCounter = 0;
-        void prisma.$executeRaw\`DELETE FROM auth_rate_limit_buckets WHERE expires_at <= NOW()\`.catch(() => {
+        void prisma.$executeRaw`DELETE FROM auth_rate_limit_buckets WHERE expires_at <= NOW()`.catch(() => {
           // Cleanup is best-effort; request enforcement remains atomic in PostgreSQL.
         });
       }
