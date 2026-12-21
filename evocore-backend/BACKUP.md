@@ -2,6 +2,12 @@
 
 The backend runs an encrypted database backup at startup and every hour while the process is running. It also syncs images from the Cloudinary `evocore/` folder. Database dumps and Cloudinary media are kept locally for seven days by default. When Neon Object Storage is configured, encrypted database dumps, encrypted media, and manifests are also uploaded to a private S3-compatible bucket. Remote synchronization must complete before the backup run is reported as successful.
 
+## Monitoring and retry behavior
+
+The scheduler emits one-line JSON events to the application log with an ISO-8601 timestamp, event name, duration, attempt number, and media counts when available. Events include `backup_succeeded`, `backup_retry_scheduled`, and `backup_failed`. Error messages are truncated and connection credentials are never logged.
+
+A single retry is attempted after a five-second backoff for likely transient network, connection, rate-limit, and HTTP 5xx failures. Configuration errors, authentication/permission failures, and PostgreSQL server-parameter errors are not retried automatically. The hourly scheduler prevents overlapping runs. A failed run remains visible as `backup_failed` in Railway logs; alert delivery to an external email or paging destination is not configured by this change.
+
 Configure these values in `evocore-backend/.env`:
 
 ```env
@@ -44,12 +50,11 @@ npm run backup:decrypt -- "backups/database/<backup-file>.dump.enc"
 Restore the decrypted custom-format dump into an empty PostgreSQL database using the matching `pg_restore` client:
 
 ```powershell
-$env:PGDATABASE = $env:DATABASE_URL
+$env.PGDATABASE = $env.DATABASE_URL
 pg_restore --no-owner --no-acl --dbname="$env:PGDATABASE" "backups/database/<backup-file>.dump.enc.dump"
 ```
 
 The decrypted file contains sensitive data. Store and remove it securely after restoration. Local backups do not protect against loss of the server itself. Remote backups are the off-site copy; periodically test downloading, decrypting, and restoring a database dump and the media manifest in an isolated environment before relying on them for disaster recovery.
-
 
 ## Cloudinary media restore drill
 
