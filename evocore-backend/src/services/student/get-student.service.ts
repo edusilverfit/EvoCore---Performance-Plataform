@@ -7,7 +7,16 @@ export async function getStudentService(id: string, gymId: string | null = null)
       id,
       gymId,
     },
-    include: {
+    select: {
+      id: true,
+      userId: true,
+      phone: true,
+      birthDate: true,
+      address: true,
+      active: true,
+      createdAt: true,
+      updatedAt: true,
+      gymId: true,
       user: {
         select: {
           id: true,
@@ -84,11 +93,8 @@ export async function getStudentService(id: string, gymId: string | null = null)
   });
 
   if (!student) {
-    throw new AppError(
-  "Aluno não encontrado.",
-  404
-);
-}
+    throw new AppError("Aluno não encontrado.", 404);
+  }
 
   return student;
 }
