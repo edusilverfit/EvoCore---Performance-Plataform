@@ -119,6 +119,46 @@ describe("AutomaticBackupService", () => {
     expect(mocks.spawn).toHaveBeenCalledTimes(2);
   });
 
+  it("uploads encrypted database, media, and manifests when remote storage is required", async () => {
+    vi.stubEnv("AWS_ENDPOINT_URL_S3", "https://storage.example.test");
+    vi.stubEnv("AWS_REGION", "us-east-2");
+    vi.stubEnv("AWS_ACCESS_KEY_ID", "test-access-key");
+    vi.stubEnv("AWS_SECRET_ACCESS_KEY", "test-secret-key");
+    vi.stubEnv("BACKUP_S3_BUCKET", "evocore-backups");
+    vi.stubEnv("BACKUP_REMOTE_REQUIRED", "true");
+
+    const remoteMethods: string[] = [];
+    const cloudinaryImage = Buffer.from("cloudinary image");
+    mocks.fetch.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("storage.example.test")) {
+        const method = init?.method ?? "GET";
+        remoteMethods.push(method);
+        if (method === "GET") {
+          return new Response(
+            "<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>",
+            { status: 200 }
+          );
+        }
+        return new Response(null, { status: 200 });
+      }
+
+      return {
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => cloudinaryImage.buffer.slice(
+          cloudinaryImage.byteOffset,
+          cloudinaryImage.byteOffset + cloudinaryImage.byteLength
+        ),
+      } as Response;
+    });
+
+    const service = new AutomaticBackupService();
+    await service.runBackup();
+
+    expect(remoteMethods.filter((method) => method === "PUT")).toHaveLength(3);
+    expect(remoteMethods).toContain("GET");
+  });
+
   it("rejects backup when encryption key is missing", async () => {
   vi.stubEnv("BACKUP_ENCRYPTION_KEY", "");
 
