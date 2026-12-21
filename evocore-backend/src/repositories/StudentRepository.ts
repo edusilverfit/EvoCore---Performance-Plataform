@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 
 const studentAccessInclude = (now: Date) => ({
@@ -18,11 +19,11 @@ const studentAccessInclude = (now: Date) => ({
   },
   payments: {
     where: {
-      status: { in: ["OVERDUE", "PENDING"] as const },
+      status: { in: ["OVERDUE", "PENDING"] },
       dueDate: { lt: now },
     },
   },
-});
+} satisfies Prisma.StudentInclude);
 
 export class StudentRepository {
   async findById(id: string, gymId: string) {
