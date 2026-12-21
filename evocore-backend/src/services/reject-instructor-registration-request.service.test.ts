@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../lib/prisma", () => ({
   prisma: {
     instructorRegistrationRequest: {
+      findFirst: mocks.findRequest,
       findUnique: mocks.findRequest,
       updateMany: mocks.updateMany,
     },
@@ -18,6 +19,7 @@ vi.mock("../lib/prisma", () => ({
 describe("rejectInstructorRegistrationRequest", () => {
   const requestId = "request-1";
   const reviewedById = "admin-1";
+  const gymId = "gym-a";
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -25,6 +27,7 @@ describe("rejectInstructorRegistrationRequest", () => {
     mocks.findRequest
       .mockResolvedValueOnce({
         id: requestId,
+        gymId,
         status: "PENDING",
       })
       .mockResolvedValueOnce({
@@ -45,11 +48,11 @@ describe("rejectInstructorRegistrationRequest", () => {
     const result = await rejectInstructorRegistrationRequest({
       requestId,
       reviewedById,
+      gymId,
     });
 
     expect(mocks.findRequest).toHaveBeenNthCalledWith(1, {
-      where: { id: requestId },
-      select: { id: true, status: true },
+      where: { id: requestId, gymId },
     });
 
     expect(mocks.updateMany).toHaveBeenCalledWith({
