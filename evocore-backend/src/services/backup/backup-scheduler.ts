@@ -1,5 +1,6 @@
 import { AutomaticBackupService } from "./automatic-backup.service";
 import { requireBackupEncryptionKey } from "./backup-crypto";
+import { EmailService } from "../EmailService";
 
 const BACKUP_INTERVAL_MS = 60 * 60 * 1000;
 const RETRY_DELAY_MS = 5_000;
@@ -29,6 +30,39 @@ function logBackupEvent(
   logger(payload);
 }
 
+async function sendBackupFailureAlert(error: unknown, attempt: number): Promise<void> {
+  const recipient = process.env.BACKUP_ALERT_EMAIL?.trim();
+  if (!recipient) {
+    logBackupEvent("warn", "backup_alert_skipped", {
+      reason: "BACKUP_ALERT_EMAIL is not configured",
+    });
+    return;
+  }
+
+  const occurredAt = new Date().toISOString();
+  const summary = errorMessage(error).slice(0, 500);
+  try {
+    await EmailService.send({
+      to: recipient,
+      subject: "[EvoCore] Falha no backup automático",
+      text: [
+        "O backup automático do EvoCore falhou após esgotar as tentativas configuradas.",
+        `Horário: ${occurredAt}`,
+        `Tentativas: ${attempt}`,
+        `Resumo: ${summary}`,
+        "Verifique os logs do serviço de produção na Railway.",
+      ].join("\n"),
+      html: `<h2>Falha no backup automático do EvoCore</h2><p>O backup falhou após esgotar as tentativas configuradas.</p><p><strong>Horário:</strong> ${occurredAt}<br/><strong>Tentativas:</strong> ${attempt}</p><p><strong>Resumo:</strong> ${summary.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[character] ?? character))}</p><p>Verifique os logs do serviço de produção na Railway.</p>`,
+    });
+    logBackupEvent("info", "backup_alert_sent", { attempt });
+  } catch (alertError) {
+    logBackupEvent("error", "backup_alert_failed", {
+      attempt,
+      error: errorMessage(alertError).slice(0, 500),
+    });
+  }
+}
+
 export function startBackupScheduler(
   runBackup: () => Promise<unknown> = () =>
     new AutomaticBackupService().runBackup()
@@ -52,6 +86,7 @@ export function startBackupScheduler(
     running = true;
     const startedAt = Date.now();
     let attempt = 0;
+    let finalError: unknown;
 
     try {
       while (true) {
@@ -70,6 +105,7 @@ export function startBackupScheduler(
           });
           break;
         } catch (error) {
+          finalError = error;
           const retryable = isTransientBackupError(error) && attempt <= MAX_RETRIES;
           logBackupEvent(retryable ? "warn" : "error", retryable ? "backup_retry_scheduled" : "backup_failed", {
             durationMs: Date.now() - startedAt,
@@ -80,6 +116,10 @@ export function startBackupScheduler(
           if (!retryable) break;
           await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
         }
+      }
+
+      if (finalError !== undefined) {
+        await sendBackupFailureAlert(finalError, attempt);
       }
     } finally {
       running = false;
