@@ -20,6 +20,9 @@ import { syncBackupFilesToRemote } from "./backup-remote-storage";
 
 interface CloudinaryAsset {
   asset_id: string;
+  public_id: string;
+  resource_type: string;
+  type: string;
   format: string;
   secure_url: string;
   version: number;
@@ -29,6 +32,9 @@ interface MediaManifest {
   createdAt: string;
   assets: Array<{
     assetId: string;
+    publicId: string;
+    resourceType: string;
+    deliveryType: string;
     version: number;
     format: string;
     fileName: string;
@@ -208,6 +214,9 @@ async function listCloudinaryAssets(): Promise<CloudinaryAsset[]> {
     for (const asset of result.resources ?? []) {
       if (
         typeof asset.asset_id !== "string" ||
+        typeof asset.public_id !== "string" ||
+        typeof asset.resource_type !== "string" ||
+        typeof asset.type !== "string" ||
         typeof asset.secure_url !== "string" ||
         typeof asset.version !== "number" ||
         typeof asset.format !== "string"
@@ -313,6 +322,9 @@ async function createMediaManifest(
 
     manifest.assets.push({
       assetId: asset.asset_id,
+      publicId: asset.public_id,
+      resourceType: asset.resource_type,
+      deliveryType: asset.type,
       version: asset.version,
       format: asset.format,
       fileName,
