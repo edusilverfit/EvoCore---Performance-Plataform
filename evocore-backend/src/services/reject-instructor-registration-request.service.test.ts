@@ -58,6 +58,7 @@ describe("rejectInstructorRegistrationRequest", () => {
     expect(mocks.updateMany).toHaveBeenCalledWith({
       where: {
         id: requestId,
+        gymId,
         status: "PENDING",
       },
       data: {
@@ -90,6 +91,7 @@ describe("rejectInstructorRegistrationRequest", () => {
       rejectInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId,
       })
     ).rejects.toMatchObject({
       statusCode: 404,
@@ -110,6 +112,7 @@ describe("rejectInstructorRegistrationRequest", () => {
       rejectInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId,
       })
     ).rejects.toMatchObject({
       statusCode: 409,
@@ -128,6 +131,7 @@ describe("rejectInstructorRegistrationRequest", () => {
       rejectInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId,
       })
     ).rejects.toMatchObject({
       statusCode: 409,
