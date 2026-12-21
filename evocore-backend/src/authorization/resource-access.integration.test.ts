@@ -1158,6 +1158,12 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       .flatMap((workout: { exercises: Array<{ performances: Array<{ id: string }> }> }) =>
         workout.exercises.flatMap((exercise) => exercise.performances)
       );
-    expect(performanceRecords).toHaveLength(0);
+    const ownPerformanceIds = await prisma.exercisePerformance.findMany({
+      where: { exerciseId: exerciseAId, studentId: studentAId },
+      select: { id: true },
+    });
+    expect(performanceRecords.map((record: { id: string }) => record.id).sort()).toEqual(
+      ownPerformanceIds.map((record) => record.id).sort()
+    );
   });
 });
