@@ -74,6 +74,11 @@ describe("PostgreSQL integration: membership plan management", () => {
       select: { id: true },
     });
     adminId = admin.id;
+    const gym = await prisma.gym.create({
+      data: { name: `Plan management gym ${randomUUID()}`, users: { connect: { id: adminId } } },
+      select: { id: true },
+    });
+    gymId = gym.id;
     await createStudent(1);
     await createStudent(2);
 
@@ -109,6 +114,7 @@ describe("PostgreSQL integration: membership plan management", () => {
       if (planId) await prisma.membershipPlan.deleteMany({ where: { id: planId } });
       const ids = [adminId, ...studentIds].filter(Boolean);
       if (ids.length) await prisma.user.deleteMany({ where: { id: { in: ids } } });
+      if (gymId) await prisma.gym.deleteMany({ where: { id: gymId } });
       if (gymId) await prisma.gym.deleteMany({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
@@ -225,7 +231,7 @@ describe("PostgreSQL integration: membership plan management", () => {
     } finally {
       await prisma.student.updateMany({
         where: { id: { in: studentRecordIds } },
-        data: { gymId: null },
+        data: { gymId },
       });
       await prisma.membershipPlan.deleteMany({ where: { id: { in: [planA.id, planB.id] } } });
       await prisma.gym.deleteMany({ where: { id: { in: [gymA.id, gymB.id] } } });
