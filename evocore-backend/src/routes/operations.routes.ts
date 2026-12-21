@@ -19,10 +19,12 @@ operationsRoutes.get("/health", authMiddleware, authorize(["ADMIN"]), async (_re
   const memoryBackup = getBackupHealthState();
   let latestRun: any = null;
   let latestSuccess: any = null;
+  let latestFailure: any = null;
   try {
-    [latestRun, latestSuccess] = await Promise.all([
+    [latestRun, latestSuccess, latestFailure] = await Promise.all([
       prisma.backupRun.findFirst({ orderBy: { startedAt: "desc" } }),
       prisma.backupRun.findFirst({ where: { status: "SUCCEEDED" }, orderBy: { startedAt: "desc" } }),
+      prisma.backupRun.findFirst({ where: { status: "FAILED" }, orderBy: { startedAt: "desc" } }),
     ]);
   } catch {
     // The database health check below reports database availability; the in-memory state remains a fallback.
@@ -35,9 +37,7 @@ operationsRoutes.get("/health", authMiddleware, authorize(["ADMIN"]), async (_re
     lastStartedAt: latestRun?.startedAt?.toISOString?.() ?? memoryBackup.lastStartedAt,
     lastFinishedAt: latestRun?.finishedAt?.toISOString?.() ?? memoryBackup.lastFinishedAt,
     lastSuccessAt: latestSuccess?.finishedAt?.toISOString?.() ?? memoryBackup.lastSuccessAt,
-    lastFailureAt: latestRun?.status === "FAILED"
-      ? latestRun.finishedAt?.toISOString?.() ?? memoryBackup.lastFailureAt
-      : memoryBackup.lastFailureAt,
+    lastFailureAt: latestFailure?.finishedAt?.toISOString?.() ?? memoryBackup.lastFailureAt,
     durationMs: latestRun?.durationMs ?? memoryBackup.durationMs,
     attempt: latestRun?.attemptCount ?? memoryBackup.attempt,
   };
