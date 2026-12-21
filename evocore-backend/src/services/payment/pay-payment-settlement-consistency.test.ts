@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   findInstallments: vi.fn(),
   findEnrollment: vi.fn(),
   updateEnrollment: vi.fn(),
-  updateInstallment: vi.fn(),
   createAuditLog: vi.fn(),
   queryRaw: vi.fn(),
   transaction: vi.fn(),
@@ -56,7 +55,6 @@ describe("payPaymentService settlement consistency", () => {
       billingInstallments: 12,
     });
     mocks.updateEnrollment.mockResolvedValue({ id: "enrollment-1" });
-    mocks.updateInstallment.mockResolvedValue({ id: "payment-2" });
     mocks.createAuditLog.mockResolvedValue({ id: "audit-1" });
     mocks.queryRaw.mockResolvedValue([{ id: "payment-1" }]);
     mocks.cancelCheckouts.mockResolvedValue(undefined);
@@ -105,7 +103,15 @@ describe("payPaymentService settlement consistency", () => {
         endDate: expect.any(Date),
       },
     });
-    expect(mocks.updateInstallment).toHaveBeenCalledTimes(2);
+    expect(mocks.updatePayment).toHaveBeenCalledTimes(3);
+    expect(mocks.updatePayment).toHaveBeenNthCalledWith(2, {
+      where: { id: "payment-1" },
+      data: { dueDate: expect.any(Date) },
+    });
+    expect(mocks.updatePayment).toHaveBeenNthCalledWith(3, {
+      where: { id: "payment-2" },
+      data: { dueDate: expect.any(Date) },
+    });
     expect(mocks.createAuditLog).toHaveBeenCalledWith({
       data: {
         actorId: "admin-1",
