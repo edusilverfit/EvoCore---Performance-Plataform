@@ -19,6 +19,7 @@ const JWT_SECRET = "evocore-membership-plan-integration-secret";
 let server: Server;
 let baseUrl = "";
 let adminId = "";
+let gymId = "";
 let studentIds: string[] = [];
 let studentRecordIds: string[] = [];
 let planId = "";
@@ -42,7 +43,7 @@ async function createStudent(index: number) {
   });
   studentIds.push(user.id);
   const student = await prisma.student.create({
-    data: { userId: user.id, active: true },
+    data: { userId: user.id, gymId, active: true },
     select: { id: true },
   });
   studentRecordIds.push(student.id);
@@ -108,6 +109,7 @@ describe("PostgreSQL integration: membership plan management", () => {
       if (planId) await prisma.membershipPlan.deleteMany({ where: { id: planId } });
       const ids = [adminId, ...studentIds].filter(Boolean);
       if (ids.length) await prisma.user.deleteMany({ where: { id: { in: ids } } });
+      if (gymId) await prisma.gym.deleteMany({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
