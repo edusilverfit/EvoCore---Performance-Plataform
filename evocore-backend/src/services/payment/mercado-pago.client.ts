@@ -8,12 +8,21 @@ export interface MercadoPagoOrderPayment {
   id?: string;
   amount?: string;
   paid_amount?: string;
+  refunded_amount?: string;
   status?: string;
   status_detail?: string;
   payment_method?: {
     id?: string;
     type?: string;
   };
+}
+
+export interface MercadoPagoOrderRefund {
+  id?: string;
+  transaction_id?: string;
+  reference_id?: string;
+  amount?: string;
+  status?: "processing" | "processed" | "failed" | string;
 }
 
 export interface MercadoPagoOrder {
@@ -30,6 +39,7 @@ export interface MercadoPagoOrder {
   checkout_url?: string;
   transactions?: {
     payments?: MercadoPagoOrderPayment[];
+    refunds?: MercadoPagoOrderRefund[];
   };
 }
 
