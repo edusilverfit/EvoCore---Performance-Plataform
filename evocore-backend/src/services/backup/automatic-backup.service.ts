@@ -409,6 +409,17 @@ export class AutomaticBackupService {
       timestamp
     );
 
+    const remoteResult = await syncBackupFilesToRemote(
+      rootDirectory,
+      databaseFile,
+      retentionDays
+    );
+    if (remoteResult.enabled) {
+      console.info(
+        `[backup] Remote backup sync completed: ${remoteResult.uploaded} uploaded, ${remoteResult.deleted} expired objects deleted.`
+      );
+    }
+
     const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
     await removeExpiredFiles(databaseDirectory, cutoff);
     await removeExpiredFiles(manifestDirectory, cutoff);
