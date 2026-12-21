@@ -11,11 +11,15 @@ export class AuthService {
     email: string;
     password: string;
     role: "ADMIN" | "INSTRUCTOR";
-  }) {
+  }, gymId: string | null) {
     const name = typeof data?.name === "string" ? data.name.trim() : "";
     const email = typeof data?.email === "string" ? data.email.trim().toLowerCase() : "";
     const password = typeof data?.password === "string" ? data.password : "";
     const role = data?.role;
+
+    if (!gymId) {
+      throw new AppError("Nenhuma academia foi selecionada para esta conta.", 409, "GYM_CONTEXT_REQUIRED");
+    }
 
     if (!name || name.length > 120) {
       throw new AppError("Informe um nome válido.", 400, "INVALID_NAME");
@@ -49,7 +53,7 @@ export class AuthService {
       email,
       password: hashedPassword,
       role,
-    });
+    }, gymId);
 
     // Never return a password hash from the registration endpoint.
     return {
