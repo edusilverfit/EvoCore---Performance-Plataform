@@ -20,7 +20,7 @@ export default function InstructorRegistration() {
     e.preventDefault();
 
     if (!gymSlug) {
-      setError("Este link não está associado a uma academia. Solicite o link oficial à academia.");
+      showError("Este link não está associado a uma academia. Solicite o link oficial à academia.");
       return;
     }
 
