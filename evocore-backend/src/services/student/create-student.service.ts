@@ -64,6 +64,17 @@ export async function createStudentService(
         address: data.address,
         qrCodeTokenHash: tokenHash,
       },
+      select: {
+        id: true,
+        userId: true,
+        phone: true,
+        birthDate: true,
+        address: true,
+        active: true,
+        createdAt: true,
+        updatedAt: true,
+        gymId: true,
+      },
     });
 
     await tx.auditLog.create({
