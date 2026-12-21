@@ -101,7 +101,7 @@ function createPgDumpConnection(): PgDumpConnection {
     throw new Error("DATABASE_URL must use the PostgreSQL protocol.");
   }
 
-  const database = decodeURIComponent(databaseUrl.pathname.replace(/^\\/+/, ""));
+  const database = decodeURIComponent(databaseUrl.pathname.replace(/^\/+/, ""));
   if (!database || !databaseUrl.hostname || !databaseUrl.username) {
     throw new Error("DATABASE_URL is missing the database, host, or username.");
   }
