@@ -1,4 +1,5 @@
 import { prisma } from "../../lib/prisma";
+import { listPaymentReconciliationItems } from "../payment/payment-reconciliation.service";
 
 export async function financialDashboardService(gymId: string | null = null) {
   const now = new Date();
@@ -28,6 +29,7 @@ export async function financialDashboardService(gymId: string | null = null) {
     currentlyActiveEnrollments,
     activeStudentsBeforeMonth,
     activeStudentsCreatedThisMonth,
+    paymentReconciliationItems,
   ] = await Promise.all([
     prisma.payment.findMany({ where: { gymId } }),
 
@@ -220,6 +222,8 @@ export async function financialDashboardService(gymId: string | null = null) {
         },
       },
     }),
+
+    listPaymentReconciliationItems(gymId),
   ]);
 
   const currentlyActiveStudentIds = new Set(
@@ -360,5 +364,6 @@ export async function financialDashboardService(gymId: string | null = null) {
     cancellationsThisMonth,
     monthlyStudentGrowth,
     monthlyRevenueHistory,
+    paymentReconciliationItems,
   };
 }
