@@ -412,11 +412,14 @@ it("decodes PostgreSQL connection credentials and options", async () => {
 
   expect(mocks.spawn).toHaveBeenCalledWith(
     "pg_dump",
-    expect.any(Array),
+    expect.arrayContaining([
+      "--format=custom",
+      "--no-owner",
+      "--no-acl",
+      "--dbname",
+      expect.stringContaining("postgresql://backup%40user@db.example.test:5433/evocore?sslmode=disable&options=--search_path%3Devocore"),
+    ]),
     expect.objectContaining({
-      args: expect.arrayContaining([
-        expect.stringContaining("postgresql://backup%40user@db.example.test:5433/evocore?sslmode=disable&options=--search_path%3Devocore"),
-      ]),
       env: expect.objectContaining({
         PGPASSWORD: "p@ss:word",
         PGCONNECT_TIMEOUT: "30",
