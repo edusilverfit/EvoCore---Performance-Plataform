@@ -46,6 +46,7 @@ describe("createRateLimiter", () => {
   const windowStart = new Date("2026-12-18T12:00:00.000Z");
 
   beforeEach(() => {
+    vi.stubEnv("JWT_SECRET", "test-secret");
     vi.useFakeTimers();
     vi.setSystemTime(windowStart);
     counts = new Map();
@@ -59,6 +60,7 @@ describe("createRateLimiter", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.useRealTimers();
     vi.clearAllMocks();
   });
