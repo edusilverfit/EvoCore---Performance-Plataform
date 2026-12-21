@@ -147,8 +147,8 @@ export async function authMiddleware(
     return next(new AppError("Selecione a academia para continuar.", 409, "GYM_CONTEXT_REQUIRED"));
   }
 
-  // Accounts without a gym remain in compatibility mode during the staged migration.
-  // Tenant-scoped data access will be enabled only after legacy records are backfilled.
+  // Non-admin legacy accounts remain in compatibility mode during the staged migration.
+  // Administrators must always have an explicit database-backed gym membership.
   req.user = {
     id: user.id,
     role: user.role,
