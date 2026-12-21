@@ -16,7 +16,7 @@ import { getStudentPortalService } from "../services/student/get-student-portal.
 
 export class StudentController {
   static async portal(req: Request, res: Response) {
-    const data = await getStudentPortalService(getAuthenticatedUserId(req));
+    const data = await getStudentPortalService(getAuthenticatedUserId(req), req.tenant?.gymId ?? null);
     return res.status(200).json({ success: true, data });
   }
 
