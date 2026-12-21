@@ -60,7 +60,16 @@ describe("updateStudentService", () => {
     });
     expect(mocks.findUpdatedStudent).toHaveBeenCalledWith({
       where: { id: "student-1", gymId: null },
-      include: {
+      select: {
+        id: true,
+        userId: true,
+        phone: true,
+        birthDate: true,
+        address: true,
+        active: true,
+        createdAt: true,
+        updatedAt: true,
+        gymId: true,
         user: {
           select: {
             id: true,
