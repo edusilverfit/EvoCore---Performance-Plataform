@@ -39,6 +39,7 @@ export class AttendanceRepository {
       const existingAttendance = await tx.attendance.findFirst({
         where: {
           studentId,
+          gymId,
           student: { is: { gymId } },
           checkInAt: getDayRange(),
         },
@@ -48,13 +49,13 @@ export class AttendanceRepository {
         throw new AppError("Aluno já realizou check-in hoje.", 409);
       }
 
-      return tx.attendance.create({ data: { studentId } });
+      return tx.attendance.create({ data: { studentId, gymId } });
     });
   }
 
   async findByStudent(studentId: string, gymId: string) {
     return prisma.attendance.findMany({
-      where: { studentId, student: { is: { gymId } } },
+      where: { studentId, gymId, student: { is: { gymId } } },
       orderBy: { checkInAt: "desc" },
     });
   }
@@ -69,6 +70,7 @@ export class AttendanceRepository {
     return prisma.attendance.findFirst({
       where: {
         studentId,
+        gymId,
         student: { is: { gymId } },
         checkInAt: getDayRange(),
       },
@@ -78,6 +80,7 @@ export class AttendanceRepository {
   async findToday(instructorUserId?: string, gymId: string | null = null) {
     return prisma.attendance.findMany({
       where: {
+        gymId,
         checkInAt: getDayRange(),
         student: {
           is: {
@@ -120,6 +123,7 @@ export class AttendanceRepository {
 
     const attendances = await prisma.attendance.findMany({
       where: {
+        gymId,
         checkInAt: { gte: startDate },
         student: {
           is: {
