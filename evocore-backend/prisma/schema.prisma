@@ -187,10 +187,13 @@ model MercadoPagoWebhookEvent {
 model Attendance {
   id        String   @id @default(uuid())
   studentId String
+  gymId     String?
   checkInAt DateTime @default(now())
   student   Student  @relation(fields: [studentId], references: [id])
+  gym       Gym?     @relation(fields: [gymId], references: [id], onDelete: Restrict)
 
   @@index([studentId])
+  @@index([gymId, checkInAt])
   @@index([checkInAt])
   @@map("attendance")
 }
@@ -407,6 +410,7 @@ model Gym {
   postalCode     String?
   instagram      String?
   users          User[]           @relation("GymToUser")
+  attendances    Attendance[]
   students       Student[]
   instructors    Instructor[]
   membershipPlans MembershipPlan[]
