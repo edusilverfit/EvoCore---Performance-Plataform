@@ -95,7 +95,10 @@ describe("processMercadoPagoOrderWebhook refund reconciliation", () => {
         updateMany: mocks.updatePayments,
       },
       paymentCheckoutAttempt: { update: mocks.updateAttempt },
-      mercadoPagoWebhookEvent: { create: mocks.createWebhookEvent },
+      mercadoPagoWebhookEvent: {
+        findUnique: mocks.findWebhookEvent,
+        create: mocks.createWebhookEvent,
+      },
       enrollment: { updateMany: mocks.updateEnrollment },
       auditLog: { create: mocks.createAuditLog },
     };
