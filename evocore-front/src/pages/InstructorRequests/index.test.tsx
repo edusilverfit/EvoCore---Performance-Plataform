@@ -401,11 +401,10 @@ describe("InstructorRequests", () => {
 
     await renderWithRequests([pendingRequest]);
 
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: "Aprovar e enviar convite",
-      })
-    );
+    const approveButton = await screen.findByRole("button", {
+      name: "Aprovar e enviar convite",
+    });
+    fireEvent.click(approveButton);
 
     expect(window.confirm).toHaveBeenCalledWith(
       expect.stringContaining("João Silva")
