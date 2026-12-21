@@ -16,8 +16,21 @@ export class ExercisePerformanceService {
     data: ExercisePerformanceInput,
     actor: AuthenticatedActor
   ) {
-    const exercise = await prisma.exercise.findUnique({
-      where: { id: exerciseId },
+    const exercise = await prisma.exercise.findFirst({
+      where: {
+        id: exerciseId,
+        workout: {
+          is: {
+            student: {
+              is: {
+                gymId: actor.gymId ?? null,
+                ...(actor.role === "STUDENT" ? { userId: actor.id } : {}),
+              },
+            },
+            instructor: { is: { gymId: actor.gymId ?? null } },
+          },
+        },
+      },
       select: {
         id: true,
         workoutId: true,
@@ -63,9 +76,22 @@ export class ExercisePerformanceService {
   }
 
   async list(exerciseId: string, actor: AuthenticatedActor) {
-    const exercise = await prisma.exercise.findUnique({
-      where: { id: exerciseId },
-      select: { id: true, workoutId: true },
+    const exercise = await prisma.exercise.findFirst({
+      where: {
+        id: exerciseId,
+        workout: {
+          is: {
+            student: {
+              is: {
+                gymId: actor.gymId ?? null,
+                ...(actor.role === "STUDENT" ? { userId: actor.id } : {}),
+              },
+            },
+            instructor: { is: { gymId: actor.gymId ?? null } },
+          },
+        },
+      },
+      select: { id: true, workoutId: true, studentId: true, workout: { select: { studentId: true } } },
     });
     if (!exercise) {
       throw new AppError("Exercício não encontrado.", 404, "EXERCISE_NOT_FOUND");
@@ -74,7 +100,7 @@ export class ExercisePerformanceService {
     await assertWorkoutAccess(actor, exercise.workoutId);
 
     return prisma.exercisePerformance.findMany({
-      where: { exerciseId },
+      where: { exerciseId, studentId: exercise.workout.studentId },
       orderBy: { performedAt: "desc" },
       take: 30,
     });
