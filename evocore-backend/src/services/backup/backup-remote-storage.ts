@@ -241,3 +241,26 @@ export async function syncBackupFilesToRemote(
 
   return { enabled: true, uploaded, deleted };
 }
+
+
+/**
+ * Read-only restore-drill access to remote backup objects.
+ * This deliberately exposes GET/list only; it cannot mutate or delete backups.
+ */
+export async function listRemoteBackupObjects(
+  prefix = "evocore-backups/cloudinary/manifests/"
+): Promise<Array<{ key: string; lastModified: string }>> {
+  const config = readStorageConfig();
+  if (!config) throw new Error("Remote backup storage is not configured.");
+  return listRemoteObjects(config, prefix);
+}
+
+export async function downloadRemoteBackupObject(objectKey: string): Promise<Buffer> {
+  const config = readStorageConfig();
+  if (!config) throw new Error("Remote backup storage is not configured.");
+  if (!objectKey.startsWith("evocore-backups/")) {
+    throw new Error("Refusing to read an object outside the EvoCore backup prefix.");
+  }
+  const response = await signedRequest(config, "GET", objectKey);
+  return Buffer.from(await response.arrayBuffer());
+}
