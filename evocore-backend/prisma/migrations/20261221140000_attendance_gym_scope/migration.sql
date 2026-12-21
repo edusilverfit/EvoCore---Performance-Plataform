@@ -9,7 +9,7 @@ WHERE attendance."studentId" = student."id"
 
 ALTER TABLE "attendance"
 ADD CONSTRAINT "attendance_gymId_fkey"
-FOREIGN KEY ("gymId") REFERENCES "gyms"("id")
+FOREIGN KEY ("gymId") REFERENCES "Gym"("id")
 ON DELETE RESTRICT ON UPDATE CASCADE;
 
 CREATE INDEX "attendance_gymId_checkInAt_idx"
