@@ -69,30 +69,6 @@ beforeEach(async () => {
   });
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  it("uses persisted backup history after process state is empty", async () => {
-    const finishedAt = new Date();
-    mocks.backupRunFindFirst
-      .mockResolvedValueOnce({
-        id: "run-1",
-        status: "SUCCEEDED",
-        startedAt: new Date(finishedAt.getTime() - 1200),
-        finishedAt,
-        attemptCount: 2,
-        durationMs: 1200,
-      })
-      .mockResolvedValueOnce({ finishedAt });
-
-    const response = await fetch(`${baseUrl}/api/operations/health`, {
-      headers: { authorization: `Bearer ${token()}` },
-    });
-    const body = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(body.data.backup.status).toBe("succeeded");
-    expect(body.data.backup.lastSuccessAt).toBe(finishedAt.toISOString());
-    expect(body.data.backup.attempt).toBe(2);
-  });
-
 });
 
 afterEach(async () => {
@@ -149,6 +125,30 @@ describe("operations health endpoint", () => {
     expect(JSON.stringify(body)).not.toContain("test-access-key");
     expect(JSON.stringify(body)).not.toContain("private-backups");
     expect(body.data.status).toBe("degraded"); // Scheduler is disabled in this isolated route test.
+  });
+
+  it("uses persisted backup history after process state is empty", async () => {
+    const finishedAt = new Date();
+    mocks.backupRunFindFirst
+      .mockResolvedValueOnce({
+        id: "run-1",
+        status: "SUCCEEDED",
+        startedAt: new Date(finishedAt.getTime() - 1200),
+        finishedAt,
+        attemptCount: 2,
+        durationMs: 1200,
+      })
+      .mockResolvedValueOnce({ finishedAt });
+
+    const response = await fetch(`${baseUrl}/api/operations/health`, {
+      headers: { authorization: `Bearer ${token()}` },
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.data.backup.status).toBe("succeeded");
+    expect(body.data.backup.lastSuccessAt).toBe(finishedAt.toISOString());
+    expect(body.data.backup.attempt).toBe(2);
   });
 
   it("uses persisted backup history after process state is empty", async () => {
