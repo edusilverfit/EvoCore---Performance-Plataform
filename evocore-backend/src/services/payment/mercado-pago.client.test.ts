@@ -35,6 +35,7 @@ describe("Mercado Pago Orders API client", () => {
         id: "ORDER-123",
         type: "online",
         status: "created",
+        external_reference: "payment-123",
         total_amount: "49.90",
         checkout_url: "https://www.mercadopago.com.br/checkout/v1/redirect",
       },
@@ -83,6 +84,58 @@ describe("Mercado Pago Orders API client", () => {
         },
       })
     );
+  });
+
+  it("rejects an order whose amount differs from the local invoice", async () => {
+    mocks.post.mockResolvedValue({
+      data: {
+        id: "ORDER-123",
+        type: "online",
+        status: "created",
+        external_reference: "payment-123",
+        total_amount: "50.00",
+        checkout_url: "https://www.mercadopago.com.br/checkout/v1/redirect",
+      },
+    });
+
+    await expect(
+      createMercadoPagoOrder({
+        paymentId: "payment-123",
+        amount: "49.90",
+        description: "Plano mensal",
+        payerEmail: "student@example.test",
+        idempotencyKey: "attempt-uuid",
+      })
+    ).rejects.toMatchObject({
+      statusCode: 502,
+      code: "PAYMENT_PROVIDER_INVALID_RESPONSE",
+    });
+  });
+
+  it("rejects an order linked to a different local payment", async () => {
+    mocks.post.mockResolvedValue({
+      data: {
+        id: "ORDER-123",
+        type: "online",
+        status: "created",
+        external_reference: "another-payment",
+        total_amount: "49.90",
+        checkout_url: "https://www.mercadopago.com.br/checkout/v1/redirect",
+      },
+    });
+
+    await expect(
+      createMercadoPagoOrder({
+        paymentId: "payment-123",
+        amount: "49.90",
+        description: "Plano mensal",
+        payerEmail: "student@example.test",
+        idempotencyKey: "attempt-uuid",
+      })
+    ).rejects.toMatchObject({
+      statusCode: 502,
+      code: "PAYMENT_PROVIDER_INVALID_RESPONSE",
+    });
   });
 
   it("rejects checkout URLs outside Mercado Pago HTTPS domains", async () => {
