@@ -147,6 +147,7 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
       if (userIds.length) {
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
+      if (gymId) await prisma.gym.deleteMany({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
