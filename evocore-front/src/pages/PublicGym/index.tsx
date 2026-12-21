@@ -52,7 +52,7 @@ export default function PublicGymPage() {
           <Link to={`/academia/${gym.slug}`} className="flex items-center gap-3 text-xl font-bold">
             <span className="rounded-xl bg-sky-500/10 p-2 text-sky-400"><Dumbbell size={24} /></span>{gym.name}
           </Link>
-          <Link to="/login" className="text-sm text-slate-300 hover:text-white">Área do aluno</Link>
+          <div className="flex items-center gap-4"><Link to={`/instructor-registration?gymSlug=${encodeURIComponent(gym.slug)}`} className="text-sm text-slate-300 hover:text-white">Seja professor</Link><Link to="/login" className="text-sm text-slate-300 hover:text-white">Área do aluno</Link></div>
         </div>
       </header>
 
