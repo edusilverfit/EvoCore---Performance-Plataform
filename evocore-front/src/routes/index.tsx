@@ -30,6 +30,8 @@ import ExerciseLibrary from "../pages/ExerciseLibrary";
 import StudentPortal from "../pages/StudentPortal";
 import MembershipPlans from "../pages/MembershipPlans";
 import PublicGymPage from "../pages/PublicGym";
+import ForgotPassword from "../pages/ForgotPassword";
+import ResetPassword from "../pages/ResetPassword";
 
 export function AppRoutes() {
   return (
@@ -37,6 +39,8 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/register-gym" element={<GymRegistration />} />
         <Route path="/academia/:slug" element={<PublicGymPage />} />
         <Route path="/academia/:slug/cadastro" element={<StudentRegistration />} />

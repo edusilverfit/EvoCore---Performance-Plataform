@@ -15,6 +15,14 @@ vi.mock("../pages/Login/login", () => ({
   default: () => <div>Login Page</div>,
 }));
 
+vi.mock("../pages/ForgotPassword", () => ({
+  default: () => <div>Forgot Password Page</div>,
+}));
+
+vi.mock("../pages/ResetPassword", () => ({
+  default: () => <div>Reset Password Page</div>,
+}));
+
 vi.mock("../pages/PublicGym", () => ({
   default: () => <div>Public Gym Page</div>,
 }));
@@ -103,6 +111,18 @@ describe("AppRoutes", () => {
   it("should render Login at /login", () => {
     renderAtRoute("/login");
     expect(screen.getByText("Login Page")).toBeInTheDocument();
+  });
+
+  it("should render the public forgot-password page", () => {
+    renderAtRoute("/forgot-password");
+    expect(screen.getByText("Forgot Password Page")).toBeInTheDocument();
+    expect(screen.queryByTestId("protected-route")).not.toBeInTheDocument();
+  });
+
+  it("should render the public reset-password page", () => {
+    renderAtRoute("/reset-password?token=sample");
+    expect(screen.getByText("Reset Password Page")).toBeInTheDocument();
+    expect(screen.queryByTestId("protected-route")).not.toBeInTheDocument();
   });
 
   it("should render the public gym registration page", () => {
