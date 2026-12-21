@@ -643,8 +643,8 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toMatchObject({
       success: false,
-      code: "RESOURCE_NOT_FOUND",
-      message: "Recurso não encontrado.",
+      code: "NOT_FOUND",
+      message: "QR Code inválido ou não encontrado.",
     });
 
     expect(
