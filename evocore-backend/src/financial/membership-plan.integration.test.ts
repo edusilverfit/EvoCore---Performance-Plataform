@@ -115,7 +115,6 @@ describe("PostgreSQL integration: membership plan management", () => {
       const ids = [adminId, ...studentIds].filter(Boolean);
       if (ids.length) await prisma.user.deleteMany({ where: { id: { in: ids } } });
       if (gymId) await prisma.gym.deleteMany({ where: { id: gymId } });
-      if (gymId) await prisma.gym.deleteMany({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
