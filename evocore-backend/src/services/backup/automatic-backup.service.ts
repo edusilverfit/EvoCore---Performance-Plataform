@@ -15,7 +15,8 @@ import {
 import { createHash, randomBytes } from "node:crypto";
 import { join, resolve } from "node:path";
 import { encryptBuffer, encryptStreamToFile, requireBackupEncryptionKey } from "./backup-crypto";
-import cloudinary from "../../config/cloudinary";\nimport { syncBackupFilesToRemote } from "./backup-remote-storage";
+import cloudinary from "../../config/cloudinary";
+import { syncBackupFilesToRemote } from "./backup-remote-storage";
 
 interface CloudinaryAsset {
   asset_id: string;
