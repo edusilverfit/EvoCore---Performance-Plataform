@@ -28,7 +28,7 @@ export class AuthController {
     req: Request,
     res: Response
   ) {
-    const user = await service.register(req.body);
+    const user = await service.register(req.body, req.tenant?.gymId ?? null);
     return res.status(201).json(user);
   }
 
