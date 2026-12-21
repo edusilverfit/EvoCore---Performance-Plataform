@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { Activity, CheckCircle2, Clock3, Database, HardDrive, Mail, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import ManagementLayout from "../../components/ManagementLayout";
 import { api } from "../../services/api";
@@ -42,7 +43,7 @@ function StatusPill({ ok, children }: { ok: boolean; children: string }) {
   );
 }
 
-function HealthCard({ title, icon: Icon, children }: { title: string; icon: typeof Activity; children: React.ReactNode }) {
+function HealthCard({ title, icon: Icon, children }: { title: string; icon: typeof Activity; children: ReactNode }) {
   return (
     <section className="rounded-2xl border border-slate-800 bg-slate-950 p-6">
       <div className="mb-5 flex items-center gap-3">
