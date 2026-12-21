@@ -43,6 +43,7 @@ let paymentId = "";
 let otherPaymentId = "";
 let enrollmentPlanId = "";
 let pendingEnrollmentId = "";
+let gymId = "";
 const webhookResourceIds: string[] = [];
 const additionalPaymentIds: string[] = [];
 
@@ -122,6 +123,8 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
     vi.stubEnv("MERCADOPAGO_WEBHOOK_SECRET", WEBHOOK_SECRET);
 
+    const gym = await prisma.gym.create({ data: { name: `Mercado Pago integration gym ${randomUUID()}` }, select: { id: true } });
+    gymId = gym.id;
     const [adminUser, studentUser, otherStudentUser] = await Promise.all([
       createUser("Mercado Pago Admin", "ADMIN"),
       createUser("Mercado Pago Student"),
@@ -147,11 +150,14 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     ]);
     studentId = student.id;
     otherStudentId = otherStudent.id;
+    await prisma.user.update({ where: { id: adminUserId }, data: { gyms: { connect: { id: gymId } } } });
+    await prisma.student.updateMany({ where: { id: { in: [studentId, otherStudentId] } }, data: { gymId } });
 
     const [payment, otherPayment] = await Promise.all([
       prisma.payment.create({
         data: {
           studentId,
+          gymId,
           amount: 49.9,
           dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
           status: "PENDING",
@@ -161,6 +167,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       prisma.payment.create({
         data: {
           studentId: otherStudentId,
+          gymId,
           amount: 89.9,
           dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
           status: "PENDING",
@@ -257,6 +264,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       if (userIds.length) {
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
+      if (gymId) await prisma.gym.delete({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
@@ -647,7 +655,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       await prisma.payment.delete({ where: { id: payment.id } });
       await prisma.student.update({
         where: { id: studentId },
-        data: { gymId: null },
+        data: { gymId },
       });
       await prisma.gym.deleteMany({
         where: { id: { in: [paymentGym.id, studentGym.id] } },
@@ -744,7 +752,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       await prisma.payment.delete({ where: { id: payment.id } });
       await prisma.enrollment.delete({ where: { id: enrollment.id } });
       await prisma.membershipPlan.delete({ where: { id: plan.id } });
-      await prisma.student.update({ where: { id: studentId }, data: { gymId: null } });
+      await prisma.student.update({ where: { id: studentId }, data: { gymId } });
       await prisma.gym.deleteMany({ where: { id: { in: [gymA.id, gymB.id] } } });
     }
   });
