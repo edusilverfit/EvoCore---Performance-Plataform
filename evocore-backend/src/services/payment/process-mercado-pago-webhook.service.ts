@@ -30,14 +30,44 @@ export async function processMercadoPagoOrderWebhook(input: {
     return { duplicate: false, matched: false };
   }
 
+  // Fingerprint the complete financial snapshot, not only the order's
+  // top-level status/timestamp. Refund details can evolve independently in
+  // provider payloads, and must not be hidden by an identical timestamp.
+  const paymentSnapshot = (order.transactions?.payments ?? [])
+    .map((payment) => ({
+      id: payment.id ?? null,
+      amount: payment.amount ?? null,
+      paidAmount: payment.paid_amount ?? null,
+      refundedAmount: payment.refunded_amount ?? null,
+      status: payment.status ?? null,
+      statusDetail: payment.status_detail ?? null,
+    }))
+    .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+
+  const refundSnapshot = (order.transactions?.refunds ?? [])
+    .map((refund) => ({
+      id: refund.id ?? null,
+      transactionId: refund.transaction_id ?? null,
+      referenceId: refund.reference_id ?? null,
+      amount: refund.amount ?? null,
+      status: refund.status ?? null,
+    }))
+    .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+
   const eventFingerprint = createHash("sha256")
-    .update([
-      order.id,
-      order.status,
-      order.status_detail ?? "",
-      order.total_paid_amount ?? "",
-      order.last_updated_date ?? "",
-    ].join("|"))
+    .update(JSON.stringify({
+      orderId: order.id,
+      type: order.type,
+      externalReference: order.external_reference,
+      status: order.status,
+      statusDetail: order.status_detail ?? null,
+      totalAmount: order.total_amount ?? null,
+      totalPaidAmount: order.total_paid_amount ?? null,
+      currency: order.currency ?? order.currency_id ?? null,
+      lastUpdatedDate: order.last_updated_date ?? null,
+      payments: paymentSnapshot,
+      refunds: refundSnapshot,
+    }))
     .digest("hex");
 
   // The notification body event ID is not part of Mercado Pago's HMAC
