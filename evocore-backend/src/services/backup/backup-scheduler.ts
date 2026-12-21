@@ -1,6 +1,12 @@
 import { AutomaticBackupService } from "./automatic-backup.service";
 import { requireBackupEncryptionKey } from "./backup-crypto";
 import { EmailService } from "../EmailService";
+import {
+  recordBackupFailed,
+  recordBackupStarted,
+  recordBackupSucceeded,
+  setBackupSchedulerEnabled,
+} from "./backup-health-state";
 
 const BACKUP_INTERVAL_MS = 60 * 60 * 1000;
 const RETRY_DELAY_MS = 5_000;
@@ -64,22 +70,22 @@ async function sendBackupFailureAlert(error: unknown, attempt: number): Promise<
 }
 
 export function startBackupScheduler(
-  runBackup: () => Promise<unknown> = () =>
-    new AutomaticBackupService().runBackup()
+  runBackup: () => Promise<unknown> = () => new AutomaticBackupService().runBackup()
 ): () => void {
   if (process.env.BACKUP_ENABLED?.toLowerCase() === "false") {
+    setBackupSchedulerEnabled(false);
     return () => {};
   }
 
   try {
     requireBackupEncryptionKey();
   } catch (error) {
-    logBackupEvent("error", "scheduler_disabled", {
-      reason: errorMessage(error),
-    });
+    setBackupSchedulerEnabled(false);
+    logBackupEvent("error", "scheduler_disabled", { reason: errorMessage(error) });
     return () => {};
   }
 
+  setBackupSchedulerEnabled(true);
   let running = false;
   const run = async () => {
     if (running) return;
@@ -91,10 +97,13 @@ export function startBackupScheduler(
     try {
       while (true) {
         attempt += 1;
+        recordBackupStarted(attempt);
         try {
           const result = await runBackup();
+          const durationMs = Date.now() - startedAt;
+          recordBackupSucceeded(durationMs);
           logBackupEvent("info", "backup_succeeded", {
-            durationMs: Date.now() - startedAt,
+            durationMs,
             attempt,
             ...(result && typeof result === "object"
               ? {
@@ -113,7 +122,10 @@ export function startBackupScheduler(
             retryable,
             error: errorMessage(error).slice(0, 1000),
           });
-          if (!retryable) break;
+          if (!retryable) {
+            recordBackupFailed(Date.now() - startedAt);
+            break;
+          }
           await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
         }
       }
@@ -126,9 +138,7 @@ export function startBackupScheduler(
     }
   };
 
-  const timer = setInterval(() => {
-    void run();
-  }, BACKUP_INTERVAL_MS);
+  const timer = setInterval(() => { void run(); }, BACKUP_INTERVAL_MS);
   timer.unref?.();
   void run();
 
