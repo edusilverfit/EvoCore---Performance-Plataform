@@ -42,17 +42,19 @@ function createResponse() {
 }
 
 describe("createRateLimiter", () => {
-  let count: number;
+  let counts: Map<string, number>;
   const windowStart = new Date("2026-12-18T12:00:00.000Z");
 
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(windowStart);
-    count = 0;
-    vi.mocked(prisma.$queryRaw).mockImplementation(async () => {
-      count += 1;
+    counts = new Map();
+    vi.mocked(prisma.$queryRaw).mockImplementation((async (...args: unknown[]) => {
+      const key = String(args[1]);
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
       return [{ count, window_started_at: windowStart }] as never;
-    });
+    }) as never);
     vi.mocked(prisma.$executeRaw).mockResolvedValue(0);
   });
 
@@ -114,6 +116,27 @@ describe("createRateLimiter", () => {
     const firstKey = vi.mocked(prisma.$queryRaw).mock.calls[0][1];
     const secondKey = vi.mocked(prisma.$queryRaw).mock.calls[1][1];
     expect(firstKey).not.toEqual(secondKey);
+  });
+
+  it("limits a login identifier across different client IP addresses", async () => {
+    const limiter = createRateLimiter({
+      scope: "test-login",
+      windowMs: 60_000,
+      maxRequests: 1,
+      message: "Login throttled",
+      keyGenerator: (req) => [
+        `ip:${req.ip}`,
+        `email:${String(req.body.email).trim().toLowerCase()}`,
+      ],
+    });
+    const next = vi.fn() as unknown as NextFunction;
+    const blockedResponse = createResponse();
+
+    await limiter(createRequest("192.0.2.15", { email: "person@example.test" }), createResponse(), next);
+    await limiter(createRequest("192.0.2.16", { email: " PERSON@example.test " }), blockedResponse, next);
+
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(blockedResponse.statusCode).toBe(429);
   });
 
   it("fails closed when PostgreSQL cannot enforce the limit", async () => {
