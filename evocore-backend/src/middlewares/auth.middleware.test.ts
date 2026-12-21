@@ -159,6 +159,7 @@ describe("authMiddleware", () => {
       active: true,
       gyms: [],
     } as never);
+    vi.mocked(prisma.instructor.findUnique).mockResolvedValue({ gymId: "gym-1" } as never);
 
     const token = createToken({ id: "user-1", role: "ADMIN" });
     req.headers.authorization = `Bearer ${token}`;
