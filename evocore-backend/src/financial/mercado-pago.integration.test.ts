@@ -265,6 +265,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       if (userIds.length) {
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
+      if (gymId) await prisma.gym.deleteMany({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
