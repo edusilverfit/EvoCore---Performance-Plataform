@@ -167,6 +167,7 @@ describe("approveInstructorRegistrationRequest", () => {
       approveInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId,
       })
     ).rejects.toMatchObject({
       statusCode: 404,
@@ -187,6 +188,7 @@ describe("approveInstructorRegistrationRequest", () => {
       approveInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId,
       })
     ).rejects.toMatchObject({
       statusCode: 409,
@@ -207,6 +209,7 @@ describe("approveInstructorRegistrationRequest", () => {
       approveInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId,
       })
     ).rejects.toMatchObject({
       statusCode: 409,
