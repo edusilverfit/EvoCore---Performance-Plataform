@@ -1017,7 +1017,6 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     );
     expect(foreignHistory.status).toBe(404);
   });
-});
 
   it("returns only tenant-consistent records and metrics in the authenticated student's portal", async () => {
     const startDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -1161,4 +1160,4 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       );
     expect(performanceRecords).toHaveLength(0);
   });
-
+});
