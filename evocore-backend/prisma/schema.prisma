@@ -550,3 +550,25 @@ model PasswordResetToken {
   @@index([expiresAt])
   @@map("password_reset_tokens")
 }
+
+
+enum BackupRunStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model BackupRun {
+  id           String          @id @default(uuid())
+  startedAt    DateTime        @default(now())
+  finishedAt   DateTime?
+  status       BackupRunStatus @default(RUNNING)
+  attemptCount Int             @default(1)
+  durationMs   Int?
+  errorSummary String?
+  createdAt    DateTime        @default(now())
+
+  @@index([startedAt])
+  @@index([status, startedAt])
+  @@map("backup_runs")
+}

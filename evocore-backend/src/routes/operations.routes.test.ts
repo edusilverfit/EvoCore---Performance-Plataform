@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   instructorFindUnique: vi.fn(),
   studentFindUnique: vi.fn(),
   queryRaw: vi.fn(),
+  backupRunFindFirst: vi.fn(),
 }));
 
 vi.mock("../lib/prisma", () => ({
@@ -19,6 +20,7 @@ vi.mock("../lib/prisma", () => ({
     instructor: { findUnique: mocks.instructorFindUnique },
     student: { findUnique: mocks.studentFindUnique },
     $queryRaw: mocks.queryRaw,
+    backupRun: { findFirst: mocks.backupRunFindFirst },
   },
 }));
 
@@ -56,6 +58,7 @@ beforeEach(async () => {
   mocks.instructorFindUnique.mockResolvedValue(null);
   mocks.studentFindUnique.mockResolvedValue(null);
   mocks.queryRaw.mockResolvedValue([{ "?column?": 1 }]);
+  mocks.backupRunFindFirst.mockResolvedValue(null);
 
   const app = express();
   app.use(requestIdMiddleware);
@@ -65,6 +68,7 @@ beforeEach(async () => {
     const instance = app.listen(0, () => resolve(instance));
   });
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
 });
 
 afterEach(async () => {
@@ -120,6 +124,55 @@ describe("operations health endpoint", () => {
     expect(JSON.stringify(body)).not.toContain("test-secret");
     expect(JSON.stringify(body)).not.toContain("test-access-key");
     expect(JSON.stringify(body)).not.toContain("private-backups");
+    expect(body.data.status).toBe("degraded"); // Scheduler is disabled in this isolated route test.
+  });
+
+  it("uses persisted backup history after process state is empty", async () => {
+    const finishedAt = new Date();
+    mocks.backupRunFindFirst
+      .mockResolvedValueOnce({
+        id: "run-1",
+        status: "SUCCEEDED",
+        startedAt: new Date(finishedAt.getTime() - 1200),
+        finishedAt,
+        attemptCount: 2,
+        durationMs: 1200,
+      })
+      .mockResolvedValueOnce({ finishedAt });
+
+    const response = await fetch(`${baseUrl}/api/operations/health`, {
+      headers: { authorization: `Bearer ${token()}` },
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.data.backup.status).toBe("succeeded");
+    expect(body.data.backup.lastSuccessAt).toBe(finishedAt.toISOString());
+    expect(body.data.backup.attempt).toBe(2);
+  });
+
+  it("uses persisted backup history after process state is empty", async () => {
+    const finishedAt = new Date();
+    mocks.backupRunFindFirst
+      .mockResolvedValueOnce({
+        id: "run-1",
+        status: "SUCCEEDED",
+        startedAt: new Date(finishedAt.getTime() - 1200),
+        finishedAt,
+        attemptCount: 2,
+        durationMs: 1200,
+      })
+      .mockResolvedValueOnce({ finishedAt });
+
+    const response = await fetch(`${baseUrl}/api/operations/health`, {
+      headers: { authorization: `Bearer ${token()}` },
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.data.backup.status).toBe("succeeded");
+    expect(body.data.backup.lastSuccessAt).toBe(finishedAt.toISOString());
+    expect(body.data.backup.attempt).toBe(2);
   });
 
   it("reports database degradation without leaking the database error", async () => {
