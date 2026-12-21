@@ -49,3 +49,18 @@ pg_restore --no-owner --no-acl --dbname="$env:PGDATABASE" "backups/database/<bac
 ```
 
 The decrypted file contains sensitive data. Store and remove it securely after restoration. Local backups do not protect against loss of the server itself. Remote backups are the off-site copy; periodically test downloading, decrypting, and restoring a database dump and the media manifest in an isolated environment before relying on them for disaster recovery.
+
+
+## Cloudinary media restore drill
+
+Run the isolated media restore drill with:
+
+```powershell
+npm run backup:media-restore-drill
+```
+
+The command reads the latest remote media manifest, downloads each encrypted object from the private bucket, authenticates/decrypts it with `BACKUP_ENCRYPTION_KEY`, uploads the bytes under a unique `evocore-drill/<run-id>/` Cloudinary prefix, downloads each temporary asset again, and compares SHA-256 hashes. It then deletes only the temporary drill assets. It does not overwrite or delete original `evocore/` assets. Run it only in a one-off isolated service with references to the production backup-storage and Cloudinary credentials; do not configure a production database URL.
+
+A successful drill proves that the remote media objects can be downloaded, decrypted, uploaded to Cloudinary, and recovered byte-for-byte. The temporary prefix is intentionally different from the original `public_id` so the test cannot overwrite a live asset. The original `public_id`, resource type, and delivery type remain available in the manifest for a controlled recovery when needed.
+
+**Restore drill executed 2026-12-21:** 2 media assets were downloaded from the remote manifest, decrypted, uploaded under an isolated temporary prefix, downloaded again, and SHA-256 verified. Cleanup of the temporary Cloudinary assets completed successfully. No original Cloudinary assets or production database records were modified.
