@@ -151,18 +151,20 @@ describe("operations health endpoint", () => {
     expect(body.data.backup.attempt).toBe(2);
   });
 
-  it("uses persisted backup history after process state is empty", async () => {
-    const finishedAt = new Date();
+  it("restores the latest failure timestamp from persistent history after restart", async () => {
+    const successAt = new Date();
+    const failureAt = new Date(successAt.getTime() - 60_000);
     mocks.backupRunFindFirst
       .mockResolvedValueOnce({
-        id: "run-1",
+        id: "run-success",
         status: "SUCCEEDED",
-        startedAt: new Date(finishedAt.getTime() - 1200),
-        finishedAt,
-        attemptCount: 2,
+        startedAt: new Date(successAt.getTime() - 1200),
+        finishedAt: successAt,
+        attemptCount: 1,
         durationMs: 1200,
       })
-      .mockResolvedValueOnce({ finishedAt });
+      .mockResolvedValueOnce({ finishedAt: successAt })
+      .mockResolvedValueOnce({ finishedAt: failureAt });
 
     const response = await fetch(`${baseUrl}/api/operations/health`, {
       headers: { authorization: `Bearer ${token()}` },
@@ -171,8 +173,8 @@ describe("operations health endpoint", () => {
 
     expect(response.status).toBe(200);
     expect(body.data.backup.status).toBe("succeeded");
-    expect(body.data.backup.lastSuccessAt).toBe(finishedAt.toISOString());
-    expect(body.data.backup.attempt).toBe(2);
+    expect(body.data.backup.lastSuccessAt).toBe(successAt.toISOString());
+    expect(body.data.backup.lastFailureAt).toBe(failureAt.toISOString());
   });
 
   it("reports database degradation without leaking the database error", async () => {
