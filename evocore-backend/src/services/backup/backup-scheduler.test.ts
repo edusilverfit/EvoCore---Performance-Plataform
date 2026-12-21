@@ -10,6 +10,7 @@ import {
 const mocks = vi.hoisted(() => ({
   requireBackupEncryptionKey: vi.fn(),
   defaultRunBackup: vi.fn(),
+  sendEmail: vi.fn(),
 }));
 
 vi.mock("./backup-crypto", () => ({
@@ -22,6 +23,10 @@ vi.mock("./automatic-backup.service", () => ({
   },
 }));
 
+vi.mock("../EmailService", () => ({
+  EmailService: { send: mocks.sendEmail },
+}));
+
 import { startBackupScheduler } from "./backup-scheduler";
 
 describe("startBackupScheduler", () => {
@@ -30,6 +35,8 @@ describe("startBackupScheduler", () => {
     mocks.requireBackupEncryptionKey.mockReturnValue(undefined);
     mocks.defaultRunBackup.mockReset();
     mocks.defaultRunBackup.mockResolvedValue(undefined);
+    mocks.sendEmail.mockReset();
+    mocks.sendEmail.mockResolvedValue({ id: "test-email" });
   });
 
   afterEach(() => {
@@ -99,14 +106,63 @@ describe("startBackupScheduler", () => {
     stop();
   });
 
-  it("logs an error when a permanent backup failure occurs without retrying", async () => {
+  it("sends one alert after a permanent failure when a recipient is configured", async () => {
     vi.useFakeTimers();
+    vi.stubEnv("BACKUP_ALERT_EMAIL", "ops@example.com");
     const logError = vi.spyOn(console, "error").mockImplementation(() => {});
     const runBackup = vi.fn().mockRejectedValue(new Error("invalid server parameter"));
     const stop = startBackupScheduler(runBackup);
     await vi.advanceTimersByTimeAsync(0);
     expect(logError).toHaveBeenCalledOnce();
-    expect(runBackup).toHaveBeenCalledOnce();
+    expect(mocks.sendEmail).toHaveBeenCalledOnce();
+    expect(mocks.sendEmail.mock.calls[0][0]).toMatchObject({
+      to: "ops@example.com",
+      subject: "[EvoCore] Falha no backup automático",
+    });
+    stop();
+  });
+
+  it("sends an alert only after a transient retry is exhausted", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("BACKUP_ALERT_EMAIL", "ops@example.com");
+    const logWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const runBackup = vi.fn()
+      .mockRejectedValueOnce(new Error("pg_dump failed: ECONNRESET"))
+      .mockRejectedValueOnce(new Error("pg_dump failed: ECONNRESET"));
+    const stop = startBackupScheduler(runBackup);
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(runBackup).toHaveBeenCalledTimes(2);
+    expect(logWarn).toHaveBeenCalledOnce();
+    expect(logError).toHaveBeenCalledOnce();
+    expect(mocks.sendEmail).toHaveBeenCalledOnce();
+    stop();
+  });
+
+  it("does not send email when no alert recipient is configured", async () => {
+    vi.useFakeTimers();
+    const logWarn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const runBackup = vi.fn().mockRejectedValue(new Error("permission denied"));
+    const stop = startBackupScheduler(runBackup);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(logWarn).toHaveBeenCalledOnce();
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+    stop();
+  });
+
+  it("does not let an email delivery failure stop the scheduler", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("BACKUP_ALERT_EMAIL", "ops@example.com");
+    mocks.sendEmail.mockRejectedValueOnce(new Error("provider unavailable"));
+    const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const runBackup = vi.fn().mockRejectedValue(new Error("permission denied"));
+    const stop = startBackupScheduler(runBackup);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.sendEmail).toHaveBeenCalledOnce();
+    expect(logError).toHaveBeenCalledTimes(2);
     stop();
   });
 
@@ -126,6 +182,7 @@ describe("startBackupScheduler", () => {
     await vi.advanceTimersByTimeAsync(5_000);
     expect(runBackup).toHaveBeenCalledTimes(2);
     expect(logInfo).toHaveBeenCalledOnce();
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
     stop();
   });
 
