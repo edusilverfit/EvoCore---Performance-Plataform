@@ -9,6 +9,7 @@ import { membershipPlanRoutes } from "./routes/membership-plan.routes";
 import { enrollmentRoutes } from "./routes/enrollment.routes";
 import { paymentRoutes } from "./routes/payment.routes";
 import { dashboardRoutes } from "./routes/dashboard.routes";
+import { operationsRoutes } from "./routes/operations.routes";
 import { attendanceRoutes } from "./routes/attendance.routes";
 import { workoutRoutes } from "./routes/workout.routes";
 import { workoutSessionRoutes } from "./routes/workout-session.routes";
@@ -33,9 +34,7 @@ import { isOriginAllowed, resolveAllowedOrigins } from "./config/cors";
 const app = express();
 const allowedOrigins = resolveAllowedOrigins();
 
-// Trust the single Railway ingress proxy so req.ip identifies the original client.
 app.set("trust proxy", 1);
-
 app.use(helmet());
 
 app.use((req, _res, next) => {
@@ -44,24 +43,15 @@ app.use((req, _res, next) => {
 });
 
 app.use(requestIdMiddleware);
-
-app.use(
-  cors({
-    origin(origin, callback) {
-      if (isOriginAllowed(origin, allowedOrigins)) {
-        return callback(null, true);
-      }
-
-      return callback(
-        new AppError("Origem não autorizada.", 403, "ORIGIN_NOT_ALLOWED")
-      );
-    },
-    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id", "X-Gym-Id"],
-    maxAge: 600,
-  })
-);
-
+app.use(cors({
+  origin(origin, callback) {
+    if (isOriginAllowed(origin, allowedOrigins)) return callback(null, true);
+    return callback(new AppError("Origem não autorizada.", 403, "ORIGIN_NOT_ALLOWED"));
+  },
+  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id", "X-Gym-Id"],
+  maxAge: 600,
+}));
 app.use(express.json({ limit: "2mb" }));
 
 app.get("/health", (_, res) => {
@@ -80,6 +70,7 @@ app.use("/api/plans", membershipPlanRoutes);
 app.use("/api/enrollments", enrollmentRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/operations", operationsRoutes);
 app.use("/attendance", attendanceRoutes);
 app.use("/workouts", workoutRoutes);
 app.use("/", workoutSessionRoutes);
@@ -100,7 +91,6 @@ app.use("/api/instructor-invitations", instructorInvitationRoutes);
 app.use((_req, _res, next) => {
   next(new AppError("Endpoint não encontrado.", 404, "ROUTE_NOT_FOUND"));
 });
-
 app.use(errorMiddleware);
 
 export { app };
