@@ -43,7 +43,7 @@ describe("authMiddleware", () => {
       id: "user-1",
       role: "ADMIN",
       active: true,
-      gyms: [],
+      gyms: [{ id: "gym-1" }],
     } as never);
   });
 
@@ -131,6 +131,25 @@ describe("authMiddleware", () => {
       sessionId: "session-1",
     });
     expect(next).toHaveBeenCalledWith();
+  });
+
+  it("rejects an authenticated account with no tenant association", async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: "user-1",
+      role: "ADMIN",
+      active: true,
+      gyms: [],
+    } as never);
+    const token = createToken({ id: "user-1", role: "ADMIN" });
+    req.headers.authorization = `Bearer ${token}`;
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 403, code: "GYM_NOT_ASSOCIATED" })
+    );
+    expect(req.user).toBeUndefined();
+    expect(next).not.toHaveBeenCalledWith();
   });
 
   it("uses the current database role instead of a stale token role", async () => {
