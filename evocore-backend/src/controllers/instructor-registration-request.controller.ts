@@ -47,8 +47,8 @@ export class InstructorRegistrationRequestController {
     });
   }
 
-  static async list(_req: Request, res: Response) {
-    const requests = await listInstructorRegistrationRequests();
+  static async list(req: Request, res: Response) {
+    const requests = await listInstructorRegistrationRequests(req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
@@ -79,6 +79,7 @@ export class InstructorRegistrationRequestController {
 
   const result = await resendInstructorInvitation({
     requestId,
+    gymId: req.tenant?.gymId ?? "",
   });
 
   const invitationUrl = new URL(
@@ -161,6 +162,7 @@ export class InstructorRegistrationRequestController {
     const result = await approveInstructorRegistrationRequest({
       requestId,
       reviewedById: req.user!.id,
+      gymId: req.tenant?.gymId ?? "",
     });
 
     const invitationUrl = new URL(
@@ -226,6 +228,7 @@ export class InstructorRegistrationRequestController {
     const result = await rejectInstructorRegistrationRequest({
       requestId,
       reviewedById: req.user!.id,
+      gymId: req.tenant?.gymId ?? "",
     });
 
     return res.status(200).json({
@@ -270,6 +273,7 @@ export class InstructorRegistrationRequestController {
       requestId,
       newEmail,
       reviewedById: req.user!.id,
+      gymId: req.tenant?.gymId ?? "",
     });
 
     const invitationUrl = new URL(
