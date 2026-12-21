@@ -23,6 +23,7 @@ let server: Server;
 let baseUrl: string;
 
 let adminUserId = "";
+let gymId = "";
 let instructorUserId = "";
 let studentUserId = "";
 let studentId = "";
@@ -79,6 +80,11 @@ describe("PostgreSQL integration: financial modules", () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
 
     adminUserId = await createUser("Financial Admin", "ADMIN");
+    const gym = await prisma.gym.create({
+      data: { name: `Financial integration gym ${randomUUID()}`, users: { connect: { id: adminUserId } } },
+      select: { id: true },
+    });
+    gymId = gym.id;
     instructorUserId = await createUser("Financial Instructor", "INSTRUCTOR");
     studentUserId = await createUser("Financial Student", "STUDENT");
 
@@ -87,7 +93,7 @@ describe("PostgreSQL integration: financial modules", () => {
     );
 
     const student = await prisma.student.create({
-      data: { userId: studentUserId, active: true },
+      data: { userId: studentUserId, gymId, active: true },
       select: { id: true },
     });
     studentId = student.id;
@@ -143,6 +149,7 @@ describe("PostgreSQL integration: financial modules", () => {
       if (userIds.length) {
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
+      if (gymId) await prisma.gym.deleteMany({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();

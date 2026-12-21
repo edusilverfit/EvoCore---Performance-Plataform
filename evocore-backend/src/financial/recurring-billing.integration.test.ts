@@ -28,6 +28,7 @@ const JWT_SECRET = "evocore-recurring-billing-integration-secret";
 let server: Server;
 let baseUrl: string;
 let adminUserId = "";
+let gymId = "";
 let studentUserId = "";
 let studentId = "";
 let planId = "";
@@ -81,13 +82,18 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
 
     adminUserId = await createUser("Recurring Billing Admin", "ADMIN");
     studentUserId = await createUser("Recurring Billing Student", "STUDENT");
+    const gym = await prisma.gym.create({
+      data: { name: `Recurring billing gym ${randomUUID()}`, users: { connect: { id: adminUserId } } },
+      select: { id: true },
+    });
+    gymId = gym.id;
 
     await Promise.all(
       [adminUserId, studentUserId].map(createPersistedIntegrationSession)
     );
 
     const student = await prisma.student.create({
-      data: { userId: studentUserId, active: true },
+      data: { userId: studentUserId, gymId, active: true },
       select: { id: true },
     });
     studentId = student.id;
@@ -141,6 +147,7 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
       if (userIds.length) {
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
+      if (gymId) await prisma.gym.deleteMany({ where: { id: gymId } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();

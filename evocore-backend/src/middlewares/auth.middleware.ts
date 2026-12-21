@@ -125,6 +125,16 @@ export async function authMiddleware(
     return next(error);
   }
 
+  if (user.role === "ADMIN" && accessibleGymIds.length === 0) {
+    return next(
+      new AppError(
+        "Sua conta ainda não está vinculada a uma academia. Conclua o cadastro ou solicite a vinculação ao responsável.",
+        403,
+        "GYM_NOT_ASSOCIATED"
+      )
+    );
+  }
+
   let activeGymId: string | null = null;
   if (requestedGymId) {
     if (!accessibleGymIds.includes(requestedGymId)) {
@@ -137,8 +147,8 @@ export async function authMiddleware(
     return next(new AppError("Selecione a academia para continuar.", 409, "GYM_CONTEXT_REQUIRED"));
   }
 
-  // Accounts without a gym remain in compatibility mode during the staged migration.
-  // Tenant-scoped data access will be enabled only after legacy records are backfilled.
+  // Non-admin legacy accounts remain in compatibility mode during the staged migration.
+  // Administrators must always have an explicit database-backed gym membership.
   req.user = {
     id: user.id,
     role: user.role,
