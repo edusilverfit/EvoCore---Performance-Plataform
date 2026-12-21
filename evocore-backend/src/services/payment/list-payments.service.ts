@@ -9,8 +9,15 @@ export async function listPaymentsService(gymId: string | null) {
     where: { gymId },
     include: {
       student: {
-        include: {
-          user: true,
+        select: {
+          id: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
         },
       },
       enrollment: true,

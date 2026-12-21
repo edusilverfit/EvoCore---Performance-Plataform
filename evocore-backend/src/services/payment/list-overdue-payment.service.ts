@@ -12,8 +12,15 @@ export async function listOverduePaymentsService(gymId: string | null) {
     },
     include: {
       student: {
-        include: {
-          user: true,
+        select: {
+          id: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
         },
       },
     },

@@ -74,7 +74,16 @@ describe("payment services", () => {
       },
       include: {
         student: {
-          include: { user: true },
+          select: {
+            id: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
+            },
+          },
         },
       },
     });

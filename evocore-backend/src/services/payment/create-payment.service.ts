@@ -44,11 +44,20 @@ export async function createPaymentService(
       dueDate: new Date(data.dueDate),
       status: "PENDING",
     },
-
+    // Do not serialize the full Student or User records. They contain
+    // credential material (QR token hashes and password hashes) that the
+    // payment-management response does not need.
     include: {
       student: {
-        include: {
-          user: true,
+        select: {
+          id: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
         },
       },
     },
