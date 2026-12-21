@@ -110,11 +110,16 @@ describe("PostgreSQL integration: attendance tenant isolation", () => {
 
     await updateLocked;
     const pendingCheckIn = attendanceRepository.create(studentId, gymAId);
+    // Attach the rejection assertion immediately so Vitest does not report
+    // the expected 404 as an unhandled rejection while the row lock is held.
+    const pendingCheckInAssertion = expect(pendingCheckIn).rejects.toMatchObject({
+      statusCode: 404,
+    });
     await new Promise((resolve) => setTimeout(resolve, 50));
     releaseUpdate();
     await reassignment;
 
-    await expect(pendingCheckIn).rejects.toMatchObject({ statusCode: 404 });
+    await pendingCheckInAssertion;
     expect(await prisma.attendance.count({ where: { studentId, gymId: gymAId } })).toBe(1);
   });
 });
