@@ -111,8 +111,8 @@ describe("createRateLimiter", () => {
     await limiter(createRequest("192.0.2.13"), createResponse(), next);
 
     expect(next).toHaveBeenCalledTimes(2);
-    const firstKey = vi.mocked(prisma.$queryRaw).mock.calls[0][0];
-    const secondKey = vi.mocked(prisma.$queryRaw).mock.calls[1][0];
+    const firstKey = vi.mocked(prisma.$queryRaw).mock.calls[0][1];
+    const secondKey = vi.mocked(prisma.$queryRaw).mock.calls[1][1];
     expect(firstKey).not.toEqual(secondKey);
   });
 
