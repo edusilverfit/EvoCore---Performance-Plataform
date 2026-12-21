@@ -106,6 +106,56 @@ describe("processMercadoPagoOrderWebhook refund reconciliation", () => {
     mocks.transaction.mockImplementation(async (callback) => callback(tx));
   });
 
+  it("distinguishes changed refund snapshots even when the provider timestamp is unchanged", async () => {
+    const firstOrder = makeOrder({
+      status_detail: "partially_refunded",
+      last_updated_date: "2026-12-10T10:00:00.000Z",
+      transactions: {
+        payments: [
+          {
+            id: "provider-payment-1",
+            status: "processed",
+            status_detail: "partially_refunded",
+            refunded_amount: "20.00",
+          },
+        ],
+        refunds: [
+          { id: "refund-1", transaction_id: "provider-payment-1", amount: "20.00", status: "processed" },
+        ],
+      },
+    });
+    const secondOrder = makeOrder({
+      status_detail: "partially_refunded",
+      last_updated_date: "2026-12-10T10:00:00.000Z",
+      transactions: {
+        payments: [
+          {
+            id: "provider-payment-1",
+            status: "processed",
+            status_detail: "partially_refunded",
+            refunded_amount: "35.00",
+          },
+        ],
+        refunds: [
+          { id: "refund-1", transaction_id: "provider-payment-1", amount: "20.00", status: "processed" },
+          { id: "refund-2", transaction_id: "provider-payment-1", amount: "15.00", status: "processed" },
+        ],
+      },
+    });
+
+    mocks.getOrder.mockResolvedValueOnce(firstOrder).mockResolvedValueOnce(secondOrder);
+
+    await processMercadoPagoOrderWebhook({ resourceId: "order-1", eventType: "order" });
+    await processMercadoPagoOrderWebhook({ resourceId: "order-1", eventType: "order" });
+
+    const initialFingerprints = mocks.findWebhookEvent.mock.calls
+      .filter((call) => call[0]?.where?.id)
+      .map((call) => call[0].where.id);
+
+    expect(initialFingerprints[0]).not.toBe(initialFingerprints[2]);
+    expect(mocks.createAuditLog).toHaveBeenCalledTimes(2);
+  });
+
   it("does not regress a settled payment when an old pending snapshot is delivered", async () => {
     mocks.getOrder.mockResolvedValue(
       makeOrder({
