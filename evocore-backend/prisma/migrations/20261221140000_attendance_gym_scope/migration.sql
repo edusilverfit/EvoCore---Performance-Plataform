@@ -1,6 +1,7 @@
 ALTER TABLE "attendance"
 ADD COLUMN "gymId" TEXT;
 
+-- Preserve legacy rows without a gym assignment as NULL; they remain outside tenant-scoped reads.
 UPDATE "attendance" AS attendance
 SET "gymId" = student."gymId"
 FROM "students" AS student
