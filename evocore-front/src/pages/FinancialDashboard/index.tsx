@@ -15,6 +15,12 @@ function formatDate(value: string) {
   return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("pt-BR");
 }
 
+const reconciliationReasonLabels: Record<string, string> = {
+  chargeback_review_required: "Contestação / chargeback",
+  partial_refund_review_required: "Reembolso parcial",
+  paid_after_local_cancellation: "Pagamento após cancelamento local",
+};
+
 const paymentStatusLabels: Record<string, string> = {
   PAID: "Pago",
   PENDING: "Pendente",
@@ -137,6 +143,50 @@ export default function FinancialDashboard() {
                 </div>
               </dl>
             </article>
+          </section>
+
+
+          <section aria-labelledby="reconciliation-heading" className="mt-6 overflow-hidden rounded-3xl border border-amber-500/30 bg-slate-950">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-5">
+              <div>
+                <h2 id="reconciliation-heading" className="text-lg font-bold text-white">Revisão manual de pagamentos</h2>
+                <p className="mt-1 text-sm text-slate-400">Eventos do Mercado Pago que exigem conferência administrativa.</p>
+              </div>
+              <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
+                {data?.paymentReconciliationItems?.length ?? 0} em análise
+              </span>
+            </div>
+            {data?.paymentReconciliationItems?.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] text-left text-sm">
+                  <thead className="bg-slate-900/70 text-xs uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-6 py-3 font-medium">Aluno</th>
+                      <th className="px-6 py-3 font-medium">Motivo</th>
+                      <th className="px-6 py-3 font-medium">Valor</th>
+                      <th className="px-6 py-3 font-medium">Pagamento</th>
+                      <th className="px-6 py-3 font-medium">Atualizado em</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800">
+                    {data.paymentReconciliationItems.map((item) => (
+                      <tr key={item.id}>
+                        <td className="px-6 py-4 font-medium text-white">{item.payment.studentName}</td>
+                        <td className="px-6 py-4 text-amber-300">{reconciliationReasonLabels[item.reason ?? ""] ?? "Revisão necessária"}</td>
+                        <td className="px-6 py-4 text-slate-200">{formatCurrency(item.payment.amount)}</td>
+                        <td className="px-6 py-4 text-slate-300">{paymentStatusLabels[item.payment.status] ?? item.payment.status}</td>
+                        <td className="px-6 py-4 text-slate-400">{formatDate(item.updatedAt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="px-6 py-8 text-sm text-slate-400">Nenhum pagamento exige revisão manual no momento.</p>
+            )}
+            <p className="border-t border-slate-800 px-6 py-3 text-xs text-slate-500">
+              Esta lista é informativa. A situação financeira não é alterada automaticamente por esta tela.
+            </p>
           </section>
 
           <section className="mt-6 overflow-hidden rounded-3xl border border-slate-800 bg-slate-950">
