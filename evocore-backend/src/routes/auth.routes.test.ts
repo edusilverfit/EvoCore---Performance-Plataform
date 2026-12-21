@@ -70,6 +70,7 @@ let server: Server;
 let baseUrl: string;
 
 beforeEach(async () => {
+  vi.stubEnv("JWT_SECRET", "auth-routes-test-secret");
   vi.clearAllMocks();
 
   const app = express();
@@ -90,6 +91,7 @@ afterEach(async () => {
   await new Promise<void>((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()));
   });
+  vi.unstubAllEnvs();
 });
 
 describe("authentication routes", () => {
