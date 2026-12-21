@@ -39,6 +39,18 @@ const data: DashboardData = {
     createdAt: "2026-12-01T12:00:00.000Z",
     student: { id: "student-1", user: { name: "Ana Silva" } },
   }],
+  paymentReconciliationItems: [{
+    id: "attempt-1",
+    reason: "chargeback_review_required",
+    updatedAt: "2026-12-21T12:00:00.000Z",
+    payment: {
+      id: "payment-2",
+      amount: 92.5,
+      status: "PAID",
+      dueDate: "2026-12-20T00:00:00.000Z",
+      studentName: "Bruno Costa",
+    },
+  }],
   monthlyRevenueHistory: [],
 };
 
@@ -57,6 +69,9 @@ describe("FinancialDashboard", () => {
     expect(screen.getByText("Em atraso")).toBeInTheDocument();
     expect(screen.getByText("Ana Silva")).toBeInTheDocument();
     expect(screen.getByText("Atrasado")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Revisão manual de pagamentos" })).toBeInTheDocument();
+    expect(screen.getByText("Contestação / chargeback")).toBeInTheDocument();
+    expect(screen.getByText("Bruno Costa")).toBeInTheDocument();
   });
 
   it("shows a loading state", () => {
