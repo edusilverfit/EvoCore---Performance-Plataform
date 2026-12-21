@@ -294,10 +294,25 @@ export async function processMercadoPagoOrderWebhook(input: {
     const successfulRefunds = (order.transactions?.refunds ?? []).filter(
       (refund) => refund.status === "processed"
     );
-    const refundedAmountCents = successfulRefunds.reduce(
-      (total, refund) => total + (toCents(refund.amount) ?? 0),
-      0
-    );
+    const refundedAmountCents =
+      successfulRefunds.length > 0
+        ? successfulRefunds.reduce(
+            (total, refund) => total + (toCents(refund.amount) ?? 0),
+            0
+          )
+        : (order.transactions?.payments ?? []).reduce(
+            (total, providerPayment) =>
+              total + (toCents(providerPayment.refunded_amount) ?? 0),
+            0
+          );
+    const hasRefundAmount =
+      successfulRefunds.length > 0 ||
+      (order.transactions?.payments ?? []).some(
+        (providerPayment) => providerPayment.refunded_amount !== undefined
+      );
+    const refundedAmount = hasRefundAmount
+      ? (refundedAmountCents / 100).toFixed(2)
+      : null;
     const hasPartialRefund =
       order.status_detail === "partially_refunded" ||
       order.transactions?.payments?.some(
@@ -330,8 +345,8 @@ export async function processMercadoPagoOrderWebhook(input: {
               providerPaymentId: transactionPayment?.id ?? null,
               providerStatus: order.status,
               providerStatusDetail: order.status_detail ?? null,
-              refundedAmount: (refundedAmountCents / 100).toFixed(2),
-              refundIds: successfulRefunds.map((refund) => refund.id),
+              refundedAmount,
+              refundIds: successfulRefunds.map((refund) => refund.id ?? null),
               localPaymentStatus: currentPayment.status,
             },
           },
