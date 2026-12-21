@@ -137,6 +137,41 @@ describe("HTTP security boundaries", () => {
     expect(await response.json()).toEqual({ gymId: "gym-a" });
   });
 
+  it("blocks administrators without a gym before any tenant-scoped query can run", async () => {
+    setAuthenticatedUser("admin-without-gym", "ADMIN");
+
+    const response = await request(
+      "/students",
+      createToken("admin-without-gym", "ADMIN")
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      code: "GYM_NOT_ASSOCIATED",
+    });
+    expect(mocks.studentFindMany).not.toHaveBeenCalled();
+    expect(mocks.studentFindFirst).not.toHaveBeenCalled();
+  });
+
+  it("does not expose legacy null-tenant records to an administrator without a gym", async () => {
+    setAuthenticatedUser("legacy-admin-a", "ADMIN");
+    mocks.studentFindMany.mockResolvedValue([
+      { id: "legacy-student", active: true, user: { name: "Registro legado" } },
+    ]);
+
+    const response = await request(
+      "/students",
+      createToken("legacy-admin-a", "ADMIN")
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: "GYM_NOT_ASSOCIATED",
+    });
+    expect(mocks.studentFindMany).not.toHaveBeenCalled();
+  });
+
   it("requires an explicit gym context when an administrator belongs to multiple gyms", async () => {
     setAuthenticatedUser("admin-a", "ADMIN", ["gym-a", "gym-b"]);
     const response = await request("/tenant-context", createToken("admin-a", "ADMIN"));
