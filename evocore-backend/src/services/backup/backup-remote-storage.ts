@@ -1,6 +1,6 @@
 import { createHash, createHmac } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { readdir, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import { basename, join, sep } from "node:path";
 
 interface StorageConfig {
@@ -91,7 +91,9 @@ async function signedRequest(
   const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
   const dateStamp = amzDate.slice(0, 8);
   const payloadHash = options.filePath ? await hashFile(options.filePath) : sha256("");
-  const path = objectKey\n    ? `/${awsEncode(config.bucket)}/${encodeObjectPath(objectKey)}`\n    : `/${awsEncode(config.bucket)}`;
+  const path = objectKey
+    ? `/${awsEncode(config.bucket)}/${encodeObjectPath(objectKey)}`
+    : `/${awsEncode(config.bucket)}`;
   const queryEntries = Object.entries(options.query ?? {})
     .map(([key, value]) => [awsEncode(key), awsEncode(value)] as const)
     .sort(([a], [b]) => a.localeCompare(b));
@@ -133,8 +135,7 @@ async function signedRequest(
   };
   if (options.filePath) {
     headers["Content-Type"] = "application/octet-stream";
-    const fileStats = await stat(options.filePath);
-    headers["Content-Length"] = String(fileStats.size);
+    headers["Content-Length"] = String((await stat(options.filePath)).size);
   }
 
   const body = options.filePath ? createReadStream(options.filePath) : undefined;
@@ -199,11 +200,21 @@ export async function syncBackupFilesToRemote(
   if (!config) return { enabled: false, uploaded: 0, deleted: 0 };
 
   const prefix = "evocore-backups/";
-  const files = [
-    databaseFile,
-    ...await collectFiles(join(rootDirectory, "cloudinary", "assets")),
-    ...await collectFiles(join(rootDirectory, "cloudinary", "manifests")),
-  ];
+  const assetDirectory = join(rootDirectory, "cloudinary", "assets");
+  const manifestDirectory = join(rootDirectory, "cloudinary", "manifests");
+  const assets = await collectFiles(assetDirectory);
+  const manifests = await collectFiles(manifestDirectory);
+  const referencedMedia = new Set<string>();
+  for (const manifestPath of manifests) {
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8")) as {
+      assets?: Array<{ fileName?: string }>;
+    };
+    for (const asset of manifest.assets ?? []) {
+      if (asset.fileName) referencedMedia.add(`${prefix}cloudinary/assets/${basename(asset.fileName)}`);
+    }
+  }
+
+  const files = [databaseFile, ...assets, ...manifests];
   let uploaded = 0;
   for (const file of files) {
     const category = file.includes(`${sep}database${sep}`)
@@ -221,7 +232,8 @@ export async function syncBackupFilesToRemote(
   let deleted = 0;
   for (const object of remoteObjects) {
     const modifiedAt = Date.parse(object.lastModified);
-    const isReferencedMedia = object.key.startsWith(`${prefix}cloudinary/assets/`) && referencedMedia.has(object.key);\n    if (!isReferencedMedia && Number.isFinite(modifiedAt) && modifiedAt < cutoff) {
+    const isReferencedMedia = object.key.startsWith(`${prefix}cloudinary/assets/`) && referencedMedia.has(object.key);
+    if (!isReferencedMedia && Number.isFinite(modifiedAt) && modifiedAt < cutoff) {
       await signedRequest(config, "DELETE", object.key);
       deleted += 1;
     }
