@@ -158,7 +158,6 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
         data: {
           studentId,
           gymId,
-          gymId,
           amount: 49.9,
           dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
           status: "PENDING",
