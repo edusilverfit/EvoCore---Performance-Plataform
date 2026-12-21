@@ -94,18 +94,18 @@ export function startBackupScheduler(
     const startedAt = Date.now();
     let attempt = 0;
     let finalError: unknown;
-    const persistedRunId = await createBackupRun();
+    const persistedRunPromise = createBackupRun();
 
     try {
       while (true) {
         attempt += 1;
         recordBackupStarted(attempt);
-        await updateBackupRunAttempt(persistedRunId, attempt);
+        void persistedRunPromise.then((id) => updateBackupRunAttempt(id, attempt));
         try {
           const result = await runBackup();
           const durationMs = Date.now() - startedAt;
           recordBackupSucceeded(durationMs);
-          await updateBackupRun(persistedRunId, "SUCCEEDED", { attemptCount: attempt, durationMs });
+          const persistedRunId = await persistedRunPromise;\n          await updateBackupRun(persistedRunId, "SUCCEEDED", { attemptCount: attempt, durationMs });
           logBackupEvent("info", "backup_succeeded", {
             durationMs,
             attempt,
@@ -129,7 +129,7 @@ export function startBackupScheduler(
           if (!retryable) {
             const durationMs = Date.now() - startedAt;
             recordBackupFailed(durationMs);
-            await updateBackupRun(persistedRunId, "FAILED", { attemptCount: attempt, durationMs, error });
+            const persistedRunId = await persistedRunPromise;\n            await updateBackupRun(persistedRunId, "FAILED", { attemptCount: attempt, durationMs, error });
             break;
           }
           await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
