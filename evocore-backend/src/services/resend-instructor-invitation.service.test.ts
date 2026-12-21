@@ -124,7 +124,7 @@ describe("resendInstructorInvitation", () => {
     });
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId })
     ).rejects.toMatchObject({
       statusCode: 404,
       code: "APPROVED_REQUEST_NOT_FOUND",
@@ -137,7 +137,7 @@ describe("resendInstructorInvitation", () => {
     mocks.findUser.mockResolvedValue(null);
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId })
     ).rejects.toMatchObject({
       statusCode: 404,
       code: "INSTRUCTOR_NOT_FOUND",
@@ -154,7 +154,7 @@ describe("resendInstructorInvitation", () => {
     });
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId })
     ).rejects.toMatchObject({
       statusCode: 404,
       code: "INSTRUCTOR_NOT_FOUND",
@@ -173,7 +173,7 @@ describe("resendInstructorInvitation", () => {
     });
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId })
     ).rejects.toMatchObject({
       statusCode: 409,
       code: "ACCOUNT_ALREADY_ACTIVE",
