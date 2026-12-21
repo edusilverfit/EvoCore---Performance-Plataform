@@ -112,6 +112,7 @@ describe("payment services", () => {
         metadata: {
           previousStatus: "PENDING",
           newStatus: "PAID",
+          source: "MANUAL",
         },
       },
     });
