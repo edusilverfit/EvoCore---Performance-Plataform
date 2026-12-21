@@ -30,6 +30,8 @@ vi.mock("./SessionService", () => ({
 }));
 
 describe("AuthService", () => {
+  const gymId = "gym-a";
+
   const activeUser = {
     id: "user-1",
     name: "Admin",
@@ -110,7 +112,7 @@ describe("AuthService", () => {
       email: "new@example.test",
       password: "plain-password",
       role: "ADMIN",
-    });
+    }, gymId);
 
     expect(mocks.hashPassword).toHaveBeenCalledWith("plain-password");
     expect(mocks.createUser).toHaveBeenCalledWith({
@@ -118,7 +120,7 @@ describe("AuthService", () => {
       email: "new@example.test",
       password: "hashed-password",
       role: "ADMIN",
-    });
+    }, gymId);
     expect(result).toEqual({
       id: activeUser.id,
       name: activeUser.name,
@@ -138,7 +140,7 @@ describe("AuthService", () => {
         email: "student@example.test",
         password: "plain-password",
         role: "STUDENT" as never,
-      })
+      }, gymId)
     ).rejects.toMatchObject({ statusCode: 400, code: "INVALID_ROLE" });
     expect(mocks.createUser).not.toHaveBeenCalled();
   });
@@ -150,7 +152,7 @@ describe("AuthService", () => {
         email: activeUser.email,
         password: "plain-password",
         role: "ADMIN",
-      })
+      }, gymId)
     ).rejects.toMatchObject({
       statusCode: 409,
       code: "EMAIL_ALREADY_EXISTS",
