@@ -77,7 +77,7 @@ afterEach(async () => {
 
 describe("operations health endpoint", () => {
   it("requires an authenticated session", async () => {
-    const response = await fetch(`${baseUrl}/health`);
+    const response = await fetch(`${baseUrl}/api/operations/health`);
     expect(response.status).toBe(401);
     expect(mocks.queryRaw).not.toHaveBeenCalled();
   });
@@ -91,7 +91,7 @@ describe("operations health endpoint", () => {
     });
     mocks.instructorFindUnique.mockResolvedValue({ gymId: "gym-1" });
 
-    const response = await fetch(`${baseUrl}/health`, {
+    const response = await fetch(`${baseUrl}/api/operations/health`, {
       headers: { authorization: `Bearer ${token("INSTRUCTOR")}` },
     });
 
@@ -100,7 +100,7 @@ describe("operations health endpoint", () => {
   });
 
   it("returns database and backup health without exposing secrets", async () => {
-    const response = await fetch(`${baseUrl}/health`, {
+    const response = await fetch(`${baseUrl}/api/operations/health`, {
       headers: { authorization: `Bearer ${token()}` },
     });
     const body = await response.json();
@@ -124,7 +124,7 @@ describe("operations health endpoint", () => {
 
   it("reports database degradation without leaking the database error", async () => {
     mocks.queryRaw.mockRejectedValue(new Error("database-password-secret"));
-    const response = await fetch(`${baseUrl}/health`, {
+    const response = await fetch(`${baseUrl}/api/operations/health`, {
       headers: { authorization: `Bearer ${token()}` },
     });
     const body = await response.json();
