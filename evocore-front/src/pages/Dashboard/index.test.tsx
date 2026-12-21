@@ -98,6 +98,7 @@ const dashboardData: DashboardData = {
     },
   ],
   monthlyRevenueHistory: [],
+  paymentReconciliationItems: [],
 };
 
 describe("Dashboard", () => {
