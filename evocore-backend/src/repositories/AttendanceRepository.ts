@@ -2,32 +2,45 @@ import { prisma } from "../lib/prisma";
 import { AppError } from "../errors/AppError";
 import { instructorStudentScope } from "../authorization/resource-access";
 
+function getDayRange() {
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const endOfDay = new Date();
+  endOfDay.setHours(23, 59, 59, 999);
+
+  return { gte: startOfDay, lte: endOfDay };
+}
+
 export class AttendanceRepository {
-  async create(studentId: string) {
+  async create(studentId: string, gymId: string) {
     return prisma.$transaction(async (tx) => {
-      // pg_advisory_xact_lock returns PostgreSQL's void type, which the
-      // Prisma PostgreSQL adapter cannot deserialize as a query result.
-      // Materialize the lock operation and return a supported scalar instead.
+      // Lock the student row so a concurrent gym reassignment cannot occur
+      // between tenant validation and attendance creation.
+      const scopedStudent = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT id
+        FROM students
+        WHERE id = ${studentId} AND gym_id = ${gymId}
+        FOR UPDATE
+      `;
+
+      if (scopedStudent.length === 0) {
+        throw new AppError("Aluno não encontrado.", 404);
+      }
+
       await tx.$queryRaw`
         WITH advisory_lock AS MATERIALIZED (
-          SELECT pg_advisory_xact_lock(
-            hashtextextended(${studentId}, 0)
-          )
+          SELECT pg_advisory_xact_lock(hashtextextended(${gymId + ":" + studentId}, 0))
         )
         SELECT 1::int AS locked
         FROM advisory_lock
       `;
 
-      const startOfDay = new Date();
-      startOfDay.setHours(0, 0, 0, 0);
-
-      const endOfDay = new Date();
-      endOfDay.setHours(23, 59, 59, 999);
-
       const existingAttendance = await tx.attendance.findFirst({
         where: {
           studentId,
-          checkInAt: { gte: startOfDay, lte: endOfDay },
+          student: { is: { gymId } },
+          checkInAt: getDayRange(),
         },
       });
 
@@ -39,42 +52,33 @@ export class AttendanceRepository {
     });
   }
 
-  async findByStudent(studentId: string) {
+  async findByStudent(studentId: string, gymId: string) {
     return prisma.attendance.findMany({
-      where: { studentId },
+      where: { studentId, student: { is: { gymId } } },
       orderBy: { checkInAt: "desc" },
     });
   }
 
-  async countByStudent(studentId: string) {
-    return prisma.attendance.count({ where: { studentId } });
+  async countByStudent(studentId: string, gymId: string) {
+    return prisma.attendance.count({
+      where: { studentId, student: { is: { gymId } } },
+    });
   }
 
-  async findTodayAttendance(studentId: string) {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
-
+  async findTodayAttendance(studentId: string, gymId: string) {
     return prisma.attendance.findFirst({
       where: {
         studentId,
-        checkInAt: { gte: startOfDay, lte: endOfDay },
+        student: { is: { gymId } },
+        checkInAt: getDayRange(),
       },
     });
   }
 
   async findToday(instructorUserId?: string, gymId: string | null = null) {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
-
     return prisma.attendance.findMany({
       where: {
-        checkInAt: { gte: startOfDay, lte: endOfDay },
+        checkInAt: getDayRange(),
         student: {
           is: {
             gymId,
@@ -87,13 +91,7 @@ export class AttendanceRepository {
           select: {
             id: true,
             active: true,
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-              },
-            },
+            user: { select: { id: true, name: true, email: true } },
           },
         },
       },
@@ -102,15 +100,9 @@ export class AttendanceRepository {
   }
 
   async countToday(instructorUserId?: string, gymId: string | null = null) {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
-    const endOfDay = new Date();
-    endOfDay.setHours(23, 59, 59, 999);
-
     return prisma.attendance.count({
       where: {
-        checkInAt: { gte: startOfDay, lte: endOfDay },
+        checkInAt: getDayRange(),
         student: {
           is: {
             gymId,
@@ -145,9 +137,7 @@ export class AttendanceRepository {
 
       return {
         date: date.toISOString().slice(0, 10),
-        day: date.toLocaleDateString("pt-BR", {
-          weekday: "short",
-        }).replace(".", ""),
+        day: date.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", ""),
         attendances: 0,
       };
     });
