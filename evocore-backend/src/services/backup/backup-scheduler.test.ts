@@ -10,7 +10,7 @@ import {
 const mocks = vi.hoisted(() => ({
   requireBackupEncryptionKey: vi.fn(),
   defaultRunBackup: vi.fn(),
-  sendEmail: vi.fn(),
+  sendEmail: vi.fn(),\n  createBackupRun: vi.fn(),\n  updateBackupRun: vi.fn(),\n  updateBackupRunAttempt: vi.fn(),
 }));
 
 vi.mock("./backup-crypto", () => ({
@@ -35,7 +35,7 @@ describe("startBackupScheduler", () => {
     mocks.requireBackupEncryptionKey.mockReturnValue(undefined);
     mocks.defaultRunBackup.mockReset();
     mocks.defaultRunBackup.mockResolvedValue(undefined);
-    mocks.sendEmail.mockReset();
+    mocks.createBackupRun.mockReset();\n    mocks.createBackupRun.mockResolvedValue("backup-run-test");\n    mocks.updateBackupRun.mockReset();\n    mocks.updateBackupRun.mockResolvedValue(undefined);\n    mocks.updateBackupRunAttempt.mockReset();\n    mocks.updateBackupRunAttempt.mockResolvedValue(undefined);\n    mocks.sendEmail.mockReset();
     mocks.sendEmail.mockResolvedValue({ id: "test-email" });
   });
 
