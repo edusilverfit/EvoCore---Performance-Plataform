@@ -457,6 +457,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
 
     const userIds = [
       adminAUserId,
+      adminBUserId,
       instructorAUserId,
       instructorBUserId,
       studentAUserId,
