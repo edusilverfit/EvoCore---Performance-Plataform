@@ -8,7 +8,7 @@ export class ChartService {
   async generateChart(
     title: string,
     labels: string[],
-    data: number[],
+    data: Array<number | null>,
     color = "#2563eb"
   ) {
 
