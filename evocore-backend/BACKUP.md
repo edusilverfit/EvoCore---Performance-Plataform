@@ -2,11 +2,13 @@
 
 The backend runs an encrypted database backup at startup and every hour while the process is running. It also syncs images from the Cloudinary `evocore/` folder. Database dumps and Cloudinary media are kept locally for seven days by default. When Neon Object Storage is configured, encrypted database dumps, encrypted media, and manifests are also uploaded to a private S3-compatible bucket. Remote synchronization must complete before the backup run is reported as successful.
 
-## Monitoring and retry behavior
+## Monitoring, retry, and email alerts
 
 The scheduler emits one-line JSON events to the application log with an ISO-8601 timestamp, event name, duration, attempt number, and media counts when available. Events include `backup_succeeded`, `backup_retry_scheduled`, and `backup_failed`. Error messages are truncated and connection credentials are never logged.
 
-A single retry is attempted after a five-second backoff for likely transient network, connection, rate-limit, and HTTP 5xx failures. Configuration errors, authentication/permission failures, and PostgreSQL server-parameter errors are not retried automatically. The hourly scheduler prevents overlapping runs. A failed run remains visible as `backup_failed` in Railway logs; alert delivery to an external email or paging destination is not configured by this change.
+A single retry is attempted after a five-second backoff for likely transient network, connection, rate-limit, and HTTP 5xx failures. Configuration errors, authentication/permission failures, and PostgreSQL server-parameter errors are not retried automatically. The hourly scheduler prevents overlapping runs.
+
+To receive an email after a backup has definitively failed (including after the configured retry), set `BACKUP_ALERT_EMAIL` to an operational mailbox. The existing Resend integration must also have `RESEND_API_KEY` and `RESEND_FROM_EMAIL` configured. If no alert recipient is configured, the scheduler records `backup_alert_skipped` and continues. If email delivery fails, `backup_alert_failed` is logged; email delivery never interrupts backup scheduling. The alert contains the time, attempt count, a short error summary, and directs the operator to Railway logs. It does not contain credentials or backup contents.
 
 Configure these values in `evocore-backend/.env`:
 
@@ -15,6 +17,9 @@ BACKUP_ENABLED=true
 BACKUP_DIRECTORY=./backups
 BACKUP_RETENTION_DAYS=7
 BACKUP_ENCRYPTION_KEY=<a private random value of at least 32 bytes>
+BACKUP_ALERT_EMAIL=<operational mailbox for backup failure alerts>
+RESEND_API_KEY=<Resend API key>
+RESEND_FROM_EMAIL=<verified sender address>
 AWS_ENDPOINT_URL_S3=<Neon branch S3 endpoint>
 AWS_REGION=us-east-2
 AWS_ACCESS_KEY_ID=<Neon branch access key>
