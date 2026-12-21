@@ -753,7 +753,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       await prisma.payment.delete({ where: { id: payment.id } });
       await prisma.enrollment.delete({ where: { id: enrollment.id } });
       await prisma.membershipPlan.delete({ where: { id: plan.id } });
-      await prisma.student.update({ where: { id: studentId }, data: { gymId: null } });
+      await prisma.student.update({ where: { id: studentId }, data: { gymId } });
       await prisma.gym.deleteMany({ where: { id: { in: [gymA.id, gymB.id] } } });
     }
   });
