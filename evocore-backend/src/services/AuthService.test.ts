@@ -131,6 +131,21 @@ describe("AuthService", () => {
     expect(result).not.toHaveProperty("password");
   });
 
+
+  it("rejects staff registration without an authenticated gym context", async () => {
+    await expect(
+      new AuthService().register({
+        name: "New Instructor",
+        email: "instructor@example.test",
+        password: "plain-password",
+        role: "INSTRUCTOR",
+      }, null)
+    ).rejects.toMatchObject({ statusCode: 409, code: "GYM_CONTEXT_REQUIRED" });
+
+    expect(mocks.findByEmail).not.toHaveBeenCalled();
+    expect(mocks.createUser).not.toHaveBeenCalled();
+  });
+
   it("rejects roles that cannot be assigned through the admin registration endpoint", async () => {
     mocks.findByEmail.mockResolvedValue(null);
 
