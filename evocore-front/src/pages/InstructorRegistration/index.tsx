@@ -19,6 +19,11 @@ export default function InstructorRegistration() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
+    if (!gymSlug) {
+      setError("Este link não está associado a uma academia. Solicite o link oficial à academia.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -26,6 +31,7 @@ export default function InstructorRegistration() {
         name,
         email,
         specialty,
+        gymSlug,
       });
 
       showSuccess("Solicitação enviada com sucesso!");
@@ -134,7 +140,7 @@ export default function InstructorRegistration() {
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || !gymSlug}
                 className="w-full p-3 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-bold transition-all duration-300 shadow-lg shadow-sky-500/40"
               >
                 {loading ? "Enviando..." : "Solicitar cadastro"}
