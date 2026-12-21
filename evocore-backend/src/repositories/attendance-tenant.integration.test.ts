@@ -82,10 +82,13 @@ describe("PostgreSQL integration: attendance tenant isolation", () => {
     await expect(attendanceRepository.create(studentId, gymAId)).rejects.toMatchObject({
       statusCode: 404,
     });
-    await expect(attendanceRepository.findByStudent(studentId, gymAId)).resolves.toHaveLength(1);
+    // The current student association is no longer in Gym A, and the record
+    // must never be reclassified as Gym B attendance.
+    await expect(attendanceRepository.findByStudent(studentId, gymAId)).resolves.toHaveLength(0);
     await expect(attendanceRepository.findByStudent(studentId, gymBId)).resolves.toHaveLength(0);
-    await expect(attendanceRepository.countByStudent(studentId, gymAId)).resolves.toBe(1);
+    await expect(attendanceRepository.countByStudent(studentId, gymAId)).resolves.toBe(0);
     await expect(attendanceRepository.countByStudent(studentId, gymBId)).resolves.toBe(0);
+    await expect(prisma.attendance.count({ where: { studentId, gymId: gymAId } })).resolves.toBe(1);
   });
 
   it("revalidates the tenant after a concurrent gym reassignment commits", async () => {
