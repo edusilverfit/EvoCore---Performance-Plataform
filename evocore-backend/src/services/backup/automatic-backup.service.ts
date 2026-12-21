@@ -76,7 +76,12 @@ function resolvePgDumpExecutable(): string {
   return "pg_dump";
 }
 
-function createPgEnvironment(): NodeJS.ProcessEnv {
+interface PgDumpConnection {
+  connectionString: string;
+  environment: NodeJS.ProcessEnv;
+}
+
+function createPgDumpConnection(): PgDumpConnection {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL must be configured to create database backups.");
@@ -101,18 +106,22 @@ function createPgEnvironment(): NodeJS.ProcessEnv {
     throw new Error("DATABASE_URL is missing the database, host, or username.");
   }
 
+  // Keep Neon-specific startup options in the connection URI. PGOPTIONS is
+  // reserved for libpq command-line settings (-c key=value), and assigning
+  // Neon proxy options there makes PostgreSQL reject them as server parameters.
+  if (!databaseUrl.searchParams.has("sslmode")) {
+    databaseUrl.searchParams.set("sslmode", "require");
+  }
+  const password = decodeURIComponent(databaseUrl.password);
+  databaseUrl.password = "";
+
   return {
-    ...process.env,
-    PGHOST: databaseUrl.hostname,
-    PGPORT: databaseUrl.port || "5432",
-    PGUSER: decodeURIComponent(databaseUrl.username),
-    PGPASSWORD: decodeURIComponent(databaseUrl.password),
-    PGDATABASE: database,
-    PGSSLMODE: databaseUrl.searchParams.get("sslmode") ?? "require",
-    PGOPTIONS: databaseUrl.searchParams.get("options")
-      ? decodeURIComponent(databaseUrl.searchParams.get("options")!)
-      : process.env.PGOPTIONS,
-    PGCONNECT_TIMEOUT: "30",
+    connectionString: databaseUrl.toString(),
+    environment: {
+      ...process.env,
+      PGPASSWORD: password,
+      PGCONNECT_TIMEOUT: "30",
+    },
   };
 }
 
@@ -146,11 +155,12 @@ async function createDatabaseBackup(
   destination: string,
   encryptionKey: string
 ): Promise<void> {
+  const connection = createPgDumpConnection();
   const child = spawn(
     resolvePgDumpExecutable(),
-    ["--format=custom", "--no-owner", "--no-acl"],
+    ["--format=custom", "--no-owner", "--no-acl", "--dbname", connection.connectionString],
     {
-      env: createPgEnvironment(),
+      env: connection.environment,
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
     }
@@ -398,6 +408,17 @@ export class AutomaticBackupService {
       encryptionKey,
       timestamp
     );
+
+    const remoteResult = await syncBackupFilesToRemote(
+      rootDirectory,
+      databaseFile,
+      retentionDays
+    );
+    if (remoteResult.enabled) {
+      console.info(
+        `[backup] Remote backup sync completed: ${remoteResult.uploaded} uploaded, ${remoteResult.deleted} expired objects deleted.`
+      );
+    }
 
     const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
     await removeExpiredFiles(databaseDirectory, cutoff);

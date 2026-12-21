@@ -97,7 +97,7 @@ describe("AutomaticBackupService", () => {
     expect(firstRun.mediaFilesWritten).toBe(1);
     expect(mocks.spawn).toHaveBeenCalledWith(
       "pg_dump",
-      ["--format=custom", "--no-owner", "--no-acl"],
+      expect.arrayContaining(["--format=custom", "--no-owner", "--no-acl", "--dbname"]),
       expect.objectContaining({ windowsHide: true })
     );
     expect(mocks.listResources).toHaveBeenCalledWith(
@@ -117,6 +117,46 @@ describe("AutomaticBackupService", () => {
     expect(secondRun.mediaFilesWritten).toBe(0);
     expect(mocks.fetch).toHaveBeenCalledOnce();
     expect(mocks.spawn).toHaveBeenCalledTimes(2);
+  });
+
+  it("uploads encrypted database, media, and manifests when remote storage is required", async () => {
+    vi.stubEnv("AWS_ENDPOINT_URL_S3", "https://storage.example.test");
+    vi.stubEnv("AWS_REGION", "us-east-2");
+    vi.stubEnv("AWS_ACCESS_KEY_ID", "test-access-key");
+    vi.stubEnv("AWS_SECRET_ACCESS_KEY", "test-secret-key");
+    vi.stubEnv("BACKUP_S3_BUCKET", "evocore-backups");
+    vi.stubEnv("BACKUP_REMOTE_REQUIRED", "true");
+
+    const remoteMethods: string[] = [];
+    const cloudinaryImage = Buffer.from("cloudinary image");
+    mocks.fetch.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("storage.example.test")) {
+        const method = init?.method ?? "GET";
+        remoteMethods.push(method);
+        if (method === "GET") {
+          return new Response(
+            "<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>",
+            { status: 200 }
+          );
+        }
+        return new Response(null, { status: 200 });
+      }
+
+      return {
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => cloudinaryImage.buffer.slice(
+          cloudinaryImage.byteOffset,
+          cloudinaryImage.byteOffset + cloudinaryImage.byteLength
+        ),
+      } as Response;
+    });
+
+    const service = new AutomaticBackupService();
+    await service.runBackup();
+
+    expect(remoteMethods.filter((method) => method === "PUT")).toHaveLength(3);
+    expect(remoteMethods).toContain("GET");
   });
 
   it("rejects backup when encryption key is missing", async () => {
@@ -355,12 +395,7 @@ it("uses default PostgreSQL connection settings when optional values are absent"
     expect.any(Array),
     expect.objectContaining({
       env: expect.objectContaining({
-        PGHOST: "db.example.test",
-        PGPORT: "5432",
-        PGUSER: "backup-user",
         PGPASSWORD: "secret",
-        PGDATABASE: "evocore",
-        PGSSLMODE: "require",
         PGCONNECT_TIMEOUT: "30",
       }),
     })
@@ -377,15 +412,19 @@ it("decodes PostgreSQL connection credentials and options", async () => {
 
   expect(mocks.spawn).toHaveBeenCalledWith(
     "pg_dump",
-    expect.any(Array),
+    expect.arrayContaining([
+      "--format=custom",
+      "--no-owner",
+      "--no-acl",
+      "--dbname",
+      expect.stringContaining("postgresql://backup%40user@db.example.test:5433/evocore?sslmode=disable&options=--search_path%3Devocore"),
+    ]),
     expect.objectContaining({
       env: expect.objectContaining({
-        PGPORT: "5433",
-        PGUSER: "backup@user",
         PGPASSWORD: "p@ss:word",
-        PGSSLMODE: "disable",
-        PGOPTIONS: "--search_path=evocore",
+        PGCONNECT_TIMEOUT: "30",
       }),
+
     })
   );
 });
