@@ -1,7 +1,7 @@
 import { createHash, createHmac } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
-import { basename, join, relative, sep } from "node:path";
+import { basename, join, sep } from "node:path";
 
 interface StorageConfig {
   endpoint: URL;
@@ -91,7 +91,7 @@ async function signedRequest(
   const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
   const dateStamp = amzDate.slice(0, 8);
   const payloadHash = options.filePath ? await hashFile(options.filePath) : sha256("");
-  const path = `/${awsEncode(config.bucket)}/${encodeObjectPath(objectKey)}`;
+  const path = objectKey\n    ? `/${awsEncode(config.bucket)}/${encodeObjectPath(objectKey)}`\n    : `/${awsEncode(config.bucket)}`;
   const queryEntries = Object.entries(options.query ?? {})
     .map(([key, value]) => [awsEncode(key), awsEncode(value)] as const)
     .sort(([a], [b]) => a.localeCompare(b));
@@ -221,7 +221,7 @@ export async function syncBackupFilesToRemote(
   let deleted = 0;
   for (const object of remoteObjects) {
     const modifiedAt = Date.parse(object.lastModified);
-    if (Number.isFinite(modifiedAt) && modifiedAt < cutoff) {
+    const isReferencedMedia = object.key.startsWith(`${prefix}cloudinary/assets/`) && referencedMedia.has(object.key);\n    if (!isReferencedMedia && Number.isFinite(modifiedAt) && modifiedAt < cutoff) {
       await signedRequest(config, "DELETE", object.key);
       deleted += 1;
     }
