@@ -14,6 +14,7 @@ export default function InstructorRegistration() {
   const [specialty, setSpecialty] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const gymSlug = new URLSearchParams(window.location.search).get("gymSlug")?.trim() ?? "";
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -93,6 +94,7 @@ export default function InstructorRegistration() {
               Preencha seus dados para solicitar acesso ao EvoCore.
             </p>
 
+            {!gymSlug && <p role="alert" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">Acesse pelo link de cadastro fornecido pela academia.</p>}
             <form onSubmit={handleSubmit} className="space-y-4">
 
               <input
