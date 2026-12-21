@@ -151,6 +151,30 @@ describe("operations health endpoint", () => {
     expect(body.data.status).toBe("degraded"); // Scheduler is disabled in this isolated route test.
   });
 
+  it("uses persisted backup history after process state is empty", async () => {
+    const finishedAt = new Date();
+    mocks.backupRunFindFirst
+      .mockResolvedValueOnce({
+        id: "run-1",
+        status: "SUCCEEDED",
+        startedAt: new Date(finishedAt.getTime() - 1200),
+        finishedAt,
+        attemptCount: 2,
+        durationMs: 1200,
+      })
+      .mockResolvedValueOnce({ finishedAt });
+
+    const response = await fetch(`${baseUrl}/api/operations/health`, {
+      headers: { authorization: `Bearer ${token()}` },
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.data.backup.status).toBe("succeeded");
+    expect(body.data.backup.lastSuccessAt).toBe(finishedAt.toISOString());
+    expect(body.data.backup.attempt).toBe(2);
+  });
+
   it("reports database degradation without leaking the database error", async () => {
     mocks.queryRaw.mockRejectedValue(new Error("database-password-secret"));
     const response = await fetch(`${baseUrl}/api/operations/health`, {
