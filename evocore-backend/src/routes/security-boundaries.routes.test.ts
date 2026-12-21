@@ -97,10 +97,10 @@ beforeEach(async () => {
       ? { id: where.id }
       : null;
   });
-  mocks.instructorFindUnique.mockResolvedValue(null);
+  mocks.instructorFindUnique.mockResolvedValue({ id: "instructor-a", gymId: "gym-a" });
   mocks.studentFindMany.mockResolvedValue([]);
   mocks.studentFindFirst.mockResolvedValue(null);
-  mocks.studentFindUnique.mockResolvedValue(null);
+  mocks.studentFindUnique.mockResolvedValue({ gymId: "gym-a" });
   mocks.workoutFindFirst.mockResolvedValue(null);
   mocks.workoutFindUnique.mockResolvedValue(null);
   mocks.workoutFindMany.mockResolvedValue([]);
@@ -199,8 +199,8 @@ describe("HTTP security boundaries", () => {
     expect(mocks.workoutFindFirst).toHaveBeenCalledWith({
       where: {
         id: "workout-a",
-        student: { is: { gymId: null } },
-        instructor: { is: { userId: "instructor-user-a", gymId: null } },
+        student: { is: { gymId: "gym-a" } },
+        instructor: { is: { userId: "instructor-user-a", gymId: "gym-a" } },
       },
       select: { id: true, studentId: true, instructorId: true },
     });
@@ -250,17 +250,17 @@ describe("HTTP security boundaries", () => {
       OR: [
         {
           workouts: {
-            some: { instructor: { is: { userId: "instructor-user-a", gymId: null } } },
+            some: { instructor: { is: { userId: "instructor-user-a", gymId: "gym-a" } } },
           },
         },
         {
           assessments: {
-            some: { instructor: { is: { userId: "instructor-user-a", gymId: null } } },
+            some: { instructor: { is: { userId: "instructor-user-a", gymId: "gym-a" } } },
           },
         },
         {
           appointments: {
-            some: { instructor: { is: { userId: "instructor-user-a", gymId: null } } },
+            some: { instructor: { is: { userId: "instructor-user-a", gymId: "gym-a" } } },
           },
         },
       ],
@@ -294,15 +294,16 @@ describe("HTTP security boundaries", () => {
       where: { userId?: string; id?: string; gymId?: string | null };
     }) => {
       if (args.where.userId === "instructor-user-a") {
-        return { id: "instructor-a" };
+        return { id: "instructor-a", gymId: "gym-a" };
       }
       if (args.where.id === "instructor-a") {
-        return { id: "instructor-a", user: { active: true } };
+        return { id: "instructor-a", gymId: "gym-a", user: { active: true } };
       }
       return null;
     });
     mocks.studentFindFirst.mockResolvedValue({
       id: "student-a",
+      gymId: "gym-a",
       active: true,
       user: { active: true },
     });
@@ -342,11 +343,11 @@ describe("HTTP security boundaries", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           id: "student-a",
-          gymId: null,
+          gymId: "gym-a",
           OR: expect.arrayContaining([
             {
               workouts: {
-                some: { instructor: { is: { userId: "instructor-user-a", gymId: null } } },
+                some: { instructor: { is: { userId: "instructor-user-a", gymId: "gym-a" } } },
               },
             },
           ]),
