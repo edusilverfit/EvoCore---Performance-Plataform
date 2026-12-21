@@ -1198,6 +1198,71 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     await prisma.payment.delete({ where: { id: payment.id } });
   });
 
+  it("flags a chargeback for manual reconciliation without silently refunding the invoice", async () => {
+    const payment = await prisma.payment.create({
+      data: {
+        studentId,
+        gymId,
+        amount: 92.5,
+        dueDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
+        paidAt: new Date(),
+        status: "PAID",
+      },
+      select: { id: true },
+    });
+    const orderId = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
+    await prisma.paymentCheckoutAttempt.create({
+      data: {
+        paymentId: payment.id,
+        idempotencyKey: randomUUID(),
+        externalOrderId: orderId,
+        providerStatus: "processed",
+      },
+    });
+    mocks.getMercadoPagoOrder.mockResolvedValue({
+      id: orderId,
+      type: "online",
+      status: "charged_back",
+      status_detail: "charged_back",
+      external_reference: payment.id,
+      total_amount: "92.50",
+      total_paid_amount: "92.50",
+      currency: "BRL",
+      last_updated_date: new Date().toISOString(),
+    });
+
+    const response = await apiRequest(
+      `/api/payments/mercado-pago/webhook?data.id=${orderId}`,
+      undefined,
+      webhookRequest(orderId, `evt-${randomUUID()}`)
+    );
+
+    expect(response.status).toBe(200);
+    const unchanged = await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } });
+    expect(unchanged.status).toBe("PAID");
+    const attempt = await prisma.paymentCheckoutAttempt.findFirstOrThrow({
+      where: { paymentId: payment.id },
+    });
+    expect(attempt.providerStatusDetail).toBe("chargeback_review_required");
+    const audit = await prisma.auditLog.findFirst({
+      where: {
+        entityType: "PAYMENT",
+        entityId: payment.id,
+        action: "PAYMENT_RECONCILIATION_REQUIRED",
+      },
+    });
+    expect(audit?.metadata).toMatchObject({
+      source: "MERCADO_PAGO",
+      reason: "chargeback",
+      providerOrderId: orderId,
+      providerStatus: "charged_back",
+    });
+
+    await prisma.auditLog.deleteMany({ where: { entityId: payment.id } });
+    await prisma.paymentCheckoutAttempt.deleteMany({ where: { paymentId: payment.id } });
+    await prisma.payment.delete({ where: { id: payment.id } });
+  });
+
   it("flags a partial refund for reconciliation without treating the invoice as fully refunded", async () => {
     const payment = await prisma.payment.create({
       data: {
