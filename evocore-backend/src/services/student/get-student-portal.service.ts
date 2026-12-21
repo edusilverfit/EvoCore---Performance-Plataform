@@ -1,21 +1,45 @@
 import { AppError } from "../../errors/AppError";
 import { prisma } from "../../lib/prisma";
 
-export async function getStudentPortalService(userId: string) {
-  const student = await prisma.student.findUnique({
-    where: { userId },
+export async function getStudentPortalService(userId: string, gymId: string | null) {
+  if (!gymId) {
+    throw new AppError(
+      "Esta conta não está vinculada a uma academia.",
+      403,
+      "GYM_NOT_ASSOCIATED"
+    );
+  }
+
+  // Bind the portal to both the authenticated identity and the tenant context
+  // resolved by authMiddleware from the database.
+  const student = await prisma.student.findFirst({
+    where: { userId, gymId },
     select: {
       id: true,
+      gymId: true,
       active: true,
       user: {
         select: { name: true, email: true, active: true },
       },
       enrollments: {
-        where: { status: { in: ["ACTIVE", "PENDING"] } },
+        where: {
+          gymId,
+          student: { is: { gymId } },
+          plan: { is: { gymId } },
+          status: { in: ["ACTIVE", "PENDING"] },
+        },
         include: { plan: { select: { name: true, price: true, durationMonths: true } } },
         orderBy: { endDate: "desc" },
       },
       payments: {
+        where: {
+          gymId,
+          student: { is: { gymId } },
+          OR: [
+            { enrollmentId: null },
+            { enrollment: { is: { gymId } } },
+          ],
+        },
         orderBy: { dueDate: "desc" },
         take: 12,
         select: {
@@ -37,11 +61,16 @@ export async function getStudentPortalService(userId: string) {
         },
       },
       attendance: {
+        where: { student: { is: { gymId } } },
         orderBy: { checkInAt: "desc" },
         take: 10,
         select: { id: true, checkInAt: true },
       },
       workouts: {
+        where: {
+          student: { is: { gymId } },
+          instructor: { is: { gymId } },
+        },
         orderBy: { createdAt: "desc" },
         take: 10,
         select: {
@@ -65,6 +94,7 @@ export async function getStudentPortalService(userId: string) {
               weight: true,
               executionNotes: true,
               performances: {
+                where: { student: { is: { gymId } } },
                 orderBy: { performedAt: "desc" },
                 take: 3,
                 select: {
@@ -81,6 +111,10 @@ export async function getStudentPortalService(userId: string) {
         },
       },
       assessments: {
+        where: {
+          student: { is: { gymId } },
+          instructor: { is: { gymId } },
+        },
         orderBy: { createdAt: "desc" },
         take: 5,
         select: {
@@ -95,9 +129,6 @@ export async function getStudentPortalService(userId: string) {
           measurements: true,
         },
       },
-      _count: {
-        select: { attendance: true, assessments: true, payments: true },
-      },
     },
   });
 
@@ -106,15 +137,33 @@ export async function getStudentPortalService(userId: string) {
   }
 
   const now = new Date();
-  const overduePayments = await prisma.payment.count({
-    where: {
-      studentId: student.id,
-      OR: [
-        { status: "OVERDUE" },
-        { status: "PENDING", dueDate: { lt: now } },
-      ],
-    },
-  });
+  const [totalAttendances, totalAssessments, totalPayments, overduePayments] =
+    await Promise.all([
+      prisma.attendance.count({
+        where: { studentId: student.id, student: { is: { gymId } } },
+      }),
+      prisma.physicalAssessment.count({
+        where: {
+          studentId: student.id,
+          student: { is: { gymId } },
+          instructor: { is: { gymId } },
+        },
+      }),
+      prisma.payment.count({
+        where: { studentId: student.id, gymId, student: { is: { gymId } } },
+      }),
+      prisma.payment.count({
+        where: {
+          studentId: student.id,
+          gymId,
+          student: { is: { gymId } },
+          OR: [
+            { status: "OVERDUE" },
+            { status: "PENDING", dueDate: { lt: now } },
+          ],
+        },
+      }),
+    ]);
 
   return {
     student: {
@@ -147,9 +196,9 @@ export async function getStudentPortalService(userId: string) {
     }),
     attendance: student.attendance,
     metrics: {
-      totalAttendances: student._count.attendance,
-      totalAssessments: student._count.assessments,
-      totalPayments: student._count.payments,
+      totalAttendances,
+      totalAssessments,
+      totalPayments,
       overduePayments,
     },
   };
