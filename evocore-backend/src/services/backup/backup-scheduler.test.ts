@@ -30,6 +30,12 @@ vi.mock("../EmailService", () => ({
   EmailService: { send: mocks.sendEmail },
 }));
 
+vi.mock("./backup-history.service", () => ({
+  createBackupRun: mocks.createBackupRun,
+  updateBackupRun: mocks.updateBackupRun,
+  updateBackupRunAttempt: mocks.updateBackupRunAttempt,
+}));
+
 import { startBackupScheduler } from "./backup-scheduler";
 
 describe("startBackupScheduler", () => {
