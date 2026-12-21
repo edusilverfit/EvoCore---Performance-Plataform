@@ -71,19 +71,19 @@ export function createRateLimiter({
   }
 
   return async (req, res, next) => {
-    const rawKeys = keyGenerator ? keyGenerator(req) : [`ip:${getClientKey(req)}`];
-    const keys = [...new Set(rawKeys.filter((key) => typeof key === "string" && key.length > 0))]
-      .map((key) => hashKey(scope, key));
+    try {
+      const rawKeys = keyGenerator ? keyGenerator(req) : [`ip:${getClientKey(req)}`];
+      const keys = [...new Set(rawKeys.filter((key) => typeof key === "string" && key.length > 0))]
+        .map((key) => hashKey(scope, key));
 
-    if (keys.length === 0) {
+      if (keys.length === 0) {
       return res.status(503).json({
         success: false,
         code: "RATE_LIMIT_UNAVAILABLE",
         message: "Não foi possível validar a solicitação. Tente novamente.",
       });
-    }
+      }
 
-    try {
       const now = Date.now();
       const buckets = await Promise.all(keys.map((key) => incrementBucket(key, windowMs)));
 
