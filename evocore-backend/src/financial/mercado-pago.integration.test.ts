@@ -35,6 +35,7 @@ const CANCEL_ORDER_ID = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
 let server: Server;
 let baseUrl: string;
 let adminUserId = "";
+let gymId = "";
 let studentUserId = "";
 let otherStudentUserId = "";
 let studentId = "";
@@ -137,11 +138,11 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
 
     const [student, otherStudent] = await Promise.all([
       prisma.student.create({
-        data: { userId: studentUserId, active: true },
+        data: { userId: studentUserId, gymId, active: true },
         select: { id: true },
       }),
       prisma.student.create({
-        data: { userId: otherStudentUserId, active: true },
+        data: { userId: otherStudentUserId, gymId, active: true },
         select: { id: true },
       }),
     ]);
@@ -152,6 +153,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       prisma.payment.create({
         data: {
           studentId,
+          gymId,
           amount: 49.9,
           dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
           status: "PENDING",
@@ -161,6 +163,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       prisma.payment.create({
         data: {
           studentId: otherStudentId,
+          gymId,
           amount: 89.9,
           dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
           status: "PENDING",
@@ -527,6 +530,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const mismatchPayment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 75,
         dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -753,6 +757,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 46.8,
         dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -803,6 +808,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 46.8,
         dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -960,6 +966,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 62.5,
         dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -1012,6 +1019,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 27.9,
         dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -1063,6 +1071,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 46.8,
         dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -1135,6 +1144,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 54.9,
         dueDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
         paidAt: new Date(),
@@ -1186,6 +1196,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 80,
         dueDate: new Date(Date.now() - 24 * 60 * 60 * 1000),
         paidAt: new Date(),
@@ -1250,6 +1261,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 67.5,
         dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -1322,6 +1334,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 72.4,
         dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -1372,6 +1385,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 63.2,
         dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -1429,6 +1443,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const payment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 58.7,
         dueDate: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -1468,6 +1483,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const racePayment = await prisma.payment.create({
       data: {
         studentId,
+        gymId,
         amount: 67.4,
         dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
         status: "PENDING",
@@ -1580,6 +1596,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     const enrollment = await prisma.enrollment.create({
       data: {
         studentId,
+        gymId,
         planId: plan.id,
         startDate: today,
         endDate: new Date(today.getTime() + 60 * 24 * 60 * 60 * 1000),
@@ -1593,6 +1610,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       prisma.payment.create({
         data: {
           studentId,
+          gymId,
           enrollmentId: enrollment.id,
           installmentNumber: 1,
           amount: 100,
@@ -1604,6 +1622,7 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       prisma.payment.create({
         data: {
           studentId,
+          gymId,
           enrollmentId: enrollment.id,
           installmentNumber: 2,
           amount: 100,
