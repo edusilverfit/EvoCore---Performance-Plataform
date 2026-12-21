@@ -261,7 +261,7 @@ ${last?.muscleMass ?? "-"}kg`
         )
       ),
       assessments.map(a =>
-        Number(a.weight)
+        a.weight == null ? null : Number(a.weight)
       )
     );
 
