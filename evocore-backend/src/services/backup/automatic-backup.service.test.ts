@@ -61,6 +61,9 @@ beforeEach(async () => {
     resources: [
       {
         asset_id: "cloudinary-asset-1",
+        public_id: "evocore/student",
+        resource_type: "image",
+        type: "upload",
         format: "jpg",
         version: 3,
         secure_url: "https://res.cloudinary.com/example/image/upload/v3/evocore/student.jpg",
@@ -103,6 +106,18 @@ describe("AutomaticBackupService", () => {
     expect(mocks.listResources).toHaveBeenCalledWith(
       expect.objectContaining({ prefix: "evocore/", max_results: 500 })
     );
+
+    const manifestDirectory = join(backupDirectory, "cloudinary", "manifests");
+    const manifestFile = (await readdir(manifestDirectory)).find((file) => file.endsWith(".json"))!;
+    const manifest = JSON.parse(await readFile(join(manifestDirectory, manifestFile), "utf8"));
+    expect(manifest.assets[0]).toMatchObject({
+      assetId: "cloudinary-asset-1",
+      publicId: "evocore/student",
+      resourceType: "image",
+      deliveryType: "upload",
+      version: 3,
+      format: "jpg",
+    });
 
     const assetDirectory = join(backupDirectory, "cloudinary", "assets");
     const assetFile = (await readdir(assetDirectory))[0];
@@ -277,6 +292,9 @@ it("rejects incomplete Cloudinary asset records", async () => {
     resources: [
       {
         asset_id: "asset-1",
+        public_id: "evocore/asset-1",
+        resource_type: "image",
+        type: "upload",
         format: "jpg",
       },
     ],
@@ -310,6 +328,9 @@ it("rejects invalid Cloudinary media URLs", async () => {
     resources: [
       {
         asset_id: "asset-invalid",
+        public_id: "evocore/asset-invalid",
+        resource_type: "image",
+        type: "upload",
         format: "jpg",
         version: 1,
         secure_url: "http://example.com/image.jpg",
