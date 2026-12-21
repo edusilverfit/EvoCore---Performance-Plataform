@@ -90,6 +90,17 @@ describe("createStudentService", () => {
         address: "Rua A",
         qrCodeTokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
       }),
+      select: {
+        id: true,
+        userId: true,
+        phone: true,
+        birthDate: true,
+        address: true,
+        active: true,
+        createdAt: true,
+        updatedAt: true,
+        gymId: true,
+      },
     });
     expect(mocks.createAuditLog).toHaveBeenCalledWith({
       data: {
