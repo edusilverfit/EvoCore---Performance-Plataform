@@ -177,6 +177,33 @@ describe("operations health endpoint", () => {
     expect(body.data.backup.lastFailureAt).toBe(failureAt.toISOString());
   });
 
+  it("marks a persisted backup run stuck in RUNNING for over two hours as degraded", async () => {
+    const staleStartedAt = new Date(Date.now() - 3 * 60 * 60 * 1000);
+    mocks.backupRunFindFirst
+      .mockResolvedValueOnce({
+        id: "run-stuck",
+        status: "RUNNING",
+        startedAt: staleStartedAt,
+        finishedAt: null,
+        attemptCount: 1,
+        durationMs: null,
+      })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+
+    const response = await fetch(`${baseUrl}/api/operations/health`, {
+      headers: { authorization: `Bearer ${token()}` },
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.data.status).toBe("degraded");
+    expect(body.data.backup.status).toBe("failed");
+    expect(body.data.notes).toContain(
+      "Uma execução de backup permaneceu em andamento por mais de duas horas e foi sinalizada como falha presumida."
+    );
+  });
+
   it("reports database degradation without leaking the database error", async () => {
     mocks.queryRaw.mockRejectedValue(new Error("database-password-secret"));
     const response = await fetch(`${baseUrl}/api/operations/health`, {
