@@ -1,10 +1,17 @@
 import { Request, Response } from "express";
 import { AuthService } from "../services/AuthService";
 import { registerPublicStudentService } from "../services/student/register-public-student.service";
-import { registerStudentSchema } from "../validators/auth.validator";
-import { TokenService } from "../services/TokenService";
+import {
+  loginSchema,
+  registerStudentSchema,
+  registerGymOwnerSchema,
+  requestPasswordResetSchema,
+  resetPasswordSchema,
+} from "../validators/auth.validator";
+import { SessionService } from "../services/SessionService";
 import { GymOnboardingService } from "../services/GymOnboardingService";
-import { registerGymOwnerSchema } from "../validators/auth.validator";
+import { PasswordRecoveryService } from "../services/PasswordRecoveryService";
+import { AppError } from "../errors/AppError";
 
 const service = new AuthService();
 const gymOnboardingService = new GymOnboardingService();
@@ -31,7 +38,7 @@ export class AuthController {
   ) {
     const data = registerStudentSchema.parse(req.body);
     const { user, qrCode, enrollmentId, initialPaymentId } = await registerPublicStudentService(data);
-    const token = TokenService.generateToken({
+    const { token } = await SessionService.create({
       id: user.id,
       role: user.role,
     });
@@ -48,11 +55,54 @@ export class AuthController {
     });
   }
 
+  async requestPasswordReset(req: Request, res: Response) {
+    const { email } = requestPasswordResetSchema.parse(req.body);
+    await PasswordRecoveryService.requestPasswordReset(email);
+
+    // The response intentionally does not disclose whether an account exists.
+    return res.status(200).json({
+      success: true,
+      message: "Se o endereço estiver cadastrado, você receberá instruções para redefinir sua senha.",
+    });
+  }
+
+  async resetPassword(req: Request, res: Response) {
+    const { token, newPassword } = resetPasswordSchema.parse(req.body);
+    await PasswordRecoveryService.resetPassword(token, newPassword);
+
+    return res.status(200).json({
+      success: true,
+      message: "Senha redefinida com sucesso. Entre novamente com sua nova senha.",
+    });
+  }
+
+  async logout(req: Request, res: Response) {
+    const user = req.user;
+    if (!user?.sessionId) {
+      throw new AppError("Sessão não autenticada.", 401, "AUTHENTICATION_REQUIRED");
+    }
+
+    // Keep the response identical even when a concurrent logout already revoked it.
+    await SessionService.revoke(user.sessionId, user.id);
+    return res.status(200).json({ success: true });
+  }
+
+  async logoutAll(req: Request, res: Response) {
+    const user = req.user;
+    if (!user?.id) {
+      throw new AppError("Sessão não autenticada.", 401, "AUTHENTICATION_REQUIRED");
+    }
+
+    // Revoke every active session, including the current one.
+    await SessionService.revokeAll(user.id);
+    return res.status(200).json({ success: true });
+  }
+
   async login(
     req: Request,
     res: Response
   ) {
-    const { email, password } = req.body;
+    const { email, password } = loginSchema.parse(req.body);
     const result = await service.login(email, password);
     return res.json(result);
   }

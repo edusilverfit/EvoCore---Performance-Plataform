@@ -37,5 +37,32 @@ export const registerGymOwnerSchema = z.object({
 
 export const loginSchema = z.object({
   email: z.string().email("E-mail inválido"),
-  password: z.string().min(6),
+  password: z
+    .string()
+    .min(6)
+    .refine(
+      (password) => Buffer.byteLength(password, "utf8") <= 72,
+      "A senha deve conter no máximo 72 bytes."
+    ),
+});
+
+
+export const requestPasswordResetSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .email("Informe um e-mail válido.")
+    .max(254)
+    .transform((email) => email.toLowerCase()),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().regex(/^[a-f0-9]{64}$/i, "Link de redefinição inválido."),
+  newPassword: z
+    .string()
+    .min(8, "A senha deve conter pelo menos 8 caracteres.")
+    .refine(
+      (password) => Buffer.byteLength(password, "utf8") <= 72,
+      "A senha deve conter no máximo 72 bytes."
+    ),
 });

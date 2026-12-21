@@ -5,6 +5,10 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "../lib/prisma";
+import {
+  createPersistedIntegrationSession,
+  getPersistedIntegrationSessionId,
+} from "../utils/integration-session";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { workoutSessionRoutes } from "../routes/workout-session.routes";
@@ -13,6 +17,8 @@ const JWT_SECRET = "evocore-workout-session-integration-secret";
 let server: Server;
 let baseUrl = "";
 let adminUserId = "";
+let gymAId = "";
+let gymBId = "";
 let instructorUserId = "";
 let instructorId = "";
 let studentUserId = "";
@@ -23,7 +29,7 @@ const workoutIds: string[] = [];
 const sessionIds: string[] = [];
 
 function token(id: string, role: "ADMIN" | "INSTRUCTOR" | "STUDENT") {
-  return jwt.sign({ id, role }, JWT_SECRET, { algorithm: "HS256", expiresIn: "5m" });
+  return jwt.sign({ id, role, sid: getPersistedIntegrationSessionId(id) }, JWT_SECRET, { algorithm: "HS256", expiresIn: "5m" });
 }
 
 async function createUser(role: "ADMIN" | "INSTRUCTOR" | "STUDENT") {
@@ -68,14 +74,30 @@ describe("PostgreSQL integration: scheduled workout sessions", () => {
       createUser("ADMIN"), createUser("INSTRUCTOR"), createUser("STUDENT"), createUser("STUDENT"),
     ]);
     adminUserId = admin.id;
+    const [gymA, gymB] = await Promise.all([
+      prisma.gym.create({ data: { name: `Workout Integration Gym A ${randomUUID()}` }, select: { id: true } }),
+      prisma.gym.create({ data: { name: `Workout Integration Gym B ${randomUUID()}` }, select: { id: true } }),
+    ]);
+    gymAId = gymA.id;
+    gymBId = gymB.id;
+    await prisma.user.update({
+      where: { id: adminUserId },
+      data: { gyms: { connect: { id: gymAId } } },
+    });
     instructorUserId = instructor.id;
     studentUserId = student.id;
     otherStudentUserId = otherStudent.id;
 
+    await Promise.all(
+      [adminUserId, instructorUserId, studentUserId, otherStudentUserId].map(
+        createPersistedIntegrationSession
+      )
+    );
+
     const [instructorRecord, studentRecord, otherStudentRecord] = await Promise.all([
-      prisma.instructor.create({ data: { userId: instructorUserId, specialty: "Conditioning" }, select: { id: true } }),
-      prisma.student.create({ data: { userId: studentUserId, active: true }, select: { id: true } }),
-      prisma.student.create({ data: { userId: otherStudentUserId, active: true }, select: { id: true } }),
+      prisma.instructor.create({ data: { userId: instructorUserId, specialty: "Conditioning", gymId: gymAId }, select: { id: true } }),
+      prisma.student.create({ data: { userId: studentUserId, active: true, gymId: gymAId }, select: { id: true } }),
+      prisma.student.create({ data: { userId: otherStudentUserId, active: true, gymId: gymBId }, select: { id: true } }),
     ]);
     instructorId = instructorRecord.id;
     studentId = studentRecord.id;
@@ -106,6 +128,8 @@ describe("PostgreSQL integration: scheduled workout sessions", () => {
       if (instructorId) await prisma.instructor.deleteMany({ where: { id: instructorId } });
       const userIds = [adminUserId, instructorUserId, studentUserId, otherStudentUserId].filter(Boolean);
       if (userIds.length) await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+      const gymIds = [gymAId, gymBId].filter(Boolean);
+      if (gymIds.length) await prisma.gym.deleteMany({ where: { id: { in: gymIds } } });
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
@@ -208,6 +232,41 @@ describe("PostgreSQL integration: scheduled workout sessions", () => {
     const stored = await prisma.workoutSession.findUniqueOrThrow({ where: { id: session.id } });
     expect(stored.status).toBe("COMPLETED");
     expect(stored.results).toMatchObject({ modalityResults: result });
+  });
+
+  it("isolates workout sessions between students from different gyms", async () => {
+    const workout = await createWorkout("Cross-gym session boundary", "STRENGTH");
+    const session = await schedule(workout.id);
+
+    const foreignList = await request(
+      `/api/workouts/${workout.id}/sessions`,
+      token(otherStudentUserId, "STUDENT")
+    );
+    expect(foreignList.status).toBe(404);
+
+    const foreignStart = await request(
+      `/api/workout-sessions/${session.id}/start`,
+      token(otherStudentUserId, "STUDENT"),
+      json("PATCH")
+    );
+    expect(foreignStart.status).toBe(404);
+
+    const foreignComplete = await request(
+      `/api/workout-sessions/${session.id}/complete`,
+      token(otherStudentUserId, "STUDENT"),
+      json("PATCH", { results: {} })
+    );
+    expect(foreignComplete.status).toBe(404);
+
+    const unchanged = await prisma.workoutSession.findUniqueOrThrow({
+      where: { id: session.id },
+      select: { status: true, startedAt: true, completedAt: true },
+    });
+    expect(unchanged).toEqual({
+      status: "SCHEDULED",
+      startedAt: null,
+      completedAt: null,
+    });
   });
 
   it("rejects scheduling by students and hides sessions from unrelated students", async () => {

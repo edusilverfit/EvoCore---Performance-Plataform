@@ -6,6 +6,10 @@ import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "../lib/prisma";
+import {
+  createPersistedIntegrationSession,
+  getPersistedIntegrationSessionId,
+} from "../utils/integration-session";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { dashboardRoutes } from "../routes/dashboard.routes";
@@ -32,7 +36,7 @@ let enrollmentId = "";
 const planName = `Recurring billing plan ${randomUUID()}`;
 
 function createToken(userId: string, role: "ADMIN" | "STUDENT") {
-  return jwt.sign({ id: userId, role }, JWT_SECRET, {
+  return jwt.sign({ id: userId, role, sid: getPersistedIntegrationSessionId(userId) }, JWT_SECRET, {
     algorithm: "HS256",
     expiresIn: "5m",
   });
@@ -77,6 +81,10 @@ describe("PostgreSQL integration: recurring enrollment billing", () => {
 
     adminUserId = await createUser("Recurring Billing Admin", "ADMIN");
     studentUserId = await createUser("Recurring Billing Student", "STUDENT");
+
+    await Promise.all(
+      [adminUserId, studentUserId].map(createPersistedIntegrationSession)
+    );
 
     const student = await prisma.student.create({
       data: { userId: studentUserId, active: true },

@@ -18,6 +18,10 @@ vi.mock("../services/payment/mercado-pago.client", () => ({
 }));
 
 import { prisma } from "../lib/prisma";
+import {
+  createPersistedIntegrationSession,
+  getPersistedIntegrationSessionId,
+} from "../utils/integration-session";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { paymentRoutes } from "../routes/payment.routes";
@@ -43,7 +47,7 @@ const webhookResourceIds: string[] = [];
 const additionalPaymentIds: string[] = [];
 
 function createToken(userId: string, role: "ADMIN" | "STUDENT" = "STUDENT") {
-  return jwt.sign({ id: userId, role }, JWT_SECRET, {
+  return jwt.sign({ id: userId, role, sid: getPersistedIntegrationSessionId(userId) }, JWT_SECRET, {
     algorithm: "HS256",
     expiresIn: "5m",
   });
@@ -126,6 +130,10 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
     adminUserId = adminUser.id;
     studentUserId = studentUser.id;
     otherStudentUserId = otherStudentUser.id;
+
+    await Promise.all(
+      [adminUserId, studentUserId, otherStudentUserId].map(createPersistedIntegrationSession)
+    );
 
     const [student, otherStudent] = await Promise.all([
       prisma.student.create({
@@ -211,6 +219,16 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       }
 
       const paymentIds = [paymentId, otherPaymentId, ...additionalPaymentIds].filter(Boolean);
+      const cleanupStudentIds = [studentId, otherStudentId].filter(Boolean);
+      const remainingStudentPayments = cleanupStudentIds.length
+        ? await prisma.payment.findMany({
+            where: { studentId: { in: cleanupStudentIds } },
+            select: { id: true },
+          })
+        : [];
+      const allPaymentIds = Array.from(
+        new Set([...paymentIds, ...remainingStudentPayments.map(({ id }) => id)])
+      );
 
       if (webhookResourceIds.length) {
         await prisma.mercadoPagoWebhookEvent.deleteMany({
@@ -218,15 +236,15 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
         });
       }
 
-      if (paymentIds.length) {
+      if (allPaymentIds.length) {
         await prisma.auditLog.deleteMany({
-          where: { entityId: { in: paymentIds } },
+          where: { entityId: { in: allPaymentIds } },
         });
         await prisma.paymentCheckoutAttempt.deleteMany({
-          where: { paymentId: { in: paymentIds } },
+          where: { paymentId: { in: allPaymentIds } },
         });
         await prisma.payment.deleteMany({
-          where: { id: { in: paymentIds } },
+          where: { id: { in: allPaymentIds } },
         });
       }
 
@@ -634,6 +652,100 @@ describe("PostgreSQL integration: Mercado Pago Checkout Pro", () => {
       await prisma.gym.deleteMany({
         where: { id: { in: [paymentGym.id, studentGym.id] } },
       });
+    }
+  });
+
+
+  it("does not settle or activate an enrollment when its plan belongs to another gym", async () => {
+    const [gymA, gymB] = await Promise.all([
+      prisma.gym.create({ data: { name: `Webhook enrollment gym A ${randomUUID()}` }, select: { id: true } }),
+      prisma.gym.create({ data: { name: `Webhook enrollment gym B ${randomUUID()}` }, select: { id: true } }),
+    ]);
+    const plan = await prisma.membershipPlan.create({
+      data: {
+        name: `Foreign gym webhook plan ${randomUUID()}`,
+        price: 46.8,
+        durationMonths: 2,
+        gymId: gymB.id,
+      },
+      select: { id: true },
+    });
+    const enrollment = await prisma.enrollment.create({
+      data: {
+        studentId,
+        planId: plan.id,
+        gymId: gymA.id,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 60 * 24 * 60 * 60 * 1000),
+        status: "PENDING",
+        billingAmount: 46.8,
+        billingInstallments: 2,
+      },
+      select: { id: true },
+    });
+    const payment = await prisma.payment.create({
+      data: {
+        studentId,
+        enrollmentId: enrollment.id,
+        gymId: gymA.id,
+        installmentNumber: 1,
+        amount: 46.8,
+        dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        status: "PENDING",
+      },
+      select: { id: true },
+    });
+    const orderId = `ORD${randomUUID().replace(/-/g, "").toUpperCase()}`;
+
+    try {
+      await prisma.student.update({ where: { id: studentId }, data: { gymId: gymA.id } });
+      await prisma.paymentCheckoutAttempt.create({
+        data: {
+          paymentId: payment.id,
+          idempotencyKey: randomUUID(),
+          externalOrderId: orderId,
+          checkoutUrl: "https://www.mercadopago.com.br/checkout/test",
+          providerStatus: "created",
+        },
+      });
+      mocks.getMercadoPagoOrder.mockResolvedValue({
+        id: orderId,
+        type: "online",
+        status: "processed",
+        status_detail: "accredited",
+        external_reference: payment.id,
+        total_amount: "46.80",
+        total_paid_amount: "46.80",
+        currency: "BRL",
+        last_updated_date: new Date().toISOString(),
+      });
+
+      const response = await apiRequest(
+        `/api/payments/mercado-pago/webhook?data.id=${orderId}`,
+        undefined,
+        webhookRequest(orderId, `evt-${randomUUID()}`)
+      );
+
+      expect(response.status).toBe(200);
+      expect(await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } }))
+        .toMatchObject({ status: "PENDING", paidAt: null });
+      expect(await prisma.enrollment.findUniqueOrThrow({ where: { id: enrollment.id } }))
+        .toMatchObject({ status: "PENDING" });
+      expect(await prisma.paymentCheckoutAttempt.findFirstOrThrow({
+        where: { paymentId: payment.id },
+      })).toMatchObject({ providerStatusDetail: "local_order_validation_mismatch" });
+      expect(await prisma.auditLog.count({
+        where: { entityType: "PAYMENT", entityId: payment.id, action: "PAYMENT_MARKED_PAID" },
+      })).toBe(0);
+    } finally {
+      await prisma.mercadoPagoWebhookEvent.deleteMany({ where: { resourceId: orderId } });
+      await prisma.auditLog.deleteMany({ where: { entityId: payment.id } });
+      await prisma.paymentCheckoutAttempt.deleteMany({ where: { paymentId: payment.id } });
+      await prisma.payment.delete({ where: { id: payment.id } });
+      await prisma.enrollment.delete({ where: { id: enrollment.id } });
+      await prisma.membershipPlan.delete({ where: { id: plan.id } });
+      await prisma.student.update({ where: { id: studentId }, data: { gymId: null } });
+      await prisma.gym.deleteMany({ where: { id: { in: [gymA.id, gymB.id] } } });
     }
   });
 

@@ -28,6 +28,7 @@ export async function updateStudentService(
     await tx.student.update({
       where: {
         id: data.id,
+        gymId: data.gymId ?? null,
       },
       data: {
         phone: data.phone,
@@ -50,6 +51,7 @@ export async function updateStudentService(
     const updatedStudent = await tx.student.findUniqueOrThrow({
       where: {
         id: data.id,
+        gymId: data.gymId ?? null,
       },
       include: {
         user: {

@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   executeTool: vi.fn(),
   sendMessage: vi.fn(),
   findUser: vi.fn(),
+  findSession: vi.fn(),
 }));
 
 vi.mock("../ai.service", () => ({
@@ -28,6 +29,9 @@ vi.mock("../../lib/prisma", () => ({
   prisma: {
     user: {
       findUnique: mocks.findUser,
+    },
+    userSession: {
+      findFirst: mocks.findSession,
     },
     instructor: { findUnique: vi.fn() },
     student: { findUnique: vi.fn() },
@@ -49,12 +53,27 @@ function token(role: string) {
     gyms: [],
   });
 
-  return jwt.sign({ id: "user-1", role }, process.env.JWT_SECRET!);
+  return jwt.sign({ id: "user-1", role, sid: "session-user-1" }, process.env.JWT_SECRET!);
 }
 
 beforeEach(async () => {
   vi.stubEnv("JWT_SECRET", "test-secret-for-ai-routes");
   mocks.findUser.mockResolvedValue(null);
+  mocks.findSession.mockImplementation(async ({ where }: {
+    where: {
+      id: string;
+      userId: string;
+      revokedAt: Date | null;
+      expiresAt: { gt: Date };
+    };
+  }) => (
+    where.id === "session-user-1" &&
+    where.userId === "user-1" &&
+    where.revokedAt === null &&
+    where.expiresAt.gt instanceof Date
+      ? { id: where.id }
+      : null
+  ));
   mocks.getAvailableTools.mockReturnValue([
     { name: "searchStudent", description: "Searches students." },
   ]);

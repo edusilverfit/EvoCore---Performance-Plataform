@@ -10,6 +10,9 @@ vi.mock("../lib/prisma", () => ({
     user: {
       findUnique: vi.fn(),
     },
+    userSession: {
+      findFirst: vi.fn(),
+    },
     instructor: { findUnique: vi.fn() },
     student: { findUnique: vi.fn() },
   },
@@ -24,7 +27,7 @@ describe("authMiddleware", () => {
   const createToken = (
     payload: Record<string, unknown>,
     options?: jwt.SignOptions
-  ) => jwt.sign(payload, secret, options);
+  ) => jwt.sign({ ...payload, sid: "session-1" }, secret, options);
 
   beforeEach(() => {
     vi.stubEnv("JWT_SECRET", secret);
@@ -35,6 +38,7 @@ describe("authMiddleware", () => {
 
     next = vi.fn() as unknown as NextFunction;
 
+    vi.mocked(prisma.userSession.findFirst).mockResolvedValue({ id: "session-1" } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValue({
       id: "user-1",
       role: "ADMIN",
@@ -121,7 +125,11 @@ describe("authMiddleware", () => {
       where: { id: "user-1" },
       select: { id: true, role: true, active: true, gyms: { select: { id: true } } },
     });
-    expect(req.user).toEqual({ id: "user-1", role: "ADMIN" });
+    expect(req.user).toEqual({
+      id: "user-1",
+      role: "ADMIN",
+      sessionId: "session-1",
+    });
     expect(next).toHaveBeenCalledWith();
   });
 
@@ -138,8 +146,45 @@ describe("authMiddleware", () => {
 
     await authMiddleware(req, {} as Response, next);
 
-    expect(req.user).toEqual({ id: "user-1", role: "INSTRUCTOR" });
+    expect(req.user).toEqual({
+      id: "user-1",
+      role: "INSTRUCTOR",
+      sessionId: "session-1",
+    });
     expect(next).toHaveBeenCalledWith();
+  });
+
+  it("rejects a valid JWT without a persisted session id", async () => {
+    const token = jwt.sign({ id: "user-1", role: "ADMIN" }, secret);
+    req.headers.authorization = `Bearer ${token}`;
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 401, code: "INVALID_TOKEN" })
+    );
+    expect(prisma.userSession.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("rejects a revoked or missing persisted session", async () => {
+    vi.mocked(prisma.userSession.findFirst).mockResolvedValue(null as never);
+    const token = createToken({ id: "user-1", role: "ADMIN" });
+    req.headers.authorization = `Bearer ${token}`;
+
+    await authMiddleware(req, {} as Response, next);
+
+    expect(prisma.userSession.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: "session-1",
+        userId: "user-1",
+        revokedAt: null,
+        expiresAt: { gt: expect.any(Date) },
+      },
+      select: { id: true },
+    });
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({ statusCode: 401, code: "SESSION_REVOKED" })
+    );
   });
 
   it("rejects a token with a string payload", async () => {

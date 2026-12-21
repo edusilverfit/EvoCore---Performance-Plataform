@@ -56,6 +56,8 @@ export async function authMiddleware(
     typeof decoded === "string" ||
     typeof decoded.id !== "string" ||
     decoded.id.trim().length === 0 ||
+    typeof decoded.sid !== "string" ||
+    decoded.sid.trim().length === 0 ||
     !isUserRole(decoded.role)
   ) {
     return next(new AppError("Token inválido.", 401, "INVALID_TOKEN"));
@@ -76,6 +78,25 @@ export async function authMiddleware(
     return next(
       new AppError("Sessão inválida ou conta inativa.", 401, "INVALID_TOKEN")
     );
+  }
+
+  let session: { id: string } | null;
+  try {
+    session = await prisma.userSession.findFirst({
+      where: {
+        id: decoded.sid,
+        userId: user.id,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true },
+    });
+  } catch (error) {
+    return next(error);
+  }
+
+  if (!session) {
+    return next(new AppError("Sessão inválida ou encerrada.", 401, "SESSION_REVOKED"));
   }
 
   // Resolve tenant membership from the database; never trust the client header alone.
@@ -121,6 +142,7 @@ export async function authMiddleware(
   req.user = {
     id: user.id,
     role: user.role,
+    sessionId: session.id,
   };
   req.tenant = activeGymId ? { gymId: activeGymId } : undefined;
 

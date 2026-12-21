@@ -6,6 +6,10 @@ import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "../lib/prisma";
+import {
+  createPersistedIntegrationSession,
+  getPersistedIntegrationSessionId,
+} from "../utils/integration-session";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { dashboardRoutes } from "../routes/dashboard.routes";
@@ -31,7 +35,7 @@ let cancelledPaymentId = "";
 const planName = `Financial integration plan ${randomUUID()}`;
 
 function createToken(userId: string, role: "ADMIN" | "INSTRUCTOR" | "STUDENT") {
-  return jwt.sign({ id: userId, role }, JWT_SECRET, {
+  return jwt.sign({ id: userId, role, sid: getPersistedIntegrationSessionId(userId) }, JWT_SECRET, {
     algorithm: "HS256",
     expiresIn: "5m",
   });
@@ -77,6 +81,10 @@ describe("PostgreSQL integration: financial modules", () => {
     adminUserId = await createUser("Financial Admin", "ADMIN");
     instructorUserId = await createUser("Financial Instructor", "INSTRUCTOR");
     studentUserId = await createUser("Financial Student", "STUDENT");
+
+    await Promise.all(
+      [adminUserId, instructorUserId, studentUserId].map(createPersistedIntegrationSession)
+    );
 
     const student = await prisma.student.create({
       data: { userId: studentUserId, active: true },

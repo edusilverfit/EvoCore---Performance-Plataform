@@ -5,9 +5,14 @@ import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "../lib/prisma";
+import {
+  createPersistedIntegrationSession,
+  getPersistedIntegrationSessionId,
+} from "../utils/integration-session";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { enrollmentRoutes } from "../routes/enrollment.routes";
+import { createEnrollmentService } from "../services/enrollment/create.enrollment.service";
 import { membershipPlanRoutes } from "../routes/membership-plan.routes";
 
 const JWT_SECRET = "evocore-membership-plan-integration-secret";
@@ -21,7 +26,7 @@ let enrollmentId = "";
 const planName = `Plan management ${randomUUID()}`;
 
 function token(id: string, role: "ADMIN" | "STUDENT") {
-  return jwt.sign({ id, role }, JWT_SECRET, { algorithm: "HS256", expiresIn: "5m" });
+  return jwt.sign({ id, role, sid: getPersistedIntegrationSessionId(id) }, JWT_SECRET, { algorithm: "HS256", expiresIn: "5m" });
 }
 
 async function createStudent(index: number) {
@@ -70,6 +75,10 @@ describe("PostgreSQL integration: membership plan management", () => {
     adminId = admin.id;
     await createStudent(1);
     await createStudent(2);
+
+    await Promise.all(
+      [adminId, ...studentIds].map(createPersistedIntegrationSession)
+    );
 
     const app = express();
     app.use(requestIdMiddleware);
@@ -179,6 +188,46 @@ describe("PostgreSQL integration: membership plan management", () => {
     const nextPayments = await prisma.payment.findMany({ where: { enrollmentId: nextEnrollment.id } });
     expect(nextPayments).toHaveLength(4);
     expect(nextPayments.every((payment) => Number(payment.amount) === 149.5)).toBe(true);
+  });
+
+
+  it("rejects enrollment when the student or membership plan belongs to another gym", async () => {
+    const [gymA, gymB] = await Promise.all([
+      prisma.gym.create({ data: { name: `Enrollment gym A ${randomUUID()}` }, select: { id: true } }),
+      prisma.gym.create({ data: { name: `Enrollment gym B ${randomUUID()}` }, select: { id: true } }),
+    ]);
+    const planA = await prisma.membershipPlan.create({
+      data: { name: `Gym A plan ${randomUUID()}`, price: 50, durationMonths: 1, gymId: gymA.id },
+      select: { id: true },
+    });
+    const planB = await prisma.membershipPlan.create({
+      data: { name: `Gym B plan ${randomUUID()}`, price: 60, durationMonths: 1, gymId: gymB.id },
+      select: { id: true },
+    });
+
+    try {
+      await prisma.student.update({ where: { id: studentRecordIds[0] }, data: { gymId: gymA.id } });
+      await prisma.student.update({ where: { id: studentRecordIds[1] }, data: { gymId: gymB.id } });
+
+      await expect(
+        createEnrollmentService({ studentId: studentRecordIds[1], planId: planA.id }, gymA.id)
+      ).rejects.toThrow("Aluno não encontrado ou inativo.");
+
+      await expect(
+        createEnrollmentService({ studentId: studentRecordIds[0], planId: planB.id }, gymA.id)
+      ).rejects.toThrow("Plano não encontrado ou inativo.");
+
+      expect(await prisma.enrollment.count({
+        where: { studentId: { in: studentRecordIds }, gymId: gymA.id },
+      })).toBe(0);
+    } finally {
+      await prisma.student.updateMany({
+        where: { id: { in: studentRecordIds } },
+        data: { gymId: null },
+      });
+      await prisma.membershipPlan.deleteMany({ where: { id: { in: [planA.id, planB.id] } } });
+      await prisma.gym.deleteMany({ where: { id: { in: [gymA.id, gymB.id] } } });
+    }
   });
 
   it("rejects unauthorized access, empty updates, invalid values and duplicate names", async () => {

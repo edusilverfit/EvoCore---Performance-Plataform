@@ -51,11 +51,25 @@ describe("updateStudentService", () => {
     });
 
     expect(mocks.updateStudent).toHaveBeenCalledWith({
-      where: { id: "student-1" },
+      where: { id: "student-1", gymId: null },
       data: {
         phone: "555-0102",
         address: undefined,
         active: false,
+      },
+    });
+    expect(mocks.findUpdatedStudent).toHaveBeenCalledWith({
+      where: { id: "student-1", gymId: null },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            active: true,
+          },
+        },
       },
     });
     expect(mocks.updateUser).toHaveBeenCalledWith({

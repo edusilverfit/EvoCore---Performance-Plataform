@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import express from "express";
 import jwt from "jsonwebtoken";
 import type { AddressInfo } from "node:net";
@@ -6,12 +6,20 @@ import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "../lib/prisma";
+import {
+  createPersistedIntegrationSession,
+  getPersistedIntegrationSessionId,
+} from "../utils/integration-session";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { assessmentRoutes } from "../routes/assessment.routes";
 import { attendanceRoutes } from "../routes/attendance.routes";
 import { exerciseRoutes } from "../routes/exercise.routes";
 import { measurementRoutes } from "../routes/measurement.routes";
+import { notificationRoutes } from "../routes/notification.routes";
+import { paymentRoutes } from "../routes/payment.routes";
+import { dashboardRoutes } from "../routes/dashboard.routes";
+import { membershipPlanRoutes } from "../routes/membership-plan.routes";
 import { progressPhotoRoutes } from "../routes/progressPhoto.routes";
 import { studentRoutes } from "../routes/student.routes";
 import { workoutRoutes } from "../routes/workout.routes";
@@ -34,6 +42,9 @@ vi.mock("../services/UploadService", () => ({
 let server: Server;
 let baseUrl: string;
 
+let gymAId = "";
+let gymBId = "";
+let adminAUserId = "";
 let instructorAUserId = "";
 let instructorBUserId = "";
 let instructorAId = "";
@@ -54,9 +65,13 @@ let measurementBId = "";
 let progressPhotoAId = "";
 let progressPhotoBId = "";
 let membershipPlanId = "";
+let financialPlanAId = "";
+let financialPlanBId = "";
+let financialPaymentAId = "";
+let financialPaymentBId = "";
 
 function createToken(userId: string, role: string) {
-  return jwt.sign({ id: userId, role }, JWT_SECRET, {
+  return jwt.sign({ id: userId, role, sid: getPersistedIntegrationSessionId(userId) }, JWT_SECRET, {
     algorithm: "HS256",
     expiresIn: "5m",
   });
@@ -95,6 +110,19 @@ describe("PostgreSQL integration: protected gym management modules", () => {
   beforeAll(async () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
 
+    const [gymA, gymB] = await Promise.all([
+      prisma.gym.create({ data: { name: `Integration Gym A ${randomUUID()}` }, select: { id: true } }),
+      prisma.gym.create({ data: { name: `Integration Gym B ${randomUUID()}` }, select: { id: true } }),
+    ]);
+    gymAId = gymA.id;
+    gymBId = gymB.id;
+
+    adminAUserId = await createUser("Admin A", "ADMIN");
+    await prisma.user.update({
+      where: { id: adminAUserId },
+      data: { gyms: { connect: { id: gymAId } } },
+    });
+
     instructorAUserId = await createUser("Instructor A", "INSTRUCTOR");
     instructorBUserId = await createUser("Instructor B", "INSTRUCTOR");
     studentAUserId = await createUser("Student A", "STUDENT");
@@ -102,19 +130,24 @@ describe("PostgreSQL integration: protected gym management modules", () => {
 
     const [instructorA, instructorB, studentA, studentB] = await Promise.all([
       prisma.instructor.create({
-        data: { userId: instructorAUserId, specialty: "Strength" },
+        data: { userId: instructorAUserId, specialty: "Strength", gymId: gymAId },
         select: { id: true },
       }),
       prisma.instructor.create({
-        data: { userId: instructorBUserId, specialty: "Conditioning" },
+        data: { userId: instructorBUserId, specialty: "Conditioning", gymId: gymBId },
         select: { id: true },
       }),
       prisma.student.create({
-        data: { userId: studentAUserId, active: true },
+        data: { userId: studentAUserId, active: true, gymId: gymAId },
         select: { id: true },
       }),
       prisma.student.create({
-        data: { userId: studentBUserId, active: true },
+        data: {
+          userId: studentBUserId,
+          active: true,
+          gymId: gymBId,
+          qrCodeTokenHash: createHash("sha256").update("gym-b-private-qr-token").digest("hex"),
+        },
         select: { id: true },
       }),
     ]);
@@ -123,6 +156,14 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     instructorBId = instructorB.id;
     studentAId = studentA.id;
     studentBId = studentB.id;
+
+    await Promise.all([
+      adminAUserId,
+      instructorAUserId,
+      instructorBUserId,
+      studentAUserId,
+      studentBUserId,
+    ].map(createPersistedIntegrationSession));
 
     const now = new Date();
     const [workoutA, workoutB, membershipPlan] = await Promise.all([
@@ -286,6 +327,80 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       ],
     });
 
+    await Promise.all([
+      prisma.payment.create({
+        data: {
+          studentId: studentAId,
+          gymId: gymAId,
+          amount: 99.9,
+          dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+      }),
+      prisma.payment.create({
+        data: {
+          studentId: studentBId,
+          gymId: gymBId,
+          amount: 99.9,
+          dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+      }),
+    ]);
+
+    await prisma.assessmentAppointment.createMany({
+      data: [
+        {
+          studentId: studentAId,
+          instructorId: instructorAId,
+          scheduledAt: new Date(Date.now() + 60 * 60 * 1000),
+        },
+        {
+          studentId: studentBId,
+          instructorId: instructorBId,
+          scheduledAt: new Date(Date.now() + 2 * 60 * 60 * 1000),
+        },
+      ],
+    });
+
+    const [financialPlanA, financialPlanB] = await Promise.all([
+      prisma.membershipPlan.create({
+        data: { name: `Financial A ${randomUUID()}`, price: 40, durationMonths: 1, gymId: gymAId },
+        select: { id: true },
+      }),
+      prisma.membershipPlan.create({
+        data: { name: `Financial B ${randomUUID()}`, price: 90, durationMonths: 1, gymId: gymBId },
+        select: { id: true },
+      }),
+    ]);
+    financialPlanAId = financialPlanA.id;
+    financialPlanBId = financialPlanB.id;
+
+    const [financialPaymentA, financialPaymentB] = await Promise.all([
+      prisma.payment.create({
+        data: {
+          studentId: studentAId,
+          gymId: gymAId,
+          amount: 40,
+          dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+        select: { id: true },
+      }),
+      prisma.payment.create({
+        data: {
+          studentId: studentBId,
+          gymId: gymBId,
+          amount: 90,
+          dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+        select: { id: true },
+      }),
+    ]);
+    financialPaymentAId = financialPaymentA.id;
+    financialPaymentBId = financialPaymentB.id;
+
     const app = express();
     app.use(requestIdMiddleware);
     app.use(express.json());
@@ -296,6 +411,10 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     app.use("/exercises", exerciseRoutes);
     app.use("/measurements", measurementRoutes);
     app.use("/progress-photos", progressPhotoRoutes);
+    app.use("/notifications", notificationRoutes);
+    app.use("/payments", paymentRoutes);
+    app.use("/dashboard", dashboardRoutes);
+    app.use("/plans", membershipPlanRoutes);
     app.use(errorMiddleware);
 
     server = await new Promise<Server>((resolve) => {
@@ -315,6 +434,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     }
 
     const userIds = [
+      adminAUserId,
       instructorAUserId,
       instructorBUserId,
       studentAUserId,
@@ -337,6 +457,15 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       }
 
       if (studentIds.length) {
+        await prisma.assessmentAppointment.deleteMany({
+          where: { studentId: { in: studentIds } },
+        });
+        await prisma.payment.deleteMany({
+          where: { studentId: { in: studentIds } },
+        });
+        await prisma.notification.deleteMany({
+          where: { userId: { in: userIds } },
+        });
         await prisma.attendance.deleteMany({
           where: { studentId: { in: studentIds } },
         });
@@ -384,20 +513,165 @@ describe("PostgreSQL integration: protected gym management modules", () => {
         });
       }
 
-      if (membershipPlanId) {
+      const planIds = [membershipPlanId, financialPlanAId, financialPlanBId].filter(Boolean);
+      if (planIds.length) {
         await prisma.membershipPlan.deleteMany({
-          where: { id: membershipPlanId },
+          where: { id: { in: planIds } },
         });
       }
 
       if (userIds.length) {
         await prisma.user.deleteMany({ where: { id: { in: userIds } } });
       }
+
+      const gymIds = [gymAId, gymBId].filter(Boolean);
+      if (gymIds.length) {
+        await prisma.gym.deleteMany({ where: { id: { in: gymIds } } });
+      }
     } finally {
       vi.unstubAllEnvs();
       await prisma.$disconnect();
     }
   }, 30_000);
+
+  it("enforces tenant membership and isolates real gym records across tenants", async () => {
+    const adminToken = createToken(adminAUserId, "ADMIN");
+
+    const ownStudents = await apiRequest("/students", adminToken);
+    expect(ownStudents.status).toBe(200);
+    expect((await ownStudents.json()).data.map((student: { id: string }) => student.id)).toContain(studentAId);
+    expect((await apiRequest(`/students/${studentBId}`, adminToken)).status).toBe(404);
+
+    const foreignGymHeader = await apiRequest("/students", adminToken, {
+      headers: { "x-gym-id": gymBId },
+    });
+    expect(foreignGymHeader.status).toBe(403);
+    expect(await foreignGymHeader.json()).toMatchObject({
+      success: false,
+      code: "GYM_ACCESS_DENIED",
+    });
+
+    const ownWorkout = await apiRequest(`/workouts/${workoutAId}`, adminToken);
+    expect(ownWorkout.status).toBe(200);
+    expect((await apiRequest(`/workouts/${workoutBId}`, adminToken)).status).toBe(404);
+
+    const foreignAssessment = await apiRequest(`/assessments/${assessmentBId}`, adminToken);
+    expect(foreignAssessment.status).toBe(404);
+
+    const foreignMeasurement = await apiRequest(
+      `/measurements/assessment/${assessmentBId}`,
+      adminToken
+    );
+    expect(foreignMeasurement.status).toBe(404);
+
+    const foreignPhoto = await apiRequest(
+      `/progress-photos/assessment/${assessmentBId}`,
+      adminToken
+    );
+    expect(foreignPhoto.status).toBe(404);
+  });
+
+  it("isolates payments, financial dashboards and membership plans by gym", async () => {
+    const adminToken = createToken(adminAUserId, "ADMIN");
+
+    const paymentsResponse = await apiRequest("/payments", adminToken);
+    expect(paymentsResponse.status).toBe(200);
+    const payments = (await paymentsResponse.json()).data as Array<{ id: string }>;
+    expect(payments.some((payment) => payment.id === financialPaymentAId)).toBe(true);
+    expect(payments.some((payment) => payment.id === financialPaymentBId)).toBe(false);
+
+    const pendingResponse = await apiRequest("/payments/pending", adminToken);
+    expect(pendingResponse.status).toBe(200);
+    const pending = (await pendingResponse.json()).data as Array<{ id: string }>;
+    expect(pending.some((payment) => payment.id === financialPaymentAId)).toBe(true);
+    expect(pending.some((payment) => payment.id === financialPaymentBId)).toBe(false);
+
+    expect((await apiRequest(`/payments/${financialPaymentBId}/pay`, adminToken, { method: "PATCH" })).status).toBe(404);
+    expect((await apiRequest(`/payments/${financialPaymentBId}/cancel`, adminToken, { method: "PATCH" })).status).toBe(404);
+    const foreignPaymentAfterAttempts = await prisma.payment.findUnique({
+      where: { id: financialPaymentBId },
+      select: { status: true },
+    });
+    expect(foreignPaymentAfterAttempts?.status).toBe("PENDING");
+
+    const dashboardResponse = await apiRequest("/dashboard/financial", adminToken);
+    expect(dashboardResponse.status).toBe(200);
+    const dashboard = (await dashboardResponse.json()).data;
+    expect(dashboard.pendingRevenue).toBeCloseTo(139.9, 2);
+    expect(dashboard.recentPayments.some((payment: { id: string }) => payment.id === financialPaymentBId)).toBe(false);
+
+    const plansResponse = await apiRequest("/plans", adminToken);
+    expect(plansResponse.status).toBe(200);
+    const plans = (await plansResponse.json()).data as Array<{ id: string }>;
+    expect(plans.some((plan) => plan.id === financialPlanAId)).toBe(true);
+    expect(plans.some((plan) => plan.id === financialPlanBId)).toBe(false);
+  });
+
+  it("scopes administrator notifications to the selected gym", async () => {
+    const response = await apiRequest(
+      "/notifications",
+      createToken(adminAUserId, "ADMIN")
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    const notifications = body.data.notifications as Array<{
+      message: string;
+      link: string | null;
+      type: string;
+    }>;
+
+    expect(notifications.length).toBeGreaterThan(0);
+    expect(notifications.some((item) => item.message.includes("Student A"))).toBe(true);
+    expect(notifications.some((item) => item.message.includes("Student B"))).toBe(false);
+    expect(notifications.some((item) => item.link?.includes(studentBId))).toBe(false);
+    expect(notifications.some((item) => item.type === "PAYMENT_DUE")).toBe(true);
+    expect(notifications.some((item) => item.type === "ASSESSMENT_APPOINTMENT")).toBe(true);
+  });
+
+  it("prevents QR check-in from resolving a student in another gym", async () => {
+    const response = await apiRequest(
+      "/attendance/qr-check-in",
+      createToken(adminAUserId, "ADMIN"),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token: "gym-b-private-qr-token" }),
+      }
+    );
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({
+      success: false,
+      code: "RESOURCE_NOT_FOUND",
+      message: "Recurso não encontrado.",
+    });
+
+    expect(
+      await prisma.attendance.count({ where: { studentId: studentBId } })
+    ).toBe(0);
+  });
+
+  it("prevents an administrator from updating a student in another gym", async () => {
+    const response = await apiRequest(
+      `/students/${studentBId}`,
+      createToken(adminAUserId, "ADMIN"),
+      {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ phone: "+5511999999999" }),
+      }
+    );
+
+    expect(response.status).toBe(404);
+
+    const unchangedStudent = await prisma.student.findUnique({
+      where: { id: studentBId },
+      select: { phone: true, gymId: true },
+    });
+
+    expect(unchangedStudent).toEqual({ phone: null, gymId: gymBId });
+  });
 
   it("requires authentication before exposing protected resources", async () => {
     const response = await apiRequest("/workouts");
