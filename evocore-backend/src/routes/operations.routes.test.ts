@@ -1,0 +1,136 @@
+import express from "express";
+import jwt from "jsonwebtoken";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  userFindUnique: vi.fn(),
+  userSessionFindFirst: vi.fn(),
+  instructorFindUnique: vi.fn(),
+  studentFindUnique: vi.fn(),
+  queryRaw: vi.fn(),
+}));
+
+vi.mock("../lib/prisma", () => ({
+  prisma: {
+    user: { findUnique: mocks.userFindUnique },
+    userSession: { findFirst: mocks.userSessionFindFirst },
+    instructor: { findUnique: mocks.instructorFindUnique },
+    student: { findUnique: mocks.studentFindUnique },
+    $queryRaw: mocks.queryRaw,
+  },
+}));
+
+import { operationsRoutes } from "./operations.routes";
+import { errorMiddleware } from "../middlewares/error.middleware";
+import { requestIdMiddleware } from "../middlewares/request-id.middleware";
+
+const JWT_SECRET = "operations-health-test-secret";
+let server: Server;
+let baseUrl: string;
+
+function token(role: "ADMIN" | "INSTRUCTOR" | "STUDENT" = "ADMIN") {
+  return jwt.sign({ id: "user-1", role, sid: "session-1" }, JWT_SECRET, {
+    algorithm: "HS256",
+  });
+}
+
+beforeEach(async () => {
+  vi.stubEnv("JWT_SECRET", JWT_SECRET);
+  vi.stubEnv("BACKUP_ENCRYPTION_KEY", "test-key");
+  vi.stubEnv("AWS_ENDPOINT_URL_S3", "https://storage.example.test");
+  vi.stubEnv("AWS_REGION", "us-east-2");
+  vi.stubEnv("AWS_ACCESS_KEY_ID", "test-access-key");
+  vi.stubEnv("AWS_SECRET_ACCESS_KEY", "test-secret");
+  vi.stubEnv("BACKUP_S3_BUCKET", "private-backups");
+  vi.stubEnv("BACKUP_ALERT_EMAIL", "ops@example.test");
+
+  mocks.userFindUnique.mockResolvedValue({
+    id: "user-1",
+    role: "ADMIN",
+    active: true,
+    gyms: [{ id: "gym-1" }],
+  });
+  mocks.userSessionFindFirst.mockResolvedValue({ id: "session-1" });
+  mocks.instructorFindUnique.mockResolvedValue(null);
+  mocks.studentFindUnique.mockResolvedValue(null);
+  mocks.queryRaw.mockResolvedValue([{ "?column?": 1 }]);
+
+  const app = express();
+  app.use(requestIdMiddleware);
+  app.use("/api/operations", operationsRoutes);
+  app.use(errorMiddleware);
+  server = await new Promise<Server>((resolve) => {
+    const instance = app.listen(0, () => resolve(instance));
+  });
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+
+afterEach(async () => {
+  await new Promise<void>((resolve, reject) => {
+    server.close((error) => error ? reject(error) : resolve());
+  });
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+});
+
+describe("operations health endpoint", () => {
+  it("requires an authenticated session", async () => {
+    const response = await fetch(`${baseUrl}/health`);
+    expect(response.status).toBe(401);
+    expect(mocks.queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("restricts operational details to administrators", async () => {
+    mocks.userFindUnique.mockResolvedValue({
+      id: "user-1",
+      role: "INSTRUCTOR",
+      active: true,
+      gyms: [],
+    });
+    mocks.instructorFindUnique.mockResolvedValue({ gymId: "gym-1" });
+
+    const response = await fetch(`${baseUrl}/health`, {
+      headers: { authorization: `Bearer ${token("INSTRUCTOR")}` },
+    });
+
+    expect(response.status).toBe(403);
+    expect(mocks.queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("returns database and backup health without exposing secrets", async () => {
+    const response = await fetch(`${baseUrl}/health`, {
+      headers: { authorization: `Bearer ${token()}` },
+    });
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      success: true,
+      data: {
+        database: { status: "available" },
+        backup: {
+          encryptionConfigured: true,
+          remoteStorageConfigured: true,
+          alertEmailConfigured: true,
+        },
+      },
+    });
+    expect(JSON.stringify(body)).not.toContain("test-secret");
+    expect(JSON.stringify(body)).not.toContain("test-access-key");
+    expect(JSON.stringify(body)).not.toContain("private-backups");
+  });
+
+  it("reports database degradation without leaking the database error", async () => {
+    mocks.queryRaw.mockRejectedValue(new Error("database-password-secret"));
+    const response = await fetch(`${baseUrl}/health`, {
+      headers: { authorization: `Bearer ${token()}` },
+    });
+    const body = await response.json();
+
+    expect(body.data.status).toBe("degraded");
+    expect(body.data.database.status).toBe("unavailable");
+    expect(JSON.stringify(body)).not.toContain("database-password-secret");
+  });
+});
