@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 import type { Request, RequestHandler } from "express";
 import { prisma } from "../lib/prisma";
 
@@ -24,7 +24,9 @@ function getClientKey(req: Request): string {
 }
 
 function hashKey(scope: string, key: string): string {
-  return createHash("sha256").update(`${scope}:${key}`).digest("hex");
+  const secret = process.env.JWT_SECRET;
+  if (!secret) throw new Error("JWT_SECRET is required to protect rate-limit identifiers.");
+  return createHmac("sha256", secret).update(`${scope}:${key}`).digest("hex");
 }
 
 async function incrementBucket(key: string, windowMs: number): Promise<RateLimitBucket> {
