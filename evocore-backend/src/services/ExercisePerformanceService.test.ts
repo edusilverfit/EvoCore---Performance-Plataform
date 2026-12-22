@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../lib/prisma", () => ({
   prisma: {
-    exercise: { findUnique: mocks.findExercise },
+    exercise: { findFirst: mocks.findExercise },
     workout: { findFirst: mocks.findWorkout },
     exercisePerformance: {
       create: mocks.create,
@@ -88,7 +88,7 @@ describe("ExercisePerformanceService", () => {
   it("returns the most recent performance records", async () => {
     await new ExercisePerformanceService().list("exercise-1", { id: "admin-1", role: "ADMIN" });
     expect(mocks.findMany).toHaveBeenCalledWith({
-      where: { exerciseId: "exercise-1" },
+      where: { exerciseId: "exercise-1", studentId: "student-1" },
       orderBy: { performedAt: "desc" },
       take: 30,
     });

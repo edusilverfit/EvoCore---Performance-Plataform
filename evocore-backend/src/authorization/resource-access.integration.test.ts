@@ -1014,5 +1014,62 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       createToken(instructorBUserId, "INSTRUCTOR")
     );
     expect(foreignHistory.status).toBe(404);
+
+    const studentRecord = await apiRequest(
+      `/exercises/${exerciseAId}/performance`,
+      createToken(studentAUserId, "STUDENT"),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          setsCompleted: 3,
+          repetitionsCompleted: 12,
+          weight: 35,
+          perceivedExertion: 7,
+          notes: "Student self-service progress",
+          studentId: studentBId,
+        }),
+      }
+    );
+    expect(studentRecord.status).toBe(201);
+    const studentRecordBody = await studentRecord.json();
+    const studentPersisted = await prisma.exercisePerformance.findUnique({
+      where: { id: studentRecordBody.data.id },
+      select: { studentId: true, exerciseId: true },
+    });
+    expect(studentPersisted).toEqual({ studentId: studentAId, exerciseId: exerciseAId });
+
+    const studentOwnHistory = await apiRequest(
+      `/exercises/${exerciseAId}/performance`,
+      createToken(studentAUserId, "STUDENT")
+    );
+    expect(studentOwnHistory.status).toBe(200);
+    expect((await studentOwnHistory.json()).data).toHaveLength(2);
+
+    const studentForeignRecord = await apiRequest(
+      `/exercises/${exerciseAId}/performance`,
+      createToken(studentBUserId, "STUDENT"),
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ setsCompleted: 2, repetitionsCompleted: 8 }),
+      }
+    );
+    expect(studentForeignRecord.status).toBe(404);
+    expect(await prisma.exercisePerformance.count({
+      where: { exerciseId: exerciseAId, studentId: studentBId },
+    })).toBe(0);
+
+    const studentForeignHistory = await apiRequest(
+      `/exercises/${exerciseAId}/performance`,
+      createToken(studentBUserId, "STUDENT")
+    );
+    expect(studentForeignHistory.status).toBe(404);
+
+    const studentOtherWorkout = await apiRequest(
+      `/exercises/${exerciseBId}/performance`,
+      createToken(studentAUserId, "STUDENT")
+    );
+    expect(studentOtherWorkout.status).toBe(404);
   });
 });
