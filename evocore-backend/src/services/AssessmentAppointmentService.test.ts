@@ -106,7 +106,10 @@ describe("AssessmentAppointmentService booking conflicts", () => {
 
     expect(mocks.transaction.$queryRaw).toHaveBeenCalledTimes(2);
     const lockCalls = mocks.transaction.$queryRaw.mock.calls;
-    expect(lockCalls).toHaveLength(2);
+    expect(lockCalls.map((call) => call[1])).toEqual([
+      "assessment-appointment:instructor:instructor-1",
+      "assessment-appointment:student:student-1",
+    ]);
   });
 
   it("rejects durations outside the supported range before opening a transaction", async () => {
