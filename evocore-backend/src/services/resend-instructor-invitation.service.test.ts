@@ -19,8 +19,6 @@ vi.mock("../lib/prisma", () => ({
     },
     instructor: { findUnique: mocks.findInstructor },
     instructorInvitation: {
-    },
-    instructorInvitation: {
       upsert: mocks.upsertInvitation,
     },
   },
@@ -124,7 +122,7 @@ describe("resendInstructorInvitation", () => {
     });
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId: "gym-1" })
     ).rejects.toMatchObject({
       statusCode: 404,
       code: "APPROVED_REQUEST_NOT_FOUND",
