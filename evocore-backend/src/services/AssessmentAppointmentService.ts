@@ -68,6 +68,9 @@ export class AssessmentAppointmentService {
     if (Number.isNaN(scheduledAt.getTime()) || scheduledAt <= new Date()) {
       throw new AppError("Escolha uma data futura para a avaliação.", 400);
     }
+    if (!Number.isInteger(input.durationMinutes) || input.durationMinutes < 15 || input.durationMinutes > 240) {
+      throw new AppError("A duração deve estar entre 15 e 240 minutos.", 400, "INVALID_APPOINTMENT_DURATION");
+    }
 
     const [student, instructor] = await Promise.all([
       prisma.student.findFirst({
@@ -93,8 +96,49 @@ export class AssessmentAppointmentService {
       student.user.id,
       instructor.user.id,
     ]);
+    const scheduledEnd = new Date(scheduledAt.getTime() + input.durationMinutes * 60_000);
 
     return prisma.$transaction(async (transaction) => {
+      // Serialize booking attempts for both resources. Acquire locks in a stable
+      // order so two requests involving the same student/instructor cannot race
+      // past the overlap check or deadlock each other.
+      const lockKeys = [
+        `assessment-appointment:student:${input.studentId}`,
+        `assessment-appointment:instructor:${input.instructorId}`,
+      ].sort();
+      for (const lockKey of lockKeys) {
+        await transaction.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+      }
+
+      // A candidate can overlap only if it starts within the previous maximum
+      // duration (240 minutes) and before this appointment ends.
+      const candidates = await transaction.assessmentAppointment.findMany({
+        where: {
+          status: "SCHEDULED",
+          scheduledAt: {
+            gte: new Date(scheduledAt.getTime() - 240 * 60_000),
+            lt: scheduledEnd,
+          },
+          OR: [
+            { studentId: input.studentId },
+            { instructorId: input.instructorId },
+          ],
+        },
+        select: { id: true, studentId: true, instructorId: true, scheduledAt: true, durationMinutes: true },
+      });
+      const conflict = candidates.some((candidate) => {
+        if (candidate.studentId !== input.studentId && candidate.instructorId !== input.instructorId) return false;
+        const existingEnd = new Date(candidate.scheduledAt.getTime() + candidate.durationMinutes * 60_000);
+        return candidate.scheduledAt < scheduledEnd && existingEnd > scheduledAt;
+      });
+      if (conflict) {
+        throw new AppError(
+          "O aluno ou instrutor já possui um agendamento nesse intervalo.",
+          409,
+          "APPOINTMENT_TIME_CONFLICT"
+        );
+      }
+
       const appointment = await transaction.assessmentAppointment.create({
         data: {
           studentId: input.studentId,
