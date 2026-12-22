@@ -62,7 +62,6 @@ export default function StudentRegistration() {
         email,
         password,
         gymSlug: slug,
-        planId: new URLSearchParams(window.location.search).get("planId") || undefined,
       });
 
       const data = response.data?.data as RegistrationResponse | undefined;
@@ -73,18 +72,6 @@ export default function StudentRegistration() {
 
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.user));
-
-      if (data.initialPaymentId) {
-        const checkoutResponse = await api.post(
-          `/api/payments/${encodeURIComponent(data.initialPaymentId)}/checkout`
-        );
-        const checkoutUrl = checkoutResponse.data?.data?.checkoutUrl;
-        if (typeof checkoutUrl !== "string" || !checkoutUrl.startsWith("https://")) {
-          throw new Error("Não foi possível iniciar o pagamento. Acesse seu portal para tentar novamente.");
-        }
-        window.location.assign(checkoutUrl);
-        return;
-      }
 
       setRegistered(data);
     } catch (err) {
@@ -146,7 +133,10 @@ export default function StudentRegistration() {
 
             <button
               type="button"
-              onClick={() => navigate("/student-portal", { replace: true })}
+              onClick={() => {
+                const planId = new URLSearchParams(window.location.search).get("planId");
+                navigate(planId ? `/student-portal?planId=${encodeURIComponent(planId)}` : "/student-portal", { replace: true });
+              }}
               className="w-full rounded-xl bg-sky-500 p-3 font-bold text-slate-950 shadow-lg shadow-sky-500/30 transition-colors hover:bg-sky-400"
             >
               Acessar meu portal

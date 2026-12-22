@@ -1,0 +1,47 @@
+{
+  "stages": [
+    {
+      "name": "Aceitação funcional",
+      "items": [
+        { "name": "Testes direcionados de produto e build", "done": true, "evidence": "roteiro-comercializacao.md" },
+        { "name": "Catálogo público no navegador, API e PostgreSQL", "done": true, "evidence": "scripts/run-product-demo.ps1 -Browser" },
+        { "name": "Ciclo de sessão de treino nos serviços e PostgreSQL", "done": true, "evidence": "scripts/run-product-demo.ps1 -Browser" },
+        { "name": "Matrícula, parcelas e baixa manual simulada nos serviços", "done": true, "evidence": "scripts/run-product-demo.ps1 -Browser" },
+        { "name": "Avaliações e frequência nos serviços e PostgreSQL", "done": true, "evidence": "scripts/run-product-demo.ps1 -Browser" },
+        { "name": "Resumo do portal com dados integrados do aluno", "done": true, "evidence": "scripts/run-product-demo.ps1 -Browser" },
+        { "name": "Geração do PDF de evolução com dados de demonstração", "done": true, "evidence": "scripts/run-product-demo.ps1 -Browser" },
+        { "name": "Aceitação integrada dos demais fluxos de negócio", "done": false, "evidence": "" }
+      ]
+    },
+    {
+      "name": "Integrações externas",
+      "items": [
+        { "name": "Pagamento de teste e atualização no portal", "done": false, "evidence": "" },
+        { "name": "Validar serviços externos incluídos na oferta", "done": false, "evidence": "" }
+      ]
+    },
+    {
+      "name": "Operação",
+      "items": [
+        { "name": "Consultar disponibilidade dos endereços publicados", "done": true, "evidence": "estado-hospedagem.md" },
+        { "name": "Confirmar operação do ambiente de piloto", "done": false, "evidence": "" },
+        { "name": "Definir responsáveis pelo suporte", "done": false, "evidence": "" }
+      ]
+    },
+    {
+      "name": "Piloto com academia",
+      "items": [
+        { "name": "Preparar guia de piloto", "done": true, "evidence": "guia-piloto-comercial.md" },
+        { "name": "Executar piloto e registrar aceite", "done": false, "evidence": "" }
+      ]
+    },
+    {
+      "name": "Oferta e lançamento",
+      "items": [
+        { "name": "Preparar modelo de proposta", "done": true, "evidence": "proposta-comercial-modelo.md" },
+        { "name": "Definir preços, limites e condições", "done": false, "evidence": "" },
+        { "name": "Aprovar lançamento", "done": false, "evidence": "" }
+      ]
+    }
+  ]
+}

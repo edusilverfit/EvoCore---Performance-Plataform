@@ -17,6 +17,8 @@ export default function Students() {
   const [openModal, setOpenModal] = useState(false);
 
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
+  const [sort, setSort] = useState<"default" | "asc" | "desc">("default");
 
   const [selectedStudent, setSelectedStudent] = useState<StudentOption | null>(null);
   const [enrollmentStudent, setEnrollmentStudent] = useState<StudentOption | null>(null);
@@ -25,25 +27,21 @@ export default function Students() {
     students,
     setStudents,
     loading,
+    error,
     reload,
   } = useStudents();
 
-  const filteredStudents =
-    students.filter(
-      (student: StudentOption) =>
-
-        student.user?.name
-          ?.toLowerCase()
-          .includes(
-            search.toLowerCase()
-          ) ||
-
-        student.user?.email
-          ?.toLowerCase()
-          .includes(
-            search.toLowerCase()
-          )
-    );
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const query = normalize(search.trim());
+  const filteredStudents = students.filter((student: StudentOption) =>
+    (status === "all" || student.active === (status === "active")) &&
+    (!query || normalize(student.user?.name ?? "").includes(query) ||
+      normalize(student.user?.email ?? "").includes(query))
+  );
+  if (sort !== "default") {
+    filteredStudents.sort((a, b) => (sort === "asc" ? 1 : -1) *
+      (a.user?.name ?? "").localeCompare(b.user?.name ?? "", "pt-BR"));
+  }
 
   async function handleDelete(
     id: string
@@ -144,10 +142,11 @@ export default function Students() {
 
         {/* Busca */}
 
-        <div className="mb-6">
+        <div className="mb-6 flex flex-wrap items-end gap-4">
 
           <input
             type="text"
+            aria-label="Buscar aluno"
             placeholder="Buscar aluno..."
             value={search}
             onChange={(e) =>
@@ -167,11 +166,31 @@ export default function Students() {
             "
           />
 
+          <label className="text-sm text-slate-400">Filtrar por status
+            <select value={status} onChange={(event) => setStatus(event.target.value as typeof status)} className="mt-1 block rounded-xl border border-slate-800 bg-slate-900 p-3 text-white">
+              <option value="all">Todos</option>
+              <option value="active">Ativos</option>
+              <option value="inactive">Inativos</option>
+            </select>
+          </label>
+          <label className="text-sm text-slate-400">Ordenar
+            <select value={sort} onChange={(event) => setSort(event.target.value as typeof sort)} className="mt-1 block rounded-xl border border-slate-800 bg-slate-900 p-3 text-white">
+              <option value="default">Ordem original</option>
+              <option value="asc">Nome de A a Z</option>
+              <option value="desc">Nome de Z a A</option>
+            </select>
+          </label>
+
         </div>
 
         {/* Loading */}
 
-        {loading ? (
+        {error ? (
+          <div role="alert" className="mb-4 text-red-300">
+            <p>{error}</p>
+            <button type="button" onClick={() => void reload()} className="mt-2 underline">Tentar novamente</button>
+          </div>
+        ) : loading ? (
 
           <p className="text-white">
             Carregando...
@@ -188,6 +207,12 @@ export default function Students() {
               overflow-hidden
             "
           >
+
+            <p role="status" className="px-4 py-3 text-sm text-slate-400">{filteredStudents.length} de {students.length} alunos</p>
+            {filteredStudents.length === 0 && <p className="px-4 py-6 text-slate-400">
+              {students.length ? "Nenhum aluno corresponde aos filtros." : "Nenhum aluno cadastrado."}
+            </p>}
+            <div className="overflow-x-auto">
 
             <table
               className="
@@ -350,6 +375,7 @@ export default function Students() {
               </tbody>
 
             </table>
+            </div>
 
           </div>
 

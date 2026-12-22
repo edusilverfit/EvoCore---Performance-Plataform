@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PaymentMethodSelect, { type EnrollmentPaymentMethod } from "./PaymentMethodSelect";
 import { api } from "../services/api";
 import { getErrorMessage, showError, showSuccess } from "../utils/toast";
 import type { StudentOption } from "../hooks/useStudents";
@@ -27,6 +28,7 @@ function formatCurrency(value: number | string) {
 export default function EnrollmentModal({ student, onClose, onSuccess }: Props) {
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [planId, setPlanId] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<EnrollmentPaymentMethod | "">("");
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -58,7 +60,7 @@ export default function EnrollmentModal({ student, onClose, onSuccess }: Props) 
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!planId || saving) return;
+    if (!planId || !paymentMethod || saving) return;
 
     setSaving(true);
     setError("");
@@ -67,6 +69,7 @@ export default function EnrollmentModal({ student, onClose, onSuccess }: Props) 
       await api.post("/api/enrollments", {
         studentId: student.id,
         planId,
+        paymentMethod,
       });
       showSuccess("Matrícula criada e parcelas geradas com sucesso.");
       await onSuccess();
@@ -124,6 +127,7 @@ export default function EnrollmentModal({ student, onClose, onSuccess }: Props) 
                 ))}
               </select>
             </label>
+            <PaymentMethodSelect value={paymentMethod} onChange={setPaymentMethod} />
             {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
             <div className="flex justify-end gap-3">
               <button
@@ -136,7 +140,7 @@ export default function EnrollmentModal({ student, onClose, onSuccess }: Props) 
               </button>
               <button
                 type="submit"
-                disabled={saving || !planId}
+                disabled={saving || !planId || !paymentMethod}
                 className="rounded-xl bg-sky-500 px-5 py-3 font-semibold text-white hover:bg-sky-400 disabled:cursor-wait disabled:opacity-50"
               >
                 {saving ? "Criando matrícula..." : "Confirmar matrícula"}

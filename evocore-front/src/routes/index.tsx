@@ -5,39 +5,46 @@ import {
   Navigate
 } from "react-router-dom";
 import { ProtectedRoute } from "./ProtectedRoute";
+import { lazy, Suspense } from "react";
 
 import Login from "../pages/Login/login";
-import GymRegistration from "../pages/GymRegistration";
-import GymProfilePage from "../pages/GymProfile";
-import Dashboard from "../pages/Dashboard";
-import FinancialDashboard from "../pages/FinancialDashboard";
-import Students from "../pages/Students";
-import StudentProfile from "../pages/StudentProfile";
-import Workouts from "../pages/Workouts";
-import Assessments from "../pages/Assessments";
-import Evolution from "../pages/EvolutionComparasion";
-import Reports from "../pages/Reports";
-import Settings from "../pages/Settings";
-import AssessmentAgenda from "../pages/AssessmentAgenda";
-import NotificationCenter from "../pages/NotificationCenter";
-import AIChat from "../pages/AIChat";
-import AcceptInvitation from "../pages/AcceptInvitation";
-import InstructorRegistration from "../pages/InstructorRegistration";
-import StudentRegistration from "../pages/StudentRegistration";
-import InstructorRequests from "../pages/InstructorRequests";
-import AccessControl from "../pages/AccessControl";
-import ExerciseLibrary from "../pages/ExerciseLibrary";
-import StudentPortal from "../pages/StudentPortal";
-import MembershipPlans from "../pages/MembershipPlans";
-import PublicGymPage from "../pages/PublicGym";
+
+const GymRegistration = lazy(() => import("../pages/GymRegistration"));
+const GymProfilePage = lazy(() => import("../pages/GymProfile"));
+const Dashboard = lazy(() => import("../pages/Dashboard"));
+const FinancialDashboard = lazy(() => import("../pages/FinancialDashboard"));
+const Students = lazy(() => import("../pages/Students"));
+const StudentProfile = lazy(() => import("../pages/StudentProfile"));
+const Workouts = lazy(() => import("../pages/Workouts"));
+const Assessments = lazy(() => import("../pages/Assessments"));
+const Evolution = lazy(() => import("../pages/EvolutionComparasion"));
+const Reports = lazy(() => import("../pages/Reports"));
+const Settings = lazy(() => import("../pages/Settings"));
+const AssessmentAgenda = lazy(() => import("../pages/AssessmentAgenda"));
+const NotificationCenter = lazy(() => import("../pages/NotificationCenter"));
+const AIChat = lazy(() => import("../pages/AIChat"));
+const AcceptInvitation = lazy(() => import("../pages/AcceptInvitation"));
+const InstructorRegistration = lazy(() => import("../pages/InstructorRegistration"));
+const StudentRegistration = lazy(() => import("../pages/StudentRegistration"));
+const InstructorRequests = lazy(() => import("../pages/InstructorRequests"));
+const AccessControl = lazy(() => import("../pages/AccessControl"));
+const ExerciseLibrary = lazy(() => import("../pages/ExerciseLibrary"));
+const StudentPortal = lazy(() => import("../pages/StudentPortal"));
+const MembershipPlans = lazy(() => import("../pages/MembershipPlans"));
+const PublicGymPage = lazy(() => import("../pages/PublicGym"));
+const PlatformBilling = lazy(() => import("../pages/PlatformBilling"));
+const EvoCoreLanding = lazy(() => import("../pages/EvoCoreLanding"));
 
 export function AppRoutes() {
   return (
     <BrowserRouter>
+      <Suspense fallback={<p role="status" className="p-6 text-slate-400">Carregando página...</p>}>
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register-gym" element={<GymRegistration />} />
+        <Route path="/evocore" element={<EvoCoreLanding />} />
+        <Route path="/platform-billing" element={<ProtectedRoute allowedRoles={["ADMIN"]}><PlatformBilling /></ProtectedRoute>} />
         <Route path="/academia/:slug" element={<PublicGymPage />} />
         <Route path="/academia/:slug/cadastro" element={<StudentRegistration />} />
         <Route path="/accept-invitation" element={<AcceptInvitation />} />
@@ -136,6 +143,7 @@ export function AppRoutes() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

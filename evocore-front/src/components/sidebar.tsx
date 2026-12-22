@@ -7,6 +7,7 @@ import { getStoredUser, roleCanAccess, routePermissions, type AppRole, } from ".
 const navigation = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: routePermissions.dashboard },
   { to: "/financial", label: "Financeiro", icon: DollarSign, roles: routePermissions.financialDashboard },
+  { to: "/platform-billing", label: "Assinatura EvoCore", icon: CreditCard, roles: ["ADMIN"] as AppRole[] },
   {
     to: "/instructor-requests", label: "Solicitações de Professores", icon: ClipboardList, roles: routePermissions.instructorRequests,
   },

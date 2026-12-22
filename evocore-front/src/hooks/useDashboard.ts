@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
+import type { EnrollmentPaymentMethod } from "../components/PaymentMethodSelect";
 
 export interface DashboardData {
   activeStudents: number;
@@ -38,6 +39,7 @@ export interface DashboardData {
     status: string;
     dueDate: string;
     createdAt: string;
+    enrollment?: { paymentMethod: EnrollmentPaymentMethod | null } | null;
     student: {
       id: string;
       user: {

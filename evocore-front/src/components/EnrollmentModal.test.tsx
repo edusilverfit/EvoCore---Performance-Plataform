@@ -55,12 +55,14 @@ describe("EnrollmentModal", () => {
 
     render(<EnrollmentModal student={student} onClose={vi.fn()} onSuccess={onSuccess} />);
 
+    fireEvent.change(await screen.findByLabelText("Forma de pagamento"), { target: { value: "PIX" } });
     fireEvent.click(await screen.findByRole("button", { name: "Confirmar matrícula" }));
 
     await waitFor(() => {
       expect(api.post).toHaveBeenCalledWith("/api/enrollments", {
         studentId: "student-123",
         planId: "plan-123",
+        paymentMethod: "PIX",
       });
       expect(onSuccess).toHaveBeenCalledOnce();
     });
@@ -84,6 +86,7 @@ describe("EnrollmentModal", () => {
 
     render(<EnrollmentModal student={student} onClose={vi.fn()} onSuccess={vi.fn()} />);
 
+    fireEvent.change(await screen.findByLabelText("Forma de pagamento"), { target: { value: "PIX" } });
     fireEvent.click(await screen.findByRole("button", { name: "Confirmar matrícula" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(

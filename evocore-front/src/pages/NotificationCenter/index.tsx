@@ -43,6 +43,7 @@ export default function NotificationCenter() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showUnreadOnly, setShowUnreadOnly] = useState(false);
+  const [typeFilter, setTypeFilter] = useState<NotificationItem["type"] | "all">("all");
 
   const fetchNotifications = useCallback(async () => {
     const response = await api.get("/notifications");
@@ -98,10 +99,11 @@ export default function NotificationCenter() {
   }
 
   const visibleNotifications = useMemo(
-    () => showUnreadOnly
-      ? notifications.filter((notification) => !notification.readAt)
-      : notifications,
-    [notifications, showUnreadOnly]
+    () => notifications.filter((notification) =>
+      (!showUnreadOnly || !notification.readAt) &&
+      (typeFilter === "all" || notification.type === typeFilter)
+    ),
+    [notifications, showUnreadOnly, typeFilter]
   );
 
   async function markAsRead(notification: NotificationItem) {
@@ -176,6 +178,14 @@ export default function NotificationCenter() {
           </div>
         </div>
 
+        <label className="mb-5 block text-sm text-slate-400">Categoria
+          <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as typeof typeFilter)}
+            className="mt-1 block rounded-xl border border-slate-700 bg-slate-900 p-3 text-white">
+            <option value="all">Todas as categorias</option>
+            {Object.entries(typeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>
+
         {error ? (
           <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-5 text-red-200">
             <p>{error}</p>
@@ -193,10 +203,10 @@ export default function NotificationCenter() {
           <div className="rounded-xl border border-dashed border-slate-700 p-10 text-center">
             <Bell className="mx-auto h-8 w-8 text-slate-500" aria-hidden="true" />
             <p className="mt-3 font-semibold text-white">
-              {showUnreadOnly ? "Tudo em dia" : "Nenhuma notificação por enquanto"}
+              {typeFilter !== "all" ? "Nenhuma notificação nesta categoria" : showUnreadOnly ? "Tudo em dia" : "Nenhuma notificação por enquanto"}
             </p>
             <p className="mt-1 text-sm text-slate-400">
-              {showUnreadOnly ? "Você já leu todas as notificações." : "Novos avisos aparecerão aqui."}
+              {typeFilter !== "all" ? "Altere os filtros para ver outros avisos." : showUnreadOnly ? "Você já leu todas as notificações." : "Novos avisos aparecerão aqui."}
             </p>
           </div>
         ) : (

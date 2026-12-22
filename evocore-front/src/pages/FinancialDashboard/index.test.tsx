@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DashboardData } from "../../hooks/useDashboard";
@@ -56,13 +56,21 @@ describe("FinancialDashboard", () => {
     expect(screen.getByText("Em aberto")).toBeInTheDocument();
     expect(screen.getByText("Em atraso")).toBeInTheDocument();
     expect(screen.getByText("Ana Silva")).toBeInTheDocument();
-    expect(screen.getByText("Atrasado")).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Atrasado" })).toBeInTheDocument();
   });
 
   it("shows a loading state", () => {
     useDashboardMock.mockReturnValue({ data: null, loading: true, error: "" });
     render(<FinancialDashboard />);
     expect(screen.getByRole("status")).toHaveTextContent("Carregando indicadores financeiros...");
+  });
+
+  it("filters recent payments by student and status", () => {
+    render(<FinancialDashboard />);
+    fireEvent.change(screen.getByLabelText("Buscar aluno"), { target: { value: "ana" } });
+    expect(screen.getByText("Ana Silva")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "PAID" } });
+    expect(screen.getByText("Nenhuma cobrança corresponde aos filtros.")).toBeInTheDocument();
   });
 
   it("shows an error state", () => {

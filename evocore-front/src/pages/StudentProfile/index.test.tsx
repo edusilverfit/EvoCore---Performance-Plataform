@@ -237,11 +237,9 @@ const profile = {
 };
 
 function mockProfile(data: unknown = profile) {
-  vi.mocked(api.get).mockResolvedValue({
-    data: {
-      data,
-    },
-  } as never);
+    vi.mocked(api.get).mockImplementation((url) => Promise.resolve({
+      data: { data: String(url).startsWith("/attendance/student/") ? [] : data },
+    } as never));
 }
 
 function renderComponent(id?: string) {
@@ -702,7 +700,7 @@ describe("StudentProfile", () => {
       name: "Eduardo Machado",
     });
 
-    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(api.get).mock.calls.filter(([url]) => url === "/students/student-1")).toHaveLength(1);
 
     fireEvent.click(
       screen.getByRole("button", {
@@ -717,7 +715,7 @@ describe("StudentProfile", () => {
     );
 
     await waitFor(() => {
-      expect(api.get).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(api.get).mock.calls.filter(([url]) => url === "/students/student-1")).toHaveLength(2);
     });
 
     await waitFor(() => {
@@ -1031,7 +1029,7 @@ it("não deve recarregar o perfil quando o ID estiver ausente", async () => {
     ).not.toBeInTheDocument();
   });
 
-  expect(api.get).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(api.get).mock.calls.filter(([url]) => url === "/students/student-1")).toHaveLength(1);
 });
 
 it("não deve gerar QR Code quando a confirmação for cancelada", async () => {

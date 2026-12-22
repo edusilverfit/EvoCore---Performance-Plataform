@@ -1,7 +1,13 @@
 import { AlertCircle, Clock3, DollarSign, Wallet, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import ManagementLayout from "../../components/ManagementLayout";
 import RevenueChart from "../../components/RevenueChart";
 import { useDashboard } from "../../hooks/useDashboard";
+import { financialCsv } from "../../utils/financial-export";
+import { downloadCsv } from "../../utils/download-csv";
+import { api } from "../../services/api";
+import { paymentMethodLabels } from "../../components/PaymentMethodSelect";
+import { getErrorMessage } from "../../utils/toast";
 
 function formatCurrency(value: number | string | null | undefined) {
   return new Intl.NumberFormat("pt-BR", {
@@ -61,6 +67,28 @@ function MetricCard({
 
 export default function FinancialDashboard() {
   const { data, loading, error } = useDashboard();
+  const [status, setStatus] = useState("");
+  const [studentSearch, setStudentSearch] = useState("");
+  const [paymentError, setPaymentError] = useState("");
+  const [paymentBusy, setPaymentBusy] = useState<string | null>(null);
+
+  async function confirmPayment(id: string) {
+    if (!window.confirm("Confirma que a academia recebeu este pagamento?")) return;
+    setPaymentBusy(id);
+    setPaymentError("");
+    try {
+      await api.patch(`/api/payments/${id}/pay`);
+      window.location.reload();
+    } catch (err) {
+      setPaymentError(getErrorMessage(err, "Não foi possível registrar o pagamento."));
+      setPaymentBusy(null);
+    }
+  }
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const payments = (data?.recentPayments ?? []).filter((payment) =>
+    (!status || payment.status === status) &&
+    normalize(payment.student.user.name).includes(normalize(studentSearch.trim()))
+  );
 
   return (
     <ManagementLayout
@@ -143,8 +171,25 @@ export default function FinancialDashboard() {
             <div className="border-b border-slate-800 px-6 py-5">
               <h2 className="text-lg font-bold text-white">Movimentações recentes</h2>
               <p className="mt-1 text-sm text-slate-400">Últimas cobranças registradas no sistema.</p>
+              {paymentError && <p role="alert" className="mt-3 text-sm text-rose-300">{paymentError}</p>}
+              {!!data?.recentPayments.length && <div className="mt-4 flex flex-wrap gap-3">
+                <label className="text-sm text-slate-400">Buscar aluno
+                  <input value={studentSearch} onChange={(event) => setStudentSearch(event.target.value)} placeholder="Nome do aluno" className="mt-1 block rounded-lg border border-slate-700 bg-slate-900 p-2 text-white" />
+                </label>
+                <label className="text-sm text-slate-400">Status
+                  <select value={status} onChange={(event) => setStatus(event.target.value)} className="mt-1 block rounded-lg border border-slate-700 bg-slate-900 p-2 text-white">
+                    <option value="">Todos</option>
+                    {Object.entries(paymentStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+                <button type="button" disabled={!payments.length}
+                  onClick={() => downloadCsv(financialCsv(payments, paymentStatusLabels), "movimentacoes-recentes.csv")}
+                  className="self-end rounded-lg border border-sky-500/40 px-4 py-2 text-sm font-semibold text-sky-300 disabled:opacity-50">
+                  Exportar CSV
+                </button>
+              </div>}
             </div>
-            {data && data.recentPayments.length > 0 ? (
+            {payments.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[600px] text-left text-sm">
                   <thead className="bg-slate-900/70 text-xs uppercase tracking-wide text-slate-500">
@@ -153,10 +198,12 @@ export default function FinancialDashboard() {
                       <th className="px-6 py-3 font-medium">Vencimento</th>
                       <th className="px-6 py-3 font-medium">Valor</th>
                       <th className="px-6 py-3 font-medium">Status</th>
+                      <th className="px-6 py-3 font-medium">Forma</th>
+                      <th className="px-6 py-3 font-medium">Ação</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
-                    {data.recentPayments.map((payment) => (
+                    {payments.map((payment) => (
                       <tr key={payment.id}>
                         <td className="px-6 py-4 font-medium text-white">{payment.student.user.name}</td>
                         <td className="px-6 py-4 text-slate-400">{formatDate(payment.dueDate)}</td>
@@ -172,13 +219,24 @@ export default function FinancialDashboard() {
                             {paymentStatusLabels[payment.status] ?? "Indefinido"}
                           </span>
                         </td>
+                        <td className="px-6 py-4 text-slate-400">
+                          {payment.enrollment?.paymentMethod ? paymentMethodLabels[payment.enrollment.paymentMethod] : "—"}
+                        </td>
+                        <td className="px-6 py-4">
+                          {(payment.status === "PENDING" || payment.status === "OVERDUE") && (
+                            <button type="button" disabled={paymentBusy !== null} onClick={() => void confirmPayment(payment.id)}
+                              className="rounded-lg border border-sky-500/40 px-3 py-2 text-xs text-sky-300">
+                              Registrar recebimento
+                            </button>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             ) : (
-              <p className="px-6 py-8 text-sm text-slate-400">Nenhuma cobrança registrada.</p>
+              <p className="px-6 py-8 text-sm text-slate-400">{data?.recentPayments.length ? "Nenhuma cobrança corresponde aos filtros." : "Nenhuma cobrança registrada."}</p>
             )}
           </section>
         </>

@@ -10,6 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import EditStudentModal from "../../components/EditStudentModal";
+import StudentAttendanceHistory from "../../components/StudentAttendanceHistory";
 import Sidebar from "../../components/sidebar";
 import {
   workoutCategoryLabels,
@@ -92,6 +93,7 @@ const profileSections = [
   ["avaliacoes", "Avaliações"],
   ["fotos", "Fotos"],
   ["pagamentos", "Pagamentos"],
+  ["frequencia", "Frequência"],
   ["treinos", "Treinos"],
   ["graficos", "Gráficos"],
 ];
@@ -598,6 +600,8 @@ export default function StudentProfile() {
                 </div>
               )}
             </section>
+
+            {id && <StudentAttendanceHistory key={id} studentId={id} />}
 
             <section id="treinos" className="mt-10 scroll-mt-20 space-y-4">
               <h2 className="text-2xl font-bold">Treinos</h2>

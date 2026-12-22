@@ -146,6 +146,22 @@ function setup({
 }
 
 describe("Students", () => {
+  it("filters students by status and accent-insensitive search", () => {
+    setup();
+    fireEvent.change(screen.getByLabelText("Buscar aluno"), { target: { value: "joao" } });
+    expect(screen.getByText("João Silva")).toBeInTheDocument();
+    expect(screen.queryByText("Maria Oliveira")).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Filtrar por status"), { target: { value: "inactive" } });
+    expect(screen.getByText("Nenhum aluno corresponde aos filtros.")).toBeInTheDocument();
+  });
+
+  it("sorts students by name", () => {
+    setup();
+    fireEvent.change(screen.getByLabelText("Ordenar"), { target: { value: "desc" } });
+    const rows = screen.getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("Maria Oliveira");
+    expect(rows[2]).toHaveTextContent("João Silva");
+  });
   beforeEach(() => {
     vi.clearAllMocks();
 

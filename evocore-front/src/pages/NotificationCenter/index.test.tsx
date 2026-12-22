@@ -127,6 +127,13 @@ function renderComponent() {
 }
 
 describe("NotificationCenter", () => {
+  it("filtra notificações por categoria", async () => {
+    renderComponent();
+    await screen.findByText("Avaliação agendada");
+    fireEvent.change(screen.getByLabelText("Categoria"), { target: { value: "PAYMENT_DUE" } });
+    expect(screen.getByText("Pagamento pendente")).toBeInTheDocument();
+    expect(screen.queryByText("Avaliação agendada")).not.toBeInTheDocument();
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     mockNotifications();
@@ -193,10 +200,10 @@ describe("NotificationCenter", () => {
 
     await screen.findByText("Avaliação agendada");
 
-    expect(screen.getByText("Agenda")).toBeInTheDocument();
-    expect(screen.getByText("Pagamento")).toBeInTheDocument();
-    expect(screen.getByText("Aluno")).toBeInTheDocument();
-    expect(screen.getByText("Avaliação")).toBeInTheDocument();
+    expect(screen.getByText("Agenda", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByText("Pagamento", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByText("Aluno", { selector: "span" })).toBeInTheDocument();
+    expect(screen.getByText("Avaliação", { selector: "span" })).toBeInTheDocument();
   });
 
   it("deve identificar notificações não lidas", async () => {

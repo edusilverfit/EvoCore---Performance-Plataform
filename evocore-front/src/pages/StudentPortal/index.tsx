@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import PaymentMethodSelect, { paymentMethodLabels, type EnrollmentPaymentMethod } from "../../components/PaymentMethodSelect";
 import { Activity, CalendarCheck, CreditCard, Dumbbell, TrendingUp, UserRound } from "lucide-react";
 import ManagementLayout from "../../components/ManagementLayout";
+import AssessmentProgress from "../../components/AssessmentProgress";
 import ExercisePerformanceTracker from "../../components/ExercisePerformanceTracker";
 import WorkoutSessions from "../../components/WorkoutSessions";
 import { api } from "../../services/api";
@@ -14,6 +16,7 @@ type PortalData = {
   };
   pendingEnrollment: null | {
     endDate: string;
+    paymentMethod?: EnrollmentPaymentMethod | null;
     plan: { name: string; price: number | string; durationMonths: number };
   };
   workouts: Array<{
@@ -86,24 +89,12 @@ const paymentLabels = {
 export default function StudentPortal() {
   const [data, setData] = useState<PortalData | null>(null);
   const [availablePlans, setAvailablePlans] = useState<Array<{ id: string; name: string; price: number | string; durationMonths: number }>>([]);
-  const [selectedPlanId, setSelectedPlanId] = useState("");
+  const [selectedPlanId, setSelectedPlanId] = useState(() => new URLSearchParams(window.location.search).get("planId") || "");
+  const [paymentMethod, setPaymentMethod] = useState<EnrollmentPaymentMethod | "">("");
   const [enrollmentBusy, setEnrollmentBusy] = useState(false);
   const [enrollmentError, setEnrollmentError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [checkoutError, setCheckoutError] = useState("");
-  const [checkoutBusyId, setCheckoutBusyId] = useState<string | null>(null);
-  const checkoutReturn = new URLSearchParams(window.location.search).get("payment");
-
-  const checkoutReturnMessage =
-    checkoutReturn === "success"
-      ? "O checkout foi concluído. Estamos aguardando a confirmação oficial do Mercado Pago."
-      : checkoutReturn === "pending"
-        ? "Seu pagamento está pendente. O histórico será atualizado assim que o Mercado Pago confirmar."
-        : checkoutReturn === "failure"
-          ? "O pagamento não foi concluído. Você pode tentar novamente pelo histórico financeiro."
-          : "";
-
   useEffect(() => {
     let active = true;
     api.get<{ data: Array<{ id: string; name: string; price: number | string; durationMonths: number }> }>("/api/plans/public")
@@ -123,44 +114,19 @@ export default function StudentPortal() {
   }, []);
 
   async function requestEnrollment() {
-    if (!selectedPlanId) return;
+    if (!availablePlans.some((plan) => plan.id === selectedPlanId) || !paymentMethod) return;
     setEnrollmentBusy(true);
     setEnrollmentError("");
     try {
-      await api.post("/api/enrollments/me", { planId: selectedPlanId });
+      await api.post("/api/enrollments/me", { planId: selectedPlanId, paymentMethod });
       const response = await api.get<{ data: PortalData }>("/students/me/portal");
       setData(response.data.data);
       setSelectedPlanId("");
+      setPaymentMethod("");
     } catch (err) {
       setEnrollmentError(getErrorMessage(err, "Não foi possível iniciar sua matrícula."));
     } finally {
       setEnrollmentBusy(false);
-    }
-  }
-
-  async function createCheckout(paymentId: string) {
-    setCheckoutBusyId(paymentId);
-    setCheckoutError("");
-
-    try {
-      const response = await api.post<{
-        data: { checkoutUrl: string };
-      }>(`/api/payments/${paymentId}/checkout`);
-
-      setData((current) => current ? {
-        ...current,
-        payments: current.payments.map((payment) =>
-          payment.id === paymentId
-            ? { ...payment, checkoutUrl: response.data.data.checkoutUrl }
-            : payment
-        ),
-      } : current);
-    } catch (err) {
-      setCheckoutError(
-        getErrorMessage(err, "Não foi possível iniciar o pagamento pelo Mercado Pago.")
-      );
-    } finally {
-      setCheckoutBusyId(null);
     }
   }
 
@@ -174,15 +140,6 @@ export default function StudentPortal() {
 
   return (
     <ManagementLayout title="Meu EvoCore" description="Acompanhe seus treinos, evolução física, frequência e pagamentos.">
-      {checkoutReturnMessage && (
-        <p
-          role="status"
-          className="mb-5 rounded-xl border border-sky-500/30 bg-sky-500/10 p-4 text-sm text-sky-200"
-        >
-          {checkoutReturnMessage}
-        </p>
-      )}
-
       <section className="mb-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-950 p-5">
         <div className="flex items-center gap-4">
           <div className="rounded-2xl bg-sky-500/10 p-3 text-sky-400"><UserRound size={28} /></div>
@@ -222,8 +179,9 @@ export default function StudentPortal() {
               <p className="font-semibold text-amber-200">Contratação aguardando pagamento</p>
               <p className="mt-1 text-sm text-slate-300">
                 {data.pendingEnrollment.plan.name} · {currency(data.pendingEnrollment.plan.price)} · {data.pendingEnrollment.plan.durationMonths} meses.
-                Sua matrícula será ativada após a confirmação do primeiro pagamento pelo Mercado Pago.
+                Sua matrícula será ativada após a confirmação do primeiro pagamento pela academia.
               </p>
+              {data.pendingEnrollment.paymentMethod && <p className="mt-2 text-sm text-slate-300">Forma escolhida: {paymentMethodLabels[data.pendingEnrollment.paymentMethod]}</p>}
             </div>
           ) : availablePlans.length ? (
             <>
@@ -244,10 +202,11 @@ export default function StudentPortal() {
                   </button>
                 ))}
               </div>
+              <PaymentMethodSelect value={paymentMethod} onChange={setPaymentMethod} />
               <button
                 type="button"
                 onClick={requestEnrollment}
-                disabled={!selectedPlanId || enrollmentBusy}
+                disabled={!availablePlans.some((plan) => plan.id === selectedPlanId) || !paymentMethod || enrollmentBusy}
                 className="mt-4 rounded-xl bg-sky-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {enrollmentBusy ? "Criando contratação..." : "Continuar para pagamento"}
@@ -258,6 +217,8 @@ export default function StudentPortal() {
           )}
         </section>
       )}
+
+      <AssessmentProgress assessments={data.assessments} />
 
       <div className="grid gap-6 xl:grid-cols-2">
         <section className="rounded-2xl border border-slate-800 bg-slate-950 p-5">
@@ -312,7 +273,6 @@ export default function StudentPortal() {
 
         <section className="rounded-2xl border border-slate-800 bg-slate-950 p-5">
           <div className="mb-4 flex items-center gap-2"><CreditCard className="text-sky-400" /><h2 className="text-lg font-semibold">Histórico financeiro</h2></div>
-          {checkoutError && <p role="alert" className="mb-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-300">{checkoutError}</p>}
           {data.payments.length ? <ul className="space-y-2">{data.payments.map((payment) => <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-900 p-3">
             <div>
               <p className="text-sm font-medium text-white">{currency(payment.amount)}</p>
@@ -320,25 +280,7 @@ export default function StudentPortal() {
               <span className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${payment.status === "PAID" ? "bg-emerald-500/10 text-emerald-300" : payment.status === "OVERDUE" ? "bg-rose-500/10 text-rose-300" : payment.status === "CANCELLED" || payment.status === "REFUNDED" ? "bg-slate-700 text-slate-300" : "bg-amber-500/10 text-amber-300"}`}>{paymentLabels[payment.status]}</span>
             </div>
             {(payment.status === "PENDING" || payment.status === "OVERDUE") && (
-              payment.checkoutUrl ? (
-                <a
-                  href={payment.checkoutUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-lg bg-sky-500 px-3 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
-                >
-                  Pagar com Mercado Pago
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void createCheckout(payment.id)}
-                  disabled={checkoutBusyId === payment.id}
-                  className="rounded-lg border border-sky-500/40 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/10 disabled:cursor-wait disabled:opacity-50"
-                >
-                  {checkoutBusyId === payment.id ? "Gerando link..." : "Gerar link de pagamento"}
-                </button>
-              )
+              <span className="text-xs text-slate-400">Pagamento pela academia</span>
             )}
           </li>)}</ul> : <p className="text-sm text-slate-500">Nenhum pagamento registrado.</p>}
         </section>
