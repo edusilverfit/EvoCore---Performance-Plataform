@@ -57,7 +57,6 @@ describe("rejectInstructorRegistrationRequest", () => {
       where: {
         id: requestId,
         gymId: "gym-1",
-        gymId: "gym-1",
         status: "PENDING",
       },
       data: {
@@ -68,7 +67,7 @@ describe("rejectInstructorRegistrationRequest", () => {
     });
 
     expect(mocks.findRequest).toHaveBeenNthCalledWith(2, {
-      where: { id: requestId },
+      where: { id: requestId, gymId: "gym-1" },
       select: {
         id: true,
         name: true,
@@ -90,6 +89,7 @@ describe("rejectInstructorRegistrationRequest", () => {
       rejectInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId: "gym-1",
       })
     ).rejects.toMatchObject({
       statusCode: 404,
