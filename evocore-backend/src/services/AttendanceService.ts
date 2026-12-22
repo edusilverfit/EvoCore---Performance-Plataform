@@ -16,6 +16,13 @@ export class AttendanceService {
   private repository = new AttendanceRepository();
   private students = new StudentRepository();
 
+  private requireGymId(actor: AuthenticatedActor): string {
+    if (!actor.gymId) {
+      throw new AppError("Academia não identificada.", 403, "GYM_NOT_ASSOCIATED");
+    }
+    return actor.gymId;
+  }
+
   private validateStudentAccess(student: StudentWithAccess) {
     if (!student.active || !student.user.active) {
       throw new AppError("Acesso bloqueado. Aluno inativo.", 403);
@@ -41,16 +48,6 @@ export class AttendanceService {
     }
   }
 
-  private async registerCheckIn(studentId: string) {
-    const attendanceToday = await this.repository.findTodayAttendance(studentId);
-
-    if (attendanceToday) {
-      throw new AppError("Aluno já realizou check-in hoje.", 409);
-    }
-
-    return this.repository.create(studentId);
-  }
-
   private getInstructorScope(actor: AuthenticatedActor): string | undefined {
     if (actor.role === "ADMIN") return undefined;
     if (actor.role === "INSTRUCTOR") return actor.id;
@@ -58,15 +55,16 @@ export class AttendanceService {
   }
 
   async checkIn(studentId: string, actor: AuthenticatedActor) {
+    const gymId = this.requireGymId(actor);
     await assertStudentAccess(actor, studentId);
 
-    const student = await this.students.findById(studentId);
+    const student = await this.students.findById(studentId, gymId);
     if (!student) {
       throw new AppError("Aluno não encontrado.", 404);
     }
 
     this.validateStudentAccess(student);
-    return this.registerCheckIn(studentId);
+    return this.repository.create(studentId, gymId);
   }
 
   async checkInWithQrCode(token: string, actor: AuthenticatedActor) {
@@ -74,11 +72,12 @@ export class AttendanceService {
       throw new AppError("QR Code inválido.", 400);
     }
 
+    const gymId = this.requireGymId(actor);
     const tokenHash = createHash("sha256")
       .update(token.trim())
       .digest("hex");
 
-    const student = await this.students.findByQrCodeTokenHash(tokenHash);
+    const student = await this.students.findByQrCodeTokenHash(tokenHash, gymId);
 
     if (!student) {
       throw new AppError("QR Code inválido ou não encontrado.", 404);
@@ -87,7 +86,7 @@ export class AttendanceService {
     await assertStudentAccess(actor, student.id);
     this.validateStudentAccess(student);
 
-    const attendance = await this.registerCheckIn(student.id);
+    const attendance = await this.repository.create(student.id, gymId);
 
     return {
       attendance,
@@ -100,8 +99,9 @@ export class AttendanceService {
   }
 
   async getHistory(studentId: string, actor: AuthenticatedActor) {
+    const gymId = this.requireGymId(actor);
     await assertStudentAccess(actor, studentId);
-    return this.repository.findByStudent(studentId);
+    return this.repository.findByStudent(studentId, gymId);
   }
 
   async getTodayAttendances(actor: AuthenticatedActor) {

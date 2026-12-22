@@ -1,75 +1,42 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 
-export class StudentRepository {
-  async findById(id: string) {
-    const now = new Date();
+const studentAccessInclude = (now: Date) => ({
+  user: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      active: true,
+    },
+  },
+  enrollments: {
+    select: {
+      status: true,
+      startDate: true,
+      endDate: true,
+    },
+  },
+  payments: {
+    where: {
+      status: { in: ["OVERDUE", "PENDING"] },
+      dueDate: { lt: now },
+    },
+  },
+} satisfies Prisma.StudentInclude);
 
-    return prisma.student.findUnique({
-      where: { id },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            active: true,
-          },
-        },
-        enrollments: {
-          select: {
-            status: true,
-            startDate: true,
-            endDate: true,
-          },
-        },
-        payments: {
-          where: {
-            status: {
-              in: ["OVERDUE", "PENDING"],
-            },
-            dueDate: {
-              lt: now,
-            },
-          },
-        },
-      },
+export class StudentRepository {
+  async findById(id: string, gymId: string) {
+    return prisma.student.findFirst({
+      where: { id, gymId },
+      include: studentAccessInclude(new Date()),
     });
   }
 
-  async findByQrCodeTokenHash(tokenHash: string) {
-    const now = new Date();
-
-    return prisma.student.findUnique({
-      where: {
-        qrCodeTokenHash: tokenHash,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            active: true,
-          },
-        },
-        enrollments: {
-          select: {
-            status: true,
-            startDate: true,
-            endDate: true,
-          },
-        },
-        payments: {
-          where: {
-            status: {
-              in: ["OVERDUE", "PENDING"],
-            },
-            dueDate: {
-              lt: now,
-            },
-          },
-        },
-      },
+  async findByQrCodeTokenHash(tokenHash: string, gymId: string) {
+    return prisma.student.findFirst({
+      where: { qrCodeTokenHash: tokenHash, gymId },
+      include: studentAccessInclude(new Date()),
     });
   }
 }

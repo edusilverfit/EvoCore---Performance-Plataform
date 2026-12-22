@@ -28,7 +28,7 @@ vi.mock("../authorization/resource-access", () => ({
   assertStudentAccess: mocks.assertStudentAccess,
 }));
 
-const actor = { id: "admin-1", role: "ADMIN" as const };
+const actor = { id: "admin-1", role: "ADMIN" as const, gymId: "gym-1" };
 const token = "known-qr-token";
 const tokenHash = createHash("sha256").update(token).digest("hex");
 
@@ -82,7 +82,7 @@ describe("AttendanceService QR check-in", () => {
   it("hashes the trimmed QR token before looking up the student", async () => {
     await service.checkInWithQrCode(`  ${token}  `, actor);
 
-    expect(mocks.findByQrCodeTokenHash).toHaveBeenCalledWith(tokenHash);
+    expect(mocks.findByQrCodeTokenHash).toHaveBeenCalledWith(tokenHash, "gym-1");
   });
 
   it("rejects a QR token that does not belong to a student", async () => {
@@ -100,8 +100,7 @@ describe("AttendanceService QR check-in", () => {
     const result = await service.checkInWithQrCode(token, actor);
 
     expect(mocks.assertStudentAccess).toHaveBeenCalledWith(actor, "student-1");
-    expect(mocks.findTodayAttendance).toHaveBeenCalledWith("student-1");
-    expect(mocks.createAttendance).toHaveBeenCalledWith("student-1");
+    expect(mocks.createAttendance).toHaveBeenCalledWith("student-1", "gym-1");
     expect(result).toEqual({
       attendance: { id: "attendance-1", studentId: "student-1" },
       student: {
@@ -174,17 +173,15 @@ describe("AttendanceService QR check-in", () => {
     await expect(service.checkInWithQrCode(token, actor)).resolves.toMatchObject({
       attendance: { id: "attendance-1" },
     });
-    expect(mocks.createAttendance).toHaveBeenCalledWith("student-1");
+    expect(mocks.createAttendance).toHaveBeenCalledWith("student-1", "gym-1");
   });
 
-  it("rejects duplicate check-in attempts", async () => {
-    mocks.findTodayAttendance.mockResolvedValue({ id: "existing-attendance" });
+  it("propagates duplicate check-in conflicts from the tenant-scoped repository", async () => {
+    mocks.createAttendance.mockRejectedValue(
+      Object.assign(new Error("Aluno já realizou check-in hoje."), { statusCode: 409 })
+    );
 
-    await expect(
-      service.checkInWithQrCode(token, actor)
-    ).rejects.toMatchObject({ statusCode: 409 });
-
-    expect(mocks.createAttendance).not.toHaveBeenCalled();
+    await expect(service.checkInWithQrCode(token, actor)).rejects.toMatchObject({ statusCode: 409 });
   });
 
   it("does not create attendance when the actor is outside the allowed scope", async () => {
@@ -218,8 +215,14 @@ describe("AttendanceService direct check-in", () => {
     });
 
     expect(mocks.assertStudentAccess).toHaveBeenCalledWith(actor, "student-1");
-    expect(mocks.findById).toHaveBeenCalledWith("student-1");
-    expect(mocks.createAttendance).toHaveBeenCalledWith("student-1");
+    expect(mocks.findById).toHaveBeenCalledWith("student-1", "gym-1");
+    expect(mocks.createAttendance).toHaveBeenCalledWith("student-1", "gym-1");
+  });
+
+  it("fails closed when the actor has no gym context", async () => {
+    await expect(service.checkIn("student-1", { id: "admin-1", role: "ADMIN" })).rejects.toMatchObject({ statusCode: 403 });
+    expect(mocks.findById).not.toHaveBeenCalled();
+    expect(mocks.createAttendance).not.toHaveBeenCalled();
   });
 
   it("returns not found when the student does not exist", async () => {
