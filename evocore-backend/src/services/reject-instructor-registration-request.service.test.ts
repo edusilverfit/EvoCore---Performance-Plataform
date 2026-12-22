@@ -129,6 +129,7 @@ describe("rejectInstructorRegistrationRequest", () => {
       rejectInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId: "gym-1",
       })
     ).rejects.toMatchObject({
       statusCode: 409,
