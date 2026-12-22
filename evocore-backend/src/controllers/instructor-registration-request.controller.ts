@@ -225,6 +225,7 @@ export class InstructorRegistrationRequestController {
     const result = await rejectInstructorRegistrationRequest({
       requestId,
       reviewedById: req.user!.id,
+      gymId: req.tenant?.gymId ?? "",
     });
 
     return res.status(200).json({
