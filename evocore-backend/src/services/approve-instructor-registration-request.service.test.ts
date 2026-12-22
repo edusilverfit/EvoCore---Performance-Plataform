@@ -4,6 +4,7 @@ import { approveInstructorRegistrationRequest } from "./approve-instructor-regis
 
 const mocks = vi.hoisted(() => ({
   findRequest: vi.fn(),
+  findGym: vi.fn(),
   findUser: vi.fn(),
   createUser: vi.fn(),
   createInstructor: vi.fn(),
@@ -39,6 +40,7 @@ describe("approveInstructorRegistrationRequest", () => {
       status: "PENDING",
     });
 
+    mocks.findGym.mockResolvedValue({ id: "gym-1" });
     mocks.findUser.mockResolvedValue(null);
 
     mocks.createUser.mockResolvedValue({
