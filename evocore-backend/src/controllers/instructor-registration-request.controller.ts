@@ -270,6 +270,7 @@ export class InstructorRegistrationRequestController {
       requestId,
       newEmail,
       reviewedById: req.user!.id,
+      gymId: req.tenant?.gymId ?? "",
     });
 
     const invitationUrl = new URL(
