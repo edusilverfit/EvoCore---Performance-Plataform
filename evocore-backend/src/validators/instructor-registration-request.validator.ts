@@ -9,8 +9,6 @@ export const instructorRegistrationRequestSchema = z.object({
     .toLowerCase()
     .email("E-mail inválido"),
 
-  specialty: z
-    .string()
-    .trim()
-    .min(2, "Informe uma especialidade"),
+  specialty: z.string().trim().min(2, "Informe uma especialidade"),
+  gymSlug: z.string().trim().min(1).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/i),
 });
