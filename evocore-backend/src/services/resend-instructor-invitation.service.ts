@@ -5,16 +5,13 @@ import { AppError } from "../errors/AppError";
 
 interface ResendInstructorInvitationDTO {
   requestId: string;
+  gymId: string;
 }
 
 export async function resendInstructorInvitation(
   data: ResendInstructorInvitationDTO
 ) {
-  const request = await prisma.instructorRegistrationRequest.findUnique({
-    where: {
-      id: data.requestId,
-    },
-  });
+  const request = await prisma.instructorRegistrationRequest.findFirst({ where: { id: data.requestId, gymId: data.gymId } });
 
   if (!request || request.status !== "APPROVED") {
     throw new AppError(
@@ -39,6 +36,9 @@ export async function resendInstructorInvitation(
       "INSTRUCTOR_NOT_FOUND"
     );
   }
+
+  const instructor = await prisma.instructor.findUnique({ where: { userId: user.id }, select: { gymId: true } });
+  if (!instructor || instructor.gymId !== data.gymId) throw new AppError("Professor não pertence a esta academia.", 404, "INSTRUCTOR_NOT_FOUND");
 
   if (user.active) {
     throw new AppError(
