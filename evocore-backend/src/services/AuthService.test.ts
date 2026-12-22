@@ -30,6 +30,8 @@ vi.mock("./SessionService", () => ({
 }));
 
 describe("AuthService", () => {
+  const gymId = "gym-a";
+
   const activeUser = {
     id: "user-1",
     name: "Admin",
@@ -110,7 +112,7 @@ describe("AuthService", () => {
       email: "new@example.test",
       password: "plain-password",
       role: "ADMIN",
-    });
+    }, gymId);
 
     expect(mocks.hashPassword).toHaveBeenCalledWith("plain-password");
     expect(mocks.createUser).toHaveBeenCalledWith({
@@ -118,7 +120,7 @@ describe("AuthService", () => {
       email: "new@example.test",
       password: "hashed-password",
       role: "ADMIN",
-    });
+    }, gymId);
     expect(result).toEqual({
       id: activeUser.id,
       name: activeUser.name,
@@ -127,6 +129,21 @@ describe("AuthService", () => {
       active: activeUser.active,
     });
     expect(result).not.toHaveProperty("password");
+  });
+
+
+  it("rejects staff registration without an authenticated gym context", async () => {
+    await expect(
+      new AuthService().register({
+        name: "New Instructor",
+        email: "instructor@example.test",
+        password: "plain-password",
+        role: "INSTRUCTOR",
+      }, null)
+    ).rejects.toMatchObject({ statusCode: 409, code: "GYM_CONTEXT_REQUIRED" });
+
+    expect(mocks.findByEmail).not.toHaveBeenCalled();
+    expect(mocks.createUser).not.toHaveBeenCalled();
   });
 
   it("rejects roles that cannot be assigned through the admin registration endpoint", async () => {
@@ -138,7 +155,7 @@ describe("AuthService", () => {
         email: "student@example.test",
         password: "plain-password",
         role: "STUDENT" as never,
-      })
+      }, gymId)
     ).rejects.toMatchObject({ statusCode: 400, code: "INVALID_ROLE" });
     expect(mocks.createUser).not.toHaveBeenCalled();
   });
@@ -150,7 +167,7 @@ describe("AuthService", () => {
         email: activeUser.email,
         password: "plain-password",
         role: "ADMIN",
-      })
+      }, gymId)
     ).rejects.toMatchObject({
       statusCode: 409,
       code: "EMAIL_ALREADY_EXISTS",

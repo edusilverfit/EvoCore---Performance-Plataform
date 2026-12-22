@@ -9,9 +9,15 @@ export class UserRepository {
     });
   }
 
-  async create(data: Prisma.UserCreateInput) {
-    return prisma.user.create({
-      data
-    });
+  async create(data: Prisma.UserCreateInput, gymId: string) {
+    return prisma.$transaction((tx) =>
+      tx.user.create({
+        data: {
+          ...data,
+          ...(data.role === "ADMIN" ? { gyms: { connect: { id: gymId } } } : {}),
+          ...(data.role === "INSTRUCTOR" ? { instructor: { create: { gymId } } } : {}),
+        },
+      })
+    );
   }
 }
