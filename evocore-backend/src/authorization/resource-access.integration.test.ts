@@ -59,6 +59,7 @@ let exerciseAId = "";
 let exerciseBId = "";
 let assessmentAId = "";
 let assessmentBId = "";
+let portalForeignAssessmentId = "";
 let createdAssessmentId = "";
 let measurementAId = "";
 let measurementBId = "";
@@ -446,6 +447,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     const assessmentIds = [
       assessmentAId,
       assessmentBId,
+      portalForeignAssessmentId,
       createdAssessmentId,
     ].filter(Boolean);
 
@@ -1071,5 +1073,154 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       createToken(studentAUserId, "STUDENT")
     );
     expect(studentOtherWorkout.status).toBe(404);
+  });
+
+  it("returns only tenant-consistent records and metrics in the authenticated student's portal", async () => {
+    const startDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const endDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+    const ownEnrollment = await prisma.enrollment.create({
+      data: {
+        studentId: studentAId,
+        planId: financialPlanAId,
+        gymId: gymAId,
+        startDate,
+        endDate,
+        status: "ACTIVE",
+        billingAmount: 40,
+        billingInstallments: 1,
+      },
+      select: { id: true },
+    });
+
+    const foreignEnrollment = await prisma.enrollment.create({
+      data: {
+        studentId: studentAId,
+        planId: financialPlanBId,
+        gymId: gymBId,
+        startDate,
+        endDate,
+        status: "ACTIVE",
+        billingAmount: 90,
+        billingInstallments: 1,
+      },
+      select: { id: true },
+    });
+
+    const [ownPayment, foreignPayment] = await Promise.all([
+      prisma.payment.create({
+        data: {
+          studentId: studentAId,
+          enrollmentId: ownEnrollment.id,
+          gymId: gymAId,
+          amount: 40,
+          dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+        select: { id: true },
+      }),
+      prisma.payment.create({
+        data: {
+          studentId: studentAId,
+          enrollmentId: foreignEnrollment.id,
+          gymId: gymBId,
+          amount: 90,
+          dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+          status: "PENDING",
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    await prisma.attendance.create({
+      data: { studentId: studentAId },
+    });
+
+    const foreignWorkout = await prisma.workout.create({
+      data: {
+        name: "Foreign instructor workout attached to student A",
+        studentId: studentAId,
+        instructorId: instructorBId,
+        category: "STRENGTH",
+      },
+      select: { id: true },
+    });
+
+    await prisma.exercisePerformance.create({
+      data: {
+        exerciseId: exerciseAId,
+        studentId: studentBId,
+        setsCompleted: 3,
+        repetitionsCompleted: 8,
+        weight: 20,
+      },
+    });
+
+    const foreignAssessment = await prisma.physicalAssessment.create({
+      data: {
+        studentId: studentAId,
+        instructorId: instructorBId,
+        weight: 65,
+        height: 1.65,
+        bmi: 23.88,
+        observations: "Foreign instructor assessment must not appear in portal",
+      },
+      select: { id: true },
+    });
+    portalForeignAssessmentId = foreignAssessment.id;
+
+    const response = await apiRequest(
+      "/students/me/portal",
+      createToken(studentAUserId, "STUDENT")
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.success).toBe(true);
+
+    expect(body.data.activeEnrollment.id).toBe(ownEnrollment.id);
+    expect(body.data.activeEnrollment.id).not.toBe(foreignEnrollment.id);
+
+    const paymentIds = body.data.payments.map((payment: { id: string }) => payment.id);
+    expect(paymentIds).toContain(ownPayment.id);
+    expect(paymentIds).not.toContain(foreignPayment.id);
+
+    const workoutIds = body.data.workouts.map((workout: { id: string }) => workout.id);
+    expect(workoutIds).toContain(workoutAId);
+    expect(workoutIds).not.toContain(foreignWorkout.id);
+
+    const assessmentIds = body.data.assessments.map((assessment: { id: string }) => assessment.id);
+    expect(assessmentIds).toContain(assessmentAId);
+    expect(assessmentIds).not.toContain(foreignAssessment.id);
+
+    const ownAttendanceCount = await prisma.attendance.count({
+      where: { studentId: studentAId },
+    });
+    const ownAssessmentCount = await prisma.physicalAssessment.count({
+      where: {
+        studentId: studentAId,
+        instructor: { is: { gymId: gymAId } },
+      },
+    });
+    const ownPaymentCount = await prisma.payment.count({
+      where: { studentId: studentAId, gymId: gymAId },
+    });
+
+    expect(body.data.metrics.totalAttendances).toBe(ownAttendanceCount);
+    expect(body.data.metrics.totalAssessments).toBe(ownAssessmentCount);
+    expect(body.data.metrics.totalPayments).toBe(ownPaymentCount);
+    expect(body.data.metrics.overduePayments).toBe(0);
+
+    const performanceRecords = body.data.workouts
+      .flatMap((workout: { exercises: Array<{ performances: Array<{ id: string }> }> }) =>
+        workout.exercises.flatMap((exercise) => exercise.performances)
+      );
+    const ownPerformanceIds = await prisma.exercisePerformance.findMany({
+      where: { exerciseId: exerciseAId, studentId: studentAId },
+      select: { id: true },
+    });
+    expect(performanceRecords.map((record: { id: string }) => record.id).sort()).toEqual(
+      ownPerformanceIds.map((record) => record.id).sort()
+    );
   });
 });
