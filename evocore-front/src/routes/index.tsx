@@ -25,6 +25,7 @@ import AccessControl from "../pages/AccessControl";
 import ExerciseLibrary from "../pages/ExerciseLibrary";
 import StudentPortal from "../pages/StudentPortal";
 import MembershipPlans from "../pages/MembershipPlans";
+import PublicMembershipPlans from "../pages/PublicMembershipPlans";
 import PublicGymPage from "../pages/PublicGym";
 import ForgotPassword from "../pages/ForgotPassword";
 import ResetPassword from "../pages/ResetPassword";
@@ -37,6 +38,7 @@ export function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/plans" element={<PublicMembershipPlans />} />
         <Route path="/register-gym" element={<GymRegistration />} />
         <Route path="/academia/:slug" element={<PublicGymPage />} />
         <Route path="/academia/:slug/cadastro" element={<StudentRegistration />} />
