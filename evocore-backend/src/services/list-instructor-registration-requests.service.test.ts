@@ -64,7 +64,7 @@ describe("listInstructorRegistrationRequests", () => {
   it("returns an empty list when there are no requests", async () => {
     mocks.findMany.mockResolvedValue([]);
 
-    const result = await listInstructorRegistrationRequests();
+    const result = await listInstructorRegistrationRequests("gym-1");
 
     expect(result).toEqual([]);
     expect(mocks.findMany).toHaveBeenCalledTimes(1);
