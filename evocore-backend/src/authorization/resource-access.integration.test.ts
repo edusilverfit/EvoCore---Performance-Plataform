@@ -23,6 +23,7 @@ import { membershipPlanRoutes } from "../routes/membership-plan.routes";
 import { progressPhotoRoutes } from "../routes/progressPhoto.routes";
 import { studentRoutes } from "../routes/student.routes";
 import { workoutRoutes } from "../routes/workout.routes";
+import { instructorRegistrationRequestRoutes } from "../routes/instructor-registration-request.routes";
 
 const JWT_SECRET = "evocore-postgres-integration-test-secret";
 
@@ -44,6 +45,11 @@ let baseUrl: string;
 
 let gymAId = "";
 let gymBId = "";
+let gymASlug = "";
+let gymBSlug = "";
+let adminBUserId = "";
+let instructorRequestBId = "";
+let instructorRequestAId = "";
 let adminAUserId = "";
 let instructorAUserId = "";
 let instructorBUserId = "";
@@ -111,17 +117,20 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     vi.stubEnv("JWT_SECRET", JWT_SECRET);
 
     const [gymA, gymB] = await Promise.all([
-      prisma.gym.create({ data: { name: `Integration Gym A ${randomUUID()}` }, select: { id: true } }),
-      prisma.gym.create({ data: { name: `Integration Gym B ${randomUUID()}` }, select: { id: true } }),
+      prisma.gym.create({ data: { name: `Integration Gym A ${randomUUID()}`, slug: `integration-gym-a-${randomUUID().slice(0, 8)}` }, select: { id: true, slug: true } }),
+      prisma.gym.create({ data: { name: `Integration Gym B ${randomUUID()}`, slug: `integration-gym-b-${randomUUID().slice(0, 8)}` }, select: { id: true, slug: true } }),
     ]);
     gymAId = gymA.id;
     gymBId = gymB.id;
+    gymASlug = gymA.slug!;
+    gymBSlug = gymB.slug!;
 
     adminAUserId = await createUser("Admin A", "ADMIN");
-    await prisma.user.update({
-      where: { id: adminAUserId },
-      data: { gyms: { connect: { id: gymAId } } },
-    });
+    adminBUserId = await createUser("Admin B", "ADMIN");
+    await Promise.all([
+      prisma.user.update({ where: { id: adminAUserId }, data: { gyms: { connect: { id: gymAId } } } }),
+      prisma.user.update({ where: { id: adminBUserId }, data: { gyms: { connect: { id: gymBId } } } }),
+    ]);
 
     instructorAUserId = await createUser("Instructor A", "INSTRUCTOR");
     instructorBUserId = await createUser("Instructor B", "INSTRUCTOR");
@@ -159,11 +168,23 @@ describe("PostgreSQL integration: protected gym management modules", () => {
 
     await Promise.all([
       adminAUserId,
+      adminBUserId,
       instructorAUserId,
       instructorBUserId,
       studentAUserId,
       studentBUserId,
     ].map(createPersistedIntegrationSession));
+
+    const pendingRequestB = await prisma.instructorRegistrationRequest.create({
+      data: {
+        name: "Instructor Candidate B",
+        email: `candidate-b-${randomUUID()}@integration.evocore.test`,
+        specialty: "Pilates",
+        gymId: gymBId,
+      },
+      select: { id: true },
+    });
+    instructorRequestBId = pendingRequestB.id;
 
     const now = new Date();
     const [workoutA, workoutB, membershipPlan] = await Promise.all([
@@ -415,6 +436,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     app.use("/payments", paymentRoutes);
     app.use("/dashboard", dashboardRoutes);
     app.use("/plans", membershipPlanRoutes);
+    app.use("/instructor-registration-requests", instructorRegistrationRequestRoutes);
     app.use(errorMiddleware);
 
     server = await new Promise<Server>((resolve) => {
@@ -435,6 +457,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
 
     const userIds = [
       adminAUserId,
+      adminBUserId,
       instructorAUserId,
       instructorBUserId,
       studentAUserId,
@@ -450,6 +473,11 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     ].filter(Boolean);
 
     try {
+      const instructorRequestIds = [instructorRequestAId, instructorRequestBId].filter(Boolean);
+      if (instructorRequestIds.length) {
+        await prisma.instructorRegistrationRequest.deleteMany({ where: { id: { in: instructorRequestIds } } });
+      }
+
       if (userIds.length) {
         await prisma.auditLog.deleteMany({
           where: { actorId: { in: userIds } },
@@ -1015,4 +1043,63 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     );
     expect(foreignHistory.status).toBe(404);
   });
+
+  it("isolates instructor applications by gym and assigns requests to the requested gym", async () => {
+    const createResponse = await apiRequest(
+      "/instructor-registration-requests",
+      undefined,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Instructor Candidate A",
+          email: `candidate-a-${randomUUID()}@integration.evocore.test`,
+          specialty: "Strength",
+          gymSlug: gymASlug,
+        }),
+      }
+    );
+
+    expect(createResponse.status).toBe(201);
+    const created = await createResponse.json();
+    instructorRequestAId = created.data.id;
+    const persisted = await prisma.instructorRegistrationRequest.findUnique({
+      where: { id: instructorRequestAId },
+      select: { gymId: true },
+    });
+    expect(persisted?.gymId).toBe(gymAId);
+
+    const adminAList = await apiRequest(
+      "/instructor-registration-requests",
+      createToken(adminAUserId, "ADMIN")
+    );
+    const adminBList = await apiRequest(
+      "/instructor-registration-requests",
+      createToken(adminBUserId, "ADMIN")
+    );
+    expect(adminAList.status).toBe(200);
+    expect(adminBList.status).toBe(200);
+
+    const adminAIds = (await adminAList.json()).data.map((request: { id: string }) => request.id);
+    const adminBIds = (await adminBList.json()).data.map((request: { id: string }) => request.id);
+    expect(adminAIds).toContain(instructorRequestAId);
+    expect(adminAIds).not.toContain(instructorRequestBId);
+    expect(adminBIds).toContain(instructorRequestBId);
+    expect(adminBIds).not.toContain(instructorRequestAId);
+
+    const crossGymReject = await apiRequest(
+      `/instructor-registration-requests/${instructorRequestBId}/reject`,
+      createToken(adminAUserId, "ADMIN"),
+      { method: "PATCH" }
+    );
+    expect(crossGymReject.status).toBe(404);
+
+    const ownReject = await apiRequest(
+      `/instructor-registration-requests/${instructorRequestAId}/reject`,
+      createToken(adminAUserId, "ADMIN"),
+      { method: "PATCH" }
+    );
+    expect(ownReject.status).toBe(200);
+  });
+
 });

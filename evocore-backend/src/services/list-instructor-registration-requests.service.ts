@@ -1,8 +1,11 @@
 import { prisma } from "../lib/prisma";
+import { AppError } from "../errors/AppError";
 
 
-export async function listInstructorRegistrationRequests() {
+export async function listInstructorRegistrationRequests(gymId: string | null | undefined) {
+  if (!gymId) throw new AppError("Academia não selecionada.", 409, "GYM_CONTEXT_REQUIRED");
   return prisma.instructorRegistrationRequest.findMany({
+    where: { gymId },
     orderBy: {
       createdAt: "desc",
     },

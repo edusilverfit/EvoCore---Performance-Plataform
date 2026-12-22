@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../lib/prisma", () => ({
   prisma: {
     instructorRegistrationRequest: {
+      findFirst: mocks.findRequest,
       findUnique: mocks.findRequest,
       updateMany: mocks.updateMany,
     },
@@ -18,6 +19,7 @@ vi.mock("../lib/prisma", () => ({
 describe("rejectInstructorRegistrationRequest", () => {
   const requestId = "request-1";
   const reviewedById = "admin-1";
+  const gymId = "gym-a";
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -25,6 +27,7 @@ describe("rejectInstructorRegistrationRequest", () => {
     mocks.findRequest
       .mockResolvedValueOnce({
         id: requestId,
+        gymId,
         status: "PENDING",
       })
       .mockResolvedValueOnce({
@@ -45,16 +48,18 @@ describe("rejectInstructorRegistrationRequest", () => {
     const result = await rejectInstructorRegistrationRequest({
       requestId,
       reviewedById,
+      gymId,
     });
 
     expect(mocks.findRequest).toHaveBeenNthCalledWith(1, {
-      where: { id: requestId },
+      where: { id: requestId, gymId },
       select: { id: true, status: true },
     });
 
     expect(mocks.updateMany).toHaveBeenCalledWith({
       where: {
         id: requestId,
+        gymId,
         status: "PENDING",
       },
       data: {
@@ -87,6 +92,7 @@ describe("rejectInstructorRegistrationRequest", () => {
       rejectInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId,
       })
     ).rejects.toMatchObject({
       statusCode: 404,
@@ -107,6 +113,7 @@ describe("rejectInstructorRegistrationRequest", () => {
       rejectInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId,
       })
     ).rejects.toMatchObject({
       statusCode: 409,
@@ -125,6 +132,7 @@ describe("rejectInstructorRegistrationRequest", () => {
       rejectInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId,
       })
     ).rejects.toMatchObject({
       statusCode: 409,

@@ -5,12 +5,21 @@ interface CreateInstructorRequestData {
   name: string;
   email: string;
   specialty: string;
+  gymSlug: string;
 }
 
 export async function createInstructorRegistrationRequest(
   data: CreateInstructorRequestData
 ) {
   const email = data.email.trim().toLowerCase();
+  const gym = await prisma.gym.findUnique({
+    where: { slug: data.gymSlug.trim().toLowerCase() },
+    select: { id: true },
+  });
+
+  if (!gym) {
+    throw new AppError("Academia não encontrada.", 404, "GYM_NOT_FOUND");
+  }
 
   const existingUser = await prisma.user.findUnique({
     where: { email },
@@ -28,6 +37,7 @@ export async function createInstructorRegistrationRequest(
     await prisma.instructorRegistrationRequest.findFirst({
       where: {
         email,
+        gymId: gym.id,
         status: "PENDING",
       },
     });
@@ -45,6 +55,7 @@ export async function createInstructorRegistrationRequest(
       name: data.name.trim(),
       email,
       specialty: data.specialty.trim(),
+      gymId: gym.id,
     },
     select: {
       id: true,

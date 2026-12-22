@@ -4,13 +4,14 @@ import { AppError } from "../errors/AppError";
 interface RejectInstructorRequestDTO {
   requestId: string;
   reviewedById: string;
+  gymId: string;
 }
 
 export async function rejectInstructorRegistrationRequest(
   data: RejectInstructorRequestDTO
 ) {
-  const request = await prisma.instructorRegistrationRequest.findUnique({
-    where: { id: data.requestId },
+  const request = await prisma.instructorRegistrationRequest.findFirst({
+    where: { id: data.requestId, gymId: data.gymId },
     select: { id: true, status: true },
   });
 
@@ -33,6 +34,7 @@ export async function rejectInstructorRegistrationRequest(
   const result = await prisma.instructorRegistrationRequest.updateMany({
     where: {
       id: data.requestId,
+      gymId: data.gymId,
       status: "PENDING",
     },
     data: {

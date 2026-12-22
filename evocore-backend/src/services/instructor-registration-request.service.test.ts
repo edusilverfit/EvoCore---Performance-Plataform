@@ -3,6 +3,7 @@ import { createInstructorRegistrationRequest } from "./instructor-registration-r
 
 const mocks = vi.hoisted(() => ({
   findUser: vi.fn(),
+  findGym: vi.fn(),
   findRequest: vi.fn(),
   createRequest: vi.fn(),
 }));
@@ -12,6 +13,7 @@ vi.mock("../lib/prisma", () => ({
     user: {
       findUnique: mocks.findUser,
     },
+    gym: { findUnique: mocks.findGym },
     instructorRegistrationRequest: {
       findFirst: mocks.findRequest,
       create: mocks.createRequest,
@@ -24,12 +26,14 @@ describe("createInstructorRegistrationRequest", () => {
     name: "  Professor Teste  ",
     email: " PROFESSOR@EMAIL.COM ",
     specialty: "  Musculação  ",
+    gymSlug: "studio-demo",
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
 
     mocks.findUser.mockResolvedValue(null);
+    mocks.findGym.mockResolvedValue({ id: "gym-1" });
     mocks.findRequest.mockResolvedValue(null);
 
     mocks.createRequest.mockResolvedValue({
@@ -45,6 +49,8 @@ describe("createInstructorRegistrationRequest", () => {
   it("creates a registration request with normalized data", async () => {
     const result = await createInstructorRegistrationRequest(requestData);
 
+    expect(mocks.findGym).toHaveBeenCalledWith({ where: { slug: "studio-demo" }, select: { id: true } });
+
     expect(mocks.findUser).toHaveBeenCalledWith({
       where: { email: "professor@email.com" },
     });
@@ -52,6 +58,7 @@ describe("createInstructorRegistrationRequest", () => {
     expect(mocks.findRequest).toHaveBeenCalledWith({
       where: {
         email: "professor@email.com",
+        gymId: "gym-1",
         status: "PENDING",
       },
     });
@@ -61,6 +68,7 @@ describe("createInstructorRegistrationRequest", () => {
         name: "Professor Teste",
         email: "professor@email.com",
         specialty: "Musculação",
+        gymId: "gym-1",
       },
       select: {
         id: true,

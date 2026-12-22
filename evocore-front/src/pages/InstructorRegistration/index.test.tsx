@@ -77,7 +77,8 @@ describe("InstructorRegistration", () => {
     );
   });
 
-  function renderComponent() {
+  function renderComponent(withGymSlug = true) {
+    window.history.replaceState({}, "", withGymSlug ? "/instructor-registration?gymSlug=studio-demo" : "/instructor-registration");
     return render(<InstructorRegistration />);
   }
 
@@ -142,6 +143,18 @@ describe("InstructorRegistration", () => {
     ).toBeEnabled();
   });
 
+
+  it("exige um link associado a uma academia antes de enviar a solicitação", () => {
+    renderComponent(false);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Acesse pelo link de cadastro fornecido pela academia."
+    );
+    expect(
+      screen.getByRole("button", { name: "Solicitar cadastro" })
+    ).toBeDisabled();
+  });
+
   it("deve renderizar o link para login", () => {
     renderComponent();
 
@@ -168,6 +181,7 @@ describe("InstructorRegistration", () => {
           name: "João da Silva",
           email: "joao@email.com",
           specialty: "Musculação",
+          gymSlug: "studio-demo",
         }
       );
     });
