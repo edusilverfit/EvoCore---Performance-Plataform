@@ -143,8 +143,8 @@ describe("approveInstructorRegistrationRequest", () => {
       after + 24 * 60 * 60 * 1000
     );
 
-    expect(mocks.updateRequest).toHaveBeenCalledWith({
-      where: { id: requestId },
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { id: requestId, gymId: "gym-1", status: "PENDING" },
       data: {
         status: "APPROVED",
         reviewedAt: expect.any(Date),
@@ -164,6 +164,7 @@ describe("approveInstructorRegistrationRequest", () => {
       approveInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId: "gym-1",
       })
     ).rejects.toMatchObject({
       statusCode: 404,
