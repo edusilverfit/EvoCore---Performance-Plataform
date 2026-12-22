@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createInstructorRegistrationRequest } from "./instructor-registration-request.service";
 
 const mocks = vi.hoisted(() => ({
+  findGym: vi.fn(),
   findUser: vi.fn(),
   findRequest: vi.fn(),
   createRequest: vi.fn(),
@@ -9,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../lib/prisma", () => ({
   prisma: {
+    gym: { findUnique: mocks.findGym },
     user: {
       findUnique: mocks.findUser,
     },
@@ -24,11 +26,13 @@ describe("createInstructorRegistrationRequest", () => {
     name: "  Professor Teste  ",
     email: " PROFESSOR@EMAIL.COM ",
     specialty: "  Musculação  ",
+    gymSlug: "academia-teste",
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
 
+    mocks.findGym.mockResolvedValue({ id: "gym-1" });
     mocks.findUser.mockResolvedValue(null);
     mocks.findRequest.mockResolvedValue(null);
 
@@ -52,6 +56,7 @@ describe("createInstructorRegistrationRequest", () => {
     expect(mocks.findRequest).toHaveBeenCalledWith({
       where: {
         email: "professor@email.com",
+        gymId: "gym-1",
         status: "PENDING",
       },
     });
@@ -61,6 +66,7 @@ describe("createInstructorRegistrationRequest", () => {
         name: "Professor Teste",
         email: "professor@email.com",
         specialty: "Musculação",
+        gymId: "gym-1",
       },
       select: {
         id: true,
