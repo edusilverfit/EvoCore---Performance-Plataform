@@ -152,7 +152,7 @@ describe("resendInstructorInvitation", () => {
     });
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId: "gym-1" })
     ).rejects.toMatchObject({
       statusCode: 404,
       code: "INSTRUCTOR_NOT_FOUND",
