@@ -142,6 +142,7 @@ export async function authMiddleware(
   req.user = {
     id: user.id,
     role: user.role,
+    sessionId: session.id,
   };
   req.tenant = activeGymId ? { gymId: activeGymId } : undefined;
 

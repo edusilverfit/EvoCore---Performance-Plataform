@@ -60,6 +60,8 @@ describe("Login", () => {
       .toHaveAttribute("href", "/student-registration");
     expect(screen.getByRole("link", { name: "Solicitar cadastro" }))
       .toHaveAttribute("href", "/instructor-registration");
+    expect(screen.getByRole("link", { name: "Esqueci minha senha" }))
+      .toHaveAttribute("href", "/forgot-password");
   });
 
   it("stores the session and navigates an admin to the dashboard", async () => {

@@ -6,6 +6,10 @@ import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { prisma } from "../lib/prisma";
+import {
+  createPersistedIntegrationSession,
+  getPersistedIntegrationSessionId,
+} from "../utils/integration-session";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";
 import { assessmentRoutes } from "../routes/assessment.routes";
@@ -67,7 +71,7 @@ let financialPaymentAId = "";
 let financialPaymentBId = "";
 
 function createToken(userId: string, role: string) {
-  return jwt.sign({ id: userId, role }, JWT_SECRET, {
+  return jwt.sign({ id: userId, role, sid: getPersistedIntegrationSessionId(userId) }, JWT_SECRET, {
     algorithm: "HS256",
     expiresIn: "5m",
   });
@@ -152,6 +156,14 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     instructorBId = instructorB.id;
     studentAId = studentA.id;
     studentBId = studentB.id;
+
+    await Promise.all([
+      adminAUserId,
+      instructorAUserId,
+      instructorBUserId,
+      studentAUserId,
+      studentBUserId,
+    ].map(createPersistedIntegrationSession));
 
     const now = new Date();
     const [workoutA, workoutB, membershipPlan] = await Promise.all([

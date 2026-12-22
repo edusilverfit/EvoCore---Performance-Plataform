@@ -6,6 +6,7 @@ declare global {
       user?: {
         id: string;
         role: string;
+        sessionId?: string;
       };
       tenant?: {
         gymId: string;

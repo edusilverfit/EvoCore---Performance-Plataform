@@ -85,6 +85,12 @@ export default function Login() {
             autoComplete="current-password"
             className="w-full rounded-lg border border-slate-700 bg-slate-800 p-3 text-white outline-none focus:border-sky-400"
           />
+
+          <div className="-mt-1 text-right">
+            <Link to="/forgot-password" className="text-sm font-medium text-sky-400 transition-colors hover:text-sky-300">
+              Esqueci minha senha
+            </Link>
+          </div>
           <button type="submit" disabled={loading} className="w-full rounded-xl bg-sky-500 p-3 font-bold text-slate-950 shadow-lg shadow-sky-500/40 transition-all duration-300 hover:bg-sky-400 disabled:opacity-50">
             {loading ? "Entrando..." : "Entrar"}
           </button>

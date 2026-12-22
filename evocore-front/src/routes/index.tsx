@@ -8,6 +8,7 @@ import { ProtectedRoute } from "./ProtectedRoute";
 import { lazy, Suspense } from "react";
 
 import Login from "../pages/Login/login";
+<<<<<<< HEAD
 
 const GymRegistration = lazy(() => import("../pages/GymRegistration"));
 const GymProfilePage = lazy(() => import("../pages/GymProfile"));
@@ -34,6 +35,33 @@ const MembershipPlans = lazy(() => import("../pages/MembershipPlans"));
 const PublicGymPage = lazy(() => import("../pages/PublicGym"));
 const PlatformBilling = lazy(() => import("../pages/PlatformBilling"));
 const EvoCoreLanding = lazy(() => import("../pages/EvoCoreLanding"));
+=======
+import GymRegistration from "../pages/GymRegistration";
+import GymProfilePage from "../pages/GymProfile";
+import Dashboard from "../pages/Dashboard";
+import FinancialDashboard from "../pages/FinancialDashboard";
+import Students from "../pages/Students";
+import StudentProfile from "../pages/StudentProfile";
+import Workouts from "../pages/Workouts";
+import Assessments from "../pages/Assessments";
+import Evolution from "../pages/EvolutionComparasion";
+import Reports from "../pages/Reports";
+import Settings from "../pages/Settings";
+import AssessmentAgenda from "../pages/AssessmentAgenda";
+import NotificationCenter from "../pages/NotificationCenter";
+import AIChat from "../pages/AIChat";
+import AcceptInvitation from "../pages/AcceptInvitation";
+import InstructorRegistration from "../pages/InstructorRegistration";
+import StudentRegistration from "../pages/StudentRegistration";
+import InstructorRequests from "../pages/InstructorRequests";
+import AccessControl from "../pages/AccessControl";
+import ExerciseLibrary from "../pages/ExerciseLibrary";
+import StudentPortal from "../pages/StudentPortal";
+import MembershipPlans from "../pages/MembershipPlans";
+import PublicGymPage from "../pages/PublicGym";
+import ForgotPassword from "../pages/ForgotPassword";
+import ResetPassword from "../pages/ResetPassword";
+>>>>>>> eb1e8dfd63e71973570c6f2dda2cbdca47ed6885
 
 export function AppRoutes() {
   return (
@@ -42,6 +70,8 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/register-gym" element={<GymRegistration />} />
         <Route path="/evocore" element={<EvoCoreLanding />} />
         <Route path="/platform-billing" element={<ProtectedRoute allowedRoles={["ADMIN"]}><PlatformBilling /></ProtectedRoute>} />
