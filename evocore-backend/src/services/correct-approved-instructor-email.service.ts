@@ -82,15 +82,19 @@ export async function correctApprovedInstructorEmail(
       },
     });
 
-    await tx.instructorRegistrationRequest.update({
-      where: { id: request.id, gymId: data.gymId },
+    const updatedRequest = await tx.instructorRegistrationRequest.updateMany({
+      where: { id: request.id, gymId: data.gymId, status: "APPROVED" },
       data: {
         email: newEmail,
       },
     });
+    if (updatedRequest.count !== 1) {
+      throw new AppError("Solicitação aprovada não encontrada.", 404, "APPROVED_REQUEST_NOT_FOUND");
+    }
 
     await tx.instructorRegistrationRequest.updateMany({
       where: {
+        gymId: data.gymId,
         email: newEmail,
         status: "PENDING",
       },
