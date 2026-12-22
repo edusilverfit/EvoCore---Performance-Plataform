@@ -88,7 +88,7 @@ describe("listInstructorRegistrationRequests", () => {
       },
     ]);
 
-    const result = await listInstructorRegistrationRequests();
+    const result = await listInstructorRegistrationRequests("gym-1");
 
     expect(result[0].reviewedBy).toEqual({
       id: "admin-1",
@@ -101,7 +101,7 @@ describe("listInstructorRegistrationRequests", () => {
     mocks.findMany.mockRejectedValue(new Error("Database error"));
 
     await expect(
-      listInstructorRegistrationRequests()
+      listInstructorRegistrationRequests("gym-1")
     ).rejects.toThrow("Database error");
   });
 });
