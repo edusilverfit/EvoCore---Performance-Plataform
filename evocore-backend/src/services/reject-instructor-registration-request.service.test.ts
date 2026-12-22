@@ -55,6 +55,7 @@ describe("rejectInstructorRegistrationRequest", () => {
     expect(mocks.updateMany).toHaveBeenCalledWith({
       where: {
         id: requestId,
+        gymId: "gym-1",
         status: "PENDING",
       },
       data: {
