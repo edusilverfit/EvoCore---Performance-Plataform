@@ -86,7 +86,7 @@ export async function approveInstructorRegistrationRequest(
       },
     });
 
-    await tx.instructorRegistrationRequest.updateMany({
+    const reviewed = await tx.instructorRegistrationRequest.updateMany({
       where: { id: request.id, gymId: data.gymId, status: "PENDING" },
       data: {
         status: "APPROVED",
@@ -94,6 +94,9 @@ export async function approveInstructorRegistrationRequest(
         reviewedById: data.reviewedById,
       },
     });
+    if (reviewed.count !== 1) {
+      throw new AppError("Esta solicitação já foi analisada.", 409, "REQUEST_ALREADY_REVIEWED");
+    }
 
     return {
       user,
