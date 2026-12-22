@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../lib/prisma", () => ({
   prisma: {
     instructorRegistrationRequest: {
-      findUnique: mocks.findRequest,
+      findFirst: mocks.findRequest,
       updateMany: mocks.updateMany,
     },
   },
@@ -45,16 +45,18 @@ describe("rejectInstructorRegistrationRequest", () => {
     const result = await rejectInstructorRegistrationRequest({
       requestId,
       reviewedById,
+      gymId: "gym-1",
     });
 
     expect(mocks.findRequest).toHaveBeenNthCalledWith(1, {
-      where: { id: requestId },
+      where: { id: requestId, gymId: "gym-1" },
       select: { id: true, status: true },
     });
 
     expect(mocks.updateMany).toHaveBeenCalledWith({
       where: {
         id: requestId,
+        gymId: "gym-1",
         gymId: "gym-1",
         status: "PENDING",
       },
