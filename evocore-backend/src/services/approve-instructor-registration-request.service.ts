@@ -6,16 +6,13 @@ import { AppError } from "../errors/AppError";
 interface ApproveInstructorRequestDTO {
   requestId: string;
   reviewedById: string;
+  gymId: string;
 }
 
 export async function approveInstructorRegistrationRequest(
   data: ApproveInstructorRequestDTO
 ) {
-  const request = await prisma.instructorRegistrationRequest.findUnique({
-    where: {
-      id: data.requestId,
-    },
-  });
+  const request = await prisma.instructorRegistrationRequest.findFirst({ where: { id: data.requestId, gymId: data.gymId } });
 
   if (!request) {
     throw new AppError(
@@ -77,6 +74,7 @@ export async function approveInstructorRegistrationRequest(
       data: {
         userId: user.id,
         specialty: request.specialty,
+        gymId: data.gymId,
       },
     });
 
@@ -88,10 +86,8 @@ export async function approveInstructorRegistrationRequest(
       },
     });
 
-    await tx.instructorRegistrationRequest.update({
-      where: {
-        id: request.id,
-      },
+    await tx.instructorRegistrationRequest.updateMany({
+      where: { id: request.id, gymId: data.gymId, status: "PENDING" },
       data: {
         status: "APPROVED",
         reviewedAt: new Date(),
