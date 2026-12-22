@@ -5,7 +5,8 @@ import { addMonthsPreservingMonthEnd } from "../payment/recurring-billing.utils"
 
 export async function createStudentEnrollmentService(
   userId: string,
-  planId: string
+  planId: string,
+  paymentMethod?: "CREDIT_CARD" | "DEBIT_CARD" | "PIX"
 ) {
   return prisma.$transaction(async (tx) => {
     const student = await tx.student.findUnique({
@@ -62,6 +63,7 @@ export async function createStudentEnrollmentService(
         startDate,
         endDate,
         status: "PENDING",
+        paymentMethod,
         billingAmount: plan.price,
         billingInstallments: plan.durationMonths,
       },

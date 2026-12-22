@@ -102,6 +102,12 @@ model MembershipPlan {
   @@map("membership_plans")
 }
 
+enum EnrollmentPaymentMethod {
+  CREDIT_CARD
+  DEBIT_CARD
+  PIX
+}
+
 model Enrollment {
   id        String           @id @default(uuid())
   studentId String
@@ -109,6 +115,7 @@ model Enrollment {
   startDate DateTime
   endDate   DateTime
   status        EnrollmentStatus
+  paymentMethod       EnrollmentPaymentMethod?
   billingAmount       Decimal          @db.Decimal(10, 2)
   billingInstallments Int
   createdAt           DateTime         @default(now())
@@ -411,6 +418,34 @@ model Gym {
   membershipPlans MembershipPlan[]
   enrollments    Enrollment[]
   payments       Payment[]
+  platformInvoices PlatformInvoice[]
+}
+
+enum PlatformInvoiceStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+model PlatformInvoice {
+  id            String                   @id @default(uuid())
+  gymId         String
+  gym           Gym                      @relation(fields: [gymId], references: [id], onDelete: Restrict)
+  period        String
+  amount        Decimal                  @db.Decimal(10, 2)
+  dueDate       DateTime
+  status        PlatformInvoiceStatus    @default(PENDING)
+  paymentMethod EnrollmentPaymentMethod?
+  pixKey        String?
+  creditUrl     String?
+  debitUrl      String?
+  paidAt        DateTime?
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+
+  @@unique([gymId, period])
+  @@index([gymId, dueDate])
+  @@map("platform_invoices")
 }
 
 enum Role {

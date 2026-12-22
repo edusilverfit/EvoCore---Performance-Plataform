@@ -16,7 +16,8 @@ export class EnrollmentController {
     const data = createStudentEnrollmentSchema.parse(req.body);
     const enrollment = await createStudentEnrollmentService(
       getAuthenticatedUserId(req),
-      data.planId
+      data.planId,
+      data.paymentMethod
     );
 
     return res.status(201).json({

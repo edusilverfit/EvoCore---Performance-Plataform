@@ -6,6 +6,7 @@ import { addMonthsPreservingMonthEnd } from "../payment/recurring-billing.utils"
 interface CreateEnrollmentDTO {
   studentId: string;
   planId: string;
+  paymentMethod?: "CREDIT_CARD" | "DEBIT_CARD" | "PIX";
 }
 
 export async function createEnrollmentService(
@@ -72,6 +73,7 @@ export async function createEnrollmentService(
         startDate,
         endDate,
         status: "ACTIVE",
+        paymentMethod: data.paymentMethod,
         // Freeze the negotiated monthly amount for the full enrollment term.
         billingAmount: plan.price,
         billingInstallments: plan.durationMonths,

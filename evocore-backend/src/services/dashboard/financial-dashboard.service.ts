@@ -112,6 +112,7 @@ export async function financialDashboardService(gymId: string | null = null) {
         status: true,
         dueDate: true,
         createdAt: true,
+        enrollment: { select: { paymentMethod: true } },
         student: {
           select: {
             id: true,

@@ -29,6 +29,7 @@ import { aiRoutes } from "./ai/routes/ai.routes";
 import { instructorRegistrationRequestRoutes } from "./routes/instructor-registration-request.routes";
 import { instructorInvitationRoutes } from "./routes/instructor-invitation.routes";
 import { isOriginAllowed, resolveAllowedOrigins } from "./config/cors";
+import { platformInvoiceRoutes } from "./routes/platform-invoice.routes";
 
 const app = express();
 const allowedOrigins = resolveAllowedOrigins();
@@ -79,6 +80,7 @@ app.use("/api/instructors", instructorRoutes);
 app.use("/api/plans", membershipPlanRoutes);
 app.use("/api/enrollments", enrollmentRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/platform-invoices", platformInvoiceRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/attendance", attendanceRoutes);
 app.use("/workouts", workoutRoutes);

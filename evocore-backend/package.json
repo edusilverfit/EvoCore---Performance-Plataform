@@ -5,6 +5,7 @@
   "scripts": {
     "start": "npm run prisma:deploy && tsx src/server.ts",
     "prisma:generate": "prisma generate",
+    "platform:invoice": "tsx scripts/platform-invoice.ts",
     "dev": "tsx watch src/server.ts",
     "prisma:deploy": "node scripts/baseline-existing-db.mjs && prisma migrate deploy",
     "test:integration": "vitest run --config vitest.integration.config.ts"
