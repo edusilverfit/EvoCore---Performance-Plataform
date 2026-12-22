@@ -32,9 +32,10 @@ describe("listInstructorRegistrationRequests", () => {
   });
 
   it("lists registration requests ordered by newest first", async () => {
-    const result = await listInstructorRegistrationRequests();
+    const result = await listInstructorRegistrationRequests("gym-1");
 
     expect(mocks.findMany).toHaveBeenCalledWith({
+      where: { gymId: "gym-1" },
       orderBy: {
         createdAt: "desc",
       },
