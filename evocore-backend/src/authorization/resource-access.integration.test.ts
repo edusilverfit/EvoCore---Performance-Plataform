@@ -66,6 +66,7 @@ let measurementBId = "";
 let progressPhotoAId = "";
 let progressPhotoBId = "";
 let membershipPlanId = "";
+let membershipPlanBId = "";
 let financialPlanAId = "";
 let financialPlanBId = "";
 let financialPaymentAId = "";
@@ -200,6 +201,11 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     workoutAId = workoutA.id;
     workoutBId = workoutB.id;
     membershipPlanId = membershipPlan.id;
+    const membershipPlanB = await prisma.membershipPlan.create({
+      data: { name: `Integration plan B ${randomUUID()}`, price: 99.9, durationMonths: 1, active: true, gymId: gymBId },
+      select: { id: true },
+    });
+    membershipPlanBId = membershipPlanB.id;
 
     const [exerciseA, exerciseB] = await Promise.all([
       prisma.exercise.create({
@@ -313,12 +319,14 @@ describe("PostgreSQL integration: protected gym management modules", () => {
           startDate,
           endDate,
           status: "ACTIVE",
+          gymId: gymAId,
           billingAmount: 99.9,
           billingInstallments: 1,
         },
         {
           studentId: studentBId,
-          planId: membershipPlanId,
+          planId: membershipPlanBId,
+          gymId: gymBId,
           startDate,
           endDate,
           status: "ACTIVE",
@@ -515,7 +523,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
         });
       }
 
-      const planIds = [membershipPlanId, financialPlanAId, financialPlanBId].filter(Boolean);
+      const planIds = [membershipPlanId, membershipPlanBId, financialPlanAId, financialPlanBId].filter(Boolean);
       if (planIds.length) {
         await prisma.membershipPlan.deleteMany({
           where: { id: { in: planIds } },
