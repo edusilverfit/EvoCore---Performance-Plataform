@@ -193,6 +193,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
           price: 99.9,
           durationMonths: 1,
           active: true,
+          gymId: gymAId,
         },
         select: { id: true },
       }),
