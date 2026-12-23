@@ -34,6 +34,19 @@ import {
 
 
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+}
+
 export class InstructorRegistrationRequestController {
   static async create(req: Request, res: Response) {
     const data = instructorRegistrationRequestSchema.parse(req.body);
@@ -78,6 +91,8 @@ export class InstructorRegistrationRequestController {
   }
 
   const result = await resendInstructorInvitation({ requestId, gymId: req.tenant?.gymId ?? "" });
+  const safeName = escapeHtml(result.user.name);
+  const safeInvitationUrl = escapeHtml(invitationUrl.toString());
 
   const invitationUrl = new URL(
     "/accept-invitation",
@@ -93,21 +108,21 @@ export class InstructorRegistrationRequestController {
     to: result.user.email,
     subject: "Seu novo convite para o EvoCore",
     html: `
-      <h2>Olá, ${result.user.name}!</h2>
+      <h2>Olá, ${safeName}!</h2>
       <p>Você recebeu um novo convite para acessar o EvoCore.</p>
       <p>
-        <a href="${invitationUrl.toString()}">
+        <a href="${safeInvitationUrl}">
           Ativar minha conta
         </a>
       </p>
       <p>Este convite expira em 24 horas.</p>
     `,
     text: `
-      Olá, ${result.user.name}!
+      Olá, ${safeName}!
 
       Acesse o link abaixo para ativar sua conta no EvoCore:
 
-      ${invitationUrl.toString()}
+      ${safeInvitationUrl}
 
       Este convite expira em 24 horas.
     `,
@@ -171,6 +186,9 @@ export class InstructorRegistrationRequestController {
       "token",
       result.invitationToken
     );
+
+    const safeName = escapeHtml(result.user.name);
+    const safeInvitationUrl = escapeHtml(invitationUrl.toString());
 
     await EmailService.send({
       to: result.user.email,
@@ -282,12 +300,14 @@ export class InstructorRegistrationRequestController {
       "token",
       result.invitationToken
     );
+    const safeName = escapeHtml(result.name);
+    const safeInvitationUrl = escapeHtml(invitationUrl.toString());
 
     await EmailService.send({
       to: result.email,
       subject: "Seu novo convite para o EvoCore",
       html: `
-        <h2>Olá, ${result.name}!</h2>
+        <h2>Olá, ${safeName}!</h2>
         <p>Seu cadastro foi atualizado.</p>
         <p>Utilize o link abaixo para definir sua senha:</p>
         <a href="${invitationUrl.toString()}">Definir minha senha</a>
