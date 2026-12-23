@@ -130,3 +130,41 @@ trigger queries as a substitute. Confirm exact FK column sets against the
 generated Prisma schema and all create/update service paths before writing
 the migration. The proposed keys above are a design direction, not executable
 SQL and not proof that all application write paths have been updated.
+
+
+## Independent reviewer checklist
+
+The reviewer should be someone other than the PR author, with practical PostgreSQL
+and Prisma migration experience. Ask them to inspect the complete PR diff, not
+only this document, and record a formal GitHub review.
+
+Review must explicitly answer:
+
+- Are all composite FK column orders and referenced unique keys correct for the
+  actual Prisma schema and PostgreSQL types?
+- Do nullable columns, especially optional `enrollmentId`, produce the intended
+  MATCH SIMPLE behavior without allowing tenant-key bypasses?
+- Do the BEFORE triggers cover every insert/update path and reject missing or
+  unassigned parents as intended?
+- Can any parent tenant reassignment race with a child insert/update on each
+  remaining relationship?
+- Are the migrations safe to deploy on the expected table sizes, with indexes,
+  lock acquisition, lock timeout, and rollback/retry behavior considered?
+- Does the preflight detect missing parents, NULL tenant IDs, and all cross-gym
+  combinations for every constrained relationship?
+- Are historical rows intentionally preserved until an owner can resolve
+  ambiguous gym ownership, and is validation staged separately?
+- Do PostgreSQL 16 integration tests prove both transaction orderings with
+  separate backend PIDs and deterministic barriers?
+- Do all application services populate the tenant key consistently before
+  constraints become strict?
+
+Required reviewer evidence:
+1. A GitHub review submitted as **Approve** or **Request changes**, with inline
+   comments for findings.
+2. Confirmation that migration SQL was reviewed against PostgreSQL 16.
+3. Confirmation that the preflight and rollout sequence are acceptable.
+4. No unresolved blocking comments before merge.
+
+A green CI run is necessary but is not a substitute for this review. The author
+must not approve their own pull request.
