@@ -82,3 +82,14 @@ Verification status:
 - A transactional outbox is deliberately not improvised with plaintext invitation tokens in a database payload or logs. A production-safe implementation needs a defined secret-management/encryption strategy, a durable worker/retry mechanism, delivery idempotency, expiry handling, and operational visibility.
 
 Release gate remains: do not merge until the delivery recovery design is implemented and tested, CI is green for the current head, and an independent reviewer approves the full diff.
+
+
+## CI recheck — 2026-12-22
+
+The latest PR #61 head `f8d07d504ce2713aa783536b25cba4debd949362` was rechecked after the controller tests were committed:
+- GitHub Actions `EvoCore CI`: completed successfully (run 1012).
+- GitHub Actions `EvoCore Frontend`: completed successfully (run 267).
+- Vercel status: success.
+- No independent pull-request review was present.
+
+The controller-level escaping tests are therefore covered by the successful CI run for this exact head. The transactional email outbox / durable delivery recovery gap remains unresolved and is still a release blocker. Passing CI does not waive that operational requirement.
