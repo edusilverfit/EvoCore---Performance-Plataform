@@ -40,36 +40,42 @@ BEGIN
         USING ERRCODE = '23514', CONSTRAINT = 'attendance_student_gym_consistency';
     END IF;
   ELSIF TG_TABLE_NAME IN ('workouts', 'physical_assessments', 'assessment_appointments') THEN
-    SELECT "gymId" INTO related_gym_id FROM "students" WHERE id = NEW."studentId";
-    IF TG_TABLE_NAME = 'workouts' THEN
-      SELECT "gymId" INTO related_gym_id FROM "students" WHERE id = NEW."studentId";
-    END IF;
-    IF TG_TABLE_NAME = 'workouts' THEN
-      PERFORM 1 FROM "instructors" i JOIN "students" s ON s.id = NEW."studentId"
-      WHERE i.id = NEW."instructorId" AND i."gymId" IS NOT DISTINCT FROM s."gymId";
-    ELSIF TG_TABLE_NAME = 'physical_assessments' THEN
-      PERFORM 1 FROM "instructors" i JOIN "students" s ON s.id = NEW."studentId"
-      WHERE i.id = NEW."instructorId" AND i."gymId" IS NOT DISTINCT FROM s."gymId";
-    ELSE
-      PERFORM 1 FROM "instructors" i JOIN "students" s ON s.id = NEW."studentId"
-      WHERE i.id = NEW."instructorId" AND i."gymId" IS NOT DISTINCT FROM s."gymId";
-    END IF;
+    -- A pair of NULL tenant IDs is not evidence of shared ownership.
+    -- Fail closed for all new relationship writes involving unassigned legacy rows.
+    PERFORM 1
+    FROM "instructors" i
+    JOIN "students" s ON s.id = NEW."studentId"
+    WHERE i.id = NEW."instructorId"
+      AND s."gymId" IS NOT NULL
+      AND i."gymId" IS NOT NULL
+      AND i."gymId" = s."gymId";
     IF NOT FOUND THEN
-      RAISE EXCEPTION 'Student and instructor must belong to the same gym'
+      RAISE EXCEPTION 'Student and instructor must belong to the same assigned gym'
         USING ERRCODE = '23514', CONSTRAINT = 'student_instructor_gym_consistency';
     END IF;
   ELSIF TG_TABLE_NAME = 'workout_sessions' THEN
-    SELECT "studentId" INTO related_student_id FROM "workouts" WHERE id = NEW."workoutId";
-    IF related_student_id IS DISTINCT FROM NEW."studentId" THEN
-      RAISE EXCEPTION 'Workout session student must match the workout student'
+    -- Require a tenant-assigned student and an exact workout/student pairing.
+    PERFORM 1
+    FROM "workouts" w
+    JOIN "students" s ON s.id = w."studentId"
+    WHERE w.id = NEW."workoutId"
+      AND w."studentId" = NEW."studentId"
+      AND s."gymId" IS NOT NULL;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Workout session must reference the workout student in an assigned gym'
         USING ERRCODE = '23514', CONSTRAINT = 'workout_sessions_student_consistency';
     END IF;
   ELSIF TG_TABLE_NAME = 'exercise_performances' THEN
-    SELECT w."studentId" INTO related_student_id
-    FROM "exercises" e JOIN "workouts" w ON w.id = e."workoutId"
-    WHERE e.id = NEW."exerciseId";
-    IF related_student_id IS DISTINCT FROM NEW."studentId" THEN
-      RAISE EXCEPTION 'Exercise performance student must match the workout student'
+    -- Exercise ownership flows through exercise -> workout -> student.
+    PERFORM 1
+    FROM "exercises" e
+    JOIN "workouts" w ON w.id = e."workoutId"
+    JOIN "students" s ON s.id = w."studentId"
+    WHERE e.id = NEW."exerciseId"
+      AND w."studentId" = NEW."studentId"
+      AND s."gymId" IS NOT NULL;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'Exercise performance must match the workout student in an assigned gym'
         USING ERRCODE = '23514', CONSTRAINT = 'exercise_performances_student_consistency';
     END IF;
   END IF;
