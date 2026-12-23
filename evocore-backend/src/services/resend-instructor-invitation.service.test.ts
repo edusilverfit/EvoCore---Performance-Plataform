@@ -171,7 +171,7 @@ describe("resendInstructorInvitation", () => {
     });
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId: "gym-1" })
     ).rejects.toMatchObject({
       statusCode: 409,
       code: "ACCOUNT_ALREADY_ACTIVE",
