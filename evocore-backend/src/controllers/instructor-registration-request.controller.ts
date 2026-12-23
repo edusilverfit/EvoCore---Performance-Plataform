@@ -310,7 +310,7 @@ export class InstructorRegistrationRequestController {
         <h2>Olá, ${safeName}!</h2>
         <p>Seu cadastro foi atualizado.</p>
         <p>Utilize o link abaixo para definir sua senha:</p>
-        <a href="${invitationUrl.toString()}">Definir minha senha</a>
+        <a href="${safeInvitationUrl}">Definir minha senha</a>
         <p>Este convite é válido por 24 horas.</p>
       `,
       text: `
