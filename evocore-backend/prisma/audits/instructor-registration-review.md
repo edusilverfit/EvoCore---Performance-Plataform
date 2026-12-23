@@ -122,3 +122,14 @@ Security/implementation constraints for the outbox:
 5. The worker must be independently runnable and observable, and must not depend on a single API process remaining alive.
 
 No partial outbox has been introduced: the repository currently has no dedicated email encryption key, email outbox table, or durable worker. Until those prerequisites and their deployment configuration are implemented and tested, this remains a release blocker. Do not merge or deploy this PR to production on the basis of green CI alone.
+
+
+## Latest head verification — 2026-12-23
+
+Latest head: `cca9b30998fe4682a24ea9a6d49be197f61fd583`.
+- GitHub Actions `EvoCore CI`: completed successfully (run 1018).
+- GitHub Actions `EvoCore Frontend`: completed successfully (run 269).
+- Vercel: success.
+- The PR is currently reported mergeable by GitHub, but no independent review submission exists.
+- This green check set validates the latest documentation-only update; it does not close the transactional email delivery blocker described above.
+- Keep PR #61 open and do not merge until durable email recovery is implemented and independently reviewed.
