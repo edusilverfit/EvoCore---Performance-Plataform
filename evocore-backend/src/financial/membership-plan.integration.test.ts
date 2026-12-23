@@ -209,6 +209,20 @@ describe("PostgreSQL integration: membership plan management", () => {
       data: { name: `Gym B plan ${randomUUID()}`, price: 60, durationMonths: 1, gymId: gymB.id },
       select: { id: true },
     });
+    const gymAUser = await prisma.user.create({
+      data: {
+        name: "Cross-gym enrollment fixture",
+        email: `cross-gym-enrollment-${randomUUID()}@integration.evocore.test`,
+        password: "not-a-real-password-hash",
+        role: "STUDENT",
+        active: true,
+      },
+      select: { id: true },
+    });
+    const gymAStudent = await prisma.student.create({
+      data: { userId: gymAUser.id, active: true, gymId: gymA.id },
+      select: { id: true },
+    });
 
     try {
       await expect(
@@ -216,13 +230,15 @@ describe("PostgreSQL integration: membership plan management", () => {
       ).rejects.toThrow("Aluno não encontrado ou inativo.");
 
       await expect(
-        createEnrollmentService({ studentId: studentRecordIds[0], planId: planB.id }, gymA.id)
+        createEnrollmentService({ studentId: gymAStudent.id, planId: planB.id }, gymA.id)
       ).rejects.toThrow("Plano não encontrado ou inativo.");
 
       expect(await prisma.enrollment.count({
         where: { studentId: { in: studentRecordIds }, gymId: gymA.id },
       })).toBe(0);
     } finally {
+      await prisma.student.deleteMany({ where: { id: gymAStudent.id } });
+      await prisma.user.deleteMany({ where: { id: gymAUser.id } });
       await prisma.membershipPlan.deleteMany({ where: { id: { in: [planA.id, planB.id] } } });
       await prisma.gym.deleteMany({ where: { id: { in: [gymA.id, gymB.id] } } });
     }
