@@ -26,6 +26,31 @@ The same class of race must be considered for:
 - workout session ↔ workout;
 - exercise performance ↔ exercise/workout.
 
+## Partial remediation added — 2026-12-22
+
+Migration `20261222190000_add_composite_tenant_foreign_keys` adds declarative
+composite foreign keys for the relationships whose child records already carry
+`gymId`:
+
+- enrollment → student and membership plan;
+- payment → student and optional enrollment/student pair;
+- attendance → student.
+
+The migration creates matching unique parent indexes and adds the foreign keys
+as `NOT VALID`. PostgreSQL enforces these constraints for new writes while
+allowing historical rows to be inspected and remediated before validation.
+A trigger rejects NULL `gymId` on new or relationship-changing writes for
+these three child tables, preventing MATCH SIMPLE from bypassing the composite
+foreign keys.
+
+This is a partial reduction of the race surface, not completion of the tenant
+integrity design. Workout, assessment, appointment, workout-session, and
+exercise-performance relationships still need a declarative tenant key or a
+proven shared serialization protocol. The migration has not yet been executed
+against PostgreSQL 16 in this workflow; syntax, lock behavior, migration order,
+and integration tests remain release gates. Do not validate the constraints
+until the preflight output has been reviewed and legacy violations remediated.
+
 ## Required remediation before merge
 
 Do not patch this with an untested `FOR SHARE` or `FOR UPDATE` added to one query. Design one consistent lock protocol that is acquired by both sides of every relationship mutation, in deterministic order, and prove it with two-connection PostgreSQL integration tests.
