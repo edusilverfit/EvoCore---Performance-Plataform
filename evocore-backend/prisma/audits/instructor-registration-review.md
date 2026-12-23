@@ -53,3 +53,18 @@ Required fix:
 ## Release gate
 
 Keep PR #61 unmerged until the HTML email escaping issue is fixed, operational email failure behavior is addressed or explicitly accepted with a recovery procedure, input bounds are added, and an independent reviewer approves the full diff and migration.
+
+## Follow-up implementation — 2026-12-22
+
+Implemented on this branch:
+- Added contextual HTML escaping for instructor names in approval, resend, and email-correction invitation templates. The invitation URL is HTML-escaped before insertion into the href attribute; plain-text email bodies retain the original name and URL.
+- Added explicit public registration limits: name 3–120 characters, email maximum 254 characters, specialty 2–120 characters; gym slug remains capped at 80 characters.
+- Added validator tests for normalization, oversized name/email/specialty, and valid accented/punctuated names.
+
+Not yet verified:
+- No CI workflow run had been created for the latest commit at the time of this update. The Vercel status was pending; this is not evidence that the backend tests passed.
+- Controller-level tests proving HTML escaping for all three email actions are still required.
+- The transactional outbox/retry design is not implemented. Provider failure after the database commit can still leave an approved/rotated invitation without successful delivery. A recovery procedure or outbox remains a release gate.
+- The public registration limiter is backed by PostgreSQL atomic buckets, so it is shared across application instances using the same database. Its configured public-registration limit is five requests per IP per hour; production proxy/IP configuration still needs verification.
+
+The PR must remain unmerged until the pending CI, controller-level email tests, and email delivery recovery/outbox gate are addressed and independently reviewed.
