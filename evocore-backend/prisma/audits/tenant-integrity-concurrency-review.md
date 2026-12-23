@@ -79,3 +79,54 @@ Keep this PR unmerged and do not deploy these migrations to production until:
 - concurrency integration tests pass on PostgreSQL 16;
 - preflight results are reviewed;
 - an independent reviewer approves the migrations.
+
+
+## Concrete next-step design for the remaining relationships
+
+The remaining five relationships cannot be protected by the existing trigger reads alone.
+The schema currently has no tenant key on `workouts`, `physical_assessments`,
+or `assessment_appointments`; `workout_sessions` carries both
+`workoutId` and `studentId`, and `exercise_performances` carries both
+`exerciseId` and `studentId`. The latter two can be protected with composite
+keys only after the upstream workout/exercise ownership is itself declarative.
+
+Recommended staged implementation (do not collapse into one production migration):
+
+1. Add nullable `gymId` columns to `workouts`, `physical_assessments`,
+   and `assessment_appointments`. Backfill only where the student and
+   instructor both resolve to the same non-NULL gym. Leave ambiguous rows
+   untouched and report them through preflight.
+2. Add unique parent keys `(id, studentId, gymId)` on workouts and
+   `(id, gymId)` on students/instructors as needed. Add composite FKs:
+   - workout `(studentId,gymId)` → student `(id,gymId)`;
+   - workout `(instructorId,gymId)` → instructor `(id,gymId)`;
+   - assessment and appointment to both student and instructor by
+     `(foreignId,gymId)`;
+   - workout_session `(workoutId,studentId)` → workout
+     `(id,studentId)`, plus `(studentId,gymId)` → student
+     `(id,gymId)` after adding `gymId` to workout_sessions;
+   - exercise_performance to exercise/workout/student using a tenant-bearing
+     key propagated from workout, or a direct `workoutId`/ `gymId` key
+     added only if the data model and application writes can populate it
+     consistently.
+3. Keep new constraints `NOT VALID` during rollout. Deploy application code
+   that always writes the tenant key before enabling strict NOT NULL behavior.
+   Run the read-only preflight on a production-like snapshot, resolve ambiguous
+   ownership from authoritative records, then validate constraints in a
+   separately scheduled migration.
+4. Add database integration tests for cross-gym, missing-parent, NULL-tenant,
+   and reassignment cases. For concurrency, use two separately instantiated
+   Prisma clients and explicit barriers; assert distinct PostgreSQL backend
+   PIDs before orchestrating both transaction orders. Never use timed sleeps
+   as synchronization.
+5. Add indexes supporting every composite FK before constraint creation and
+   review lock duration/table size on PostgreSQL 16. Use a short
+   `lock_timeout`/statement timeout in deployment tooling and retry only
+   after confirming the migration is safe to retry.
+
+Important: PostgreSQL composite FK enforcement is the serialization mechanism
+for these parent-key changes; do not add ad hoc row locks to the current
+trigger queries as a substitute. Confirm exact FK column sets against the
+generated Prisma schema and all create/update service paths before writing
+the migration. The proposed keys above are a design direction, not executable
+SQL and not proof that all application write paths have been updated.
