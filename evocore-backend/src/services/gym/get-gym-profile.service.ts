@@ -21,6 +21,7 @@ export async function getGymProfileService(gymId: string | null | undefined) {
       state: true,
       postalCode: true,
       instagram: true,
+      timezone: true,
     },
   });
 
