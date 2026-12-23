@@ -290,3 +290,15 @@ Reviewed the service, controller, and repository paths for workouts, assessments
 ### Current PR verification snapshot
 
 The latest checked head was `394b383b998107725913ca340ca7e13a3eddd0e0`. GitHub Actions reported the EvoCore CI workflow completed successfully, and Vercel reported success. This verifies the checks reported for that commit only; it does not validate production preflight data, run a PostgreSQL 16 two-connection race proof unless explicitly included in the workflow, or replace independent review. No independent PR review was present at the time of the check.
+
+
+## Latest verification recheck — 2026-12-23
+
+Latest PR #62 head checked: `c4bbcbc7c7973a17c5c9e76a62225bb1ce1763fe`.
+- GitHub Actions `EvoCore CI`: completed successfully (run 1014).
+- Vercel: success.
+- PR remains draft and has no independent review recorded.
+- The current migration set still has only declarative composite tenant foreign keys for enrollments, payments, and attendance. The trigger-only relationships for workouts, assessments, appointments, sessions, and exercise performances remain exposed to the check-then-write race described above.
+- The read-only tenant preflight has not been executed against a production or representative PostgreSQL snapshot in this workflow. Do not infer that legacy data is clean from CI.
+- The attendance concurrency integration test still uses a timed sleep and the shared global Prisma client; it is not the required deterministic two-client/two-backend proof.
+- The migrations have not been approved for production rollout. Keep the PR draft until the remaining relationship constraints/serialization strategy, deterministic PostgreSQL 16 race tests, preflight review, and independent migration review are complete.
