@@ -95,6 +95,7 @@ WITH violations AS (
   LEFT JOIN students s ON s.id = aa."studentId"
   LEFT JOIN instructors i ON i.id = aa."instructorId"
   WHERE s.id IS NULL OR i.id IS NULL
+     OR s."gymId" IS NULL OR i."gymId" IS NULL
      OR s."gymId" IS DISTINCT FROM i."gymId"
 
   UNION ALL
