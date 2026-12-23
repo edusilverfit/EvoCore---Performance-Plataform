@@ -302,3 +302,30 @@ Latest PR #62 head checked: `c4bbcbc7c7973a17c5c9e76a62225bb1ce1763fe`.
 - The read-only tenant preflight has not been executed against a production or representative PostgreSQL snapshot in this workflow. Do not infer that legacy data is clean from CI.
 - The attendance concurrency integration test still uses a timed sleep and the shared global Prisma client; it is not the required deterministic two-client/two-backend proof.
 - The migrations have not been approved for production rollout. Keep the PR draft until the remaining relationship constraints/serialization strategy, deterministic PostgreSQL 16 race tests, preflight review, and independent migration review are complete.
+
+
+## Schema-level feasibility review — 2026-12-23
+
+A follow-up inspection of the current Prisma models and actual service write paths confirms that the remaining relationship graph cannot be closed by simply adding composite foreign keys to the existing schema:
+
+- `Workout`, `PhysicalAssessment`, and `AssessmentAppointment` do not currently persist `gymId`. Their ownership is inferred from their Student and Instructor parents.
+- `WorkoutSession` persists `workoutId` and `studentId`, but no tenant key. Its current trigger verifies the workout/student pair and that the student has a gym; it does not establish a declarative tenant FK.
+- `Exercise` persists only `workoutId`; `ExercisePerformance` persists `exerciseId` and `studentId`, but neither stores `gymId`.
+- `ExerciseLibraryItem` is intentionally modeled as a global catalog candidate (globally unique name, no `gymId`). It should not be given tenant constraints unless product requirements establish tenant-owned catalog entries.
+
+The relevant write paths are not uniform: workout creation validates both parents before entering its transaction; assessment creation validates both parents and then writes through its repository; appointment creation uses sorted booking advisory locks that are not shared with parent reassignment; session scheduling validates and then inserts; exercise creation and performance recording derive ownership through the workout graph. Therefore, a safe composite-FK implementation requires a coordinated schema + migration + writer change, not a standalone SQL migration.
+
+### Safe implementation decision
+
+Do not add speculative `gymId` columns and constraints in isolation. The implementation must first define ownership propagation for the full graph, including whether `gymId` is denormalized onto Workout, PhysicalAssessment, AssessmentAppointment, WorkoutSession, Exercise, and ExercisePerformance; then update every writer and mutation path in the same staged change. The migration must provide a read-only preflight for each proposed backfill, preserve unresolved legacy rows for remediation, add matching unique parent keys, and add `NOT VALID` composite FKs only after every new write supplies the key. Parent reassignment must be constrained by those FKs or by a proven common lock protocol.
+
+No schema or production migration was changed as part of this review: the repository does not yet provide enough evidence that all writers and legacy rows are covered. This is an intentional safety stop, not a completed tenant-integrity fix.
+
+### Latest verification recheck — 2026-12-23 (current head)
+
+Latest PR #62 head checked: `6b340b55237424edce6c7237af1156cb1c194e26`.
+- GitHub Actions `EvoCore CI`: completed successfully (run 1022).
+- Vercel: success.
+- PR remains open and draft; no independent review or inline review threads are recorded.
+- These checks verify this head's configured CI/deployment checks only. They do not establish production preflight cleanliness, validate the migration against a representative PostgreSQL 16 dataset, or prove the remaining cross-transaction races safe.
+- Keep PR #62 draft and do not merge or deploy its tenant-integrity changes until the ownership-key design, complete writer migration, deterministic two-connection concurrency tests, production-like preflight/remediation, and independent review are complete.
