@@ -93,3 +93,32 @@ The latest PR #61 head `f8d07d504ce2713aa783536b25cba4debd949362` was rechecked 
 - No independent pull-request review was present.
 
 The controller-level escaping tests are therefore covered by the successful CI run for this exact head. The transactional email outbox / durable delivery recovery gap remains unresolved and is still a release blocker. Passing CI does not waive that operational requirement.
+
+
+## CI and delivery-architecture recheck — 2026-12-22
+
+Latest head reviewed: `5549bcd4536c71f8680271fe01a544554e3d6955`.
+
+Current verification:
+- GitHub Actions `EvoCore CI`: completed successfully (run 1016).
+- GitHub Actions `EvoCore Frontend`: completed successfully (run 268).
+- Vercel status: success.
+- No independent PR review submissions are present.
+- PR remains open and mergeable; mergeability is not approval.
+
+Second-pass inspection of the actual delivery path confirms the recovery gap:
+- `approveInstructorRegistrationRequest` commits user, instructor, invitation hash, and APPROVED status in one transaction, then returns the raw token to the controller.
+- `resendInstructorInvitation` rotates the invitation hash/expiry with an upsert before returning the raw token.
+- `correctApprovedInstructorEmail` commits the user email, request email, and invitation rotation in a transaction before returning the raw token.
+- In all three paths, the controller calls `EmailService.send` only after the database operation has committed. A Resend error therefore leaves a valid state transition with no guaranteed delivery.
+- `EmailService` currently has no persisted queue, provider idempotency key, or durable retry contract.
+- The backend starts existing in-process backup and recurring-billing schedulers from `server.ts`; these are not a durable email worker and their process-local running flags do not coordinate multiple replicas.
+
+Security/implementation constraints for the outbox:
+1. The raw invitation token must not be stored in plaintext in a database row, queue payload, log, or error record. The invitation table stores only SHA-256 token hashes, which is appropriate for verification.
+2. An outbox payload containing the invitation URL must be authenticated-encrypted with a dedicated key from the deployment secret manager. Reusing the backup encryption key is not acceptable key separation.
+3. The outbox row must be inserted in the same Prisma transaction as the corresponding invitation/status/email-address mutation. This requires moving message composition/queueing into transaction-aware service boundaries; adding an outbox after the current service returns would preserve the failure window.
+4. Delivery needs cross-replica claiming/leases (for example, PostgreSQL `FOR UPDATE SKIP LOCKED`), bounded exponential retry, expiry handling, attempt/error metadata with secrets redacted, and a stable event idempotency key. Provider idempotency support/semantics must be verified against the installed Resend SDK/API before claiming exactly-once delivery.
+5. The worker must be independently runnable and observable, and must not depend on a single API process remaining alive.
+
+No partial outbox has been introduced: the repository currently has no dedicated email encryption key, email outbox table, or durable worker. Until those prerequisites and their deployment configuration are implemented and tested, this remains a release blocker. Do not merge or deploy this PR to production on the basis of green CI alone.
