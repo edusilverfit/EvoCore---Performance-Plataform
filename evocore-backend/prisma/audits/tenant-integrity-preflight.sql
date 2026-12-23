@@ -71,6 +71,7 @@ WITH violations AS (
   LEFT JOIN students s ON s.id = w."studentId"
   LEFT JOIN instructors i ON i.id = w."instructorId"
   WHERE s.id IS NULL OR i.id IS NULL
+     OR s."gymId" IS NULL OR i."gymId" IS NULL
      OR s."gymId" IS DISTINCT FROM i."gymId"
 
   UNION ALL
@@ -103,7 +104,8 @@ WITH violations AS (
   FROM workout_sessions ws
   LEFT JOIN students s ON s.id = ws."studentId"
   LEFT JOIN workouts w ON w.id = ws."workoutId"
-  WHERE s.id IS NULL OR w.id IS NULL OR w."studentId" IS DISTINCT FROM ws."studentId"
+  WHERE s.id IS NULL OR w.id IS NULL OR s."gymId" IS NULL
+     OR w."studentId" IS DISTINCT FROM ws."studentId"
 
   UNION ALL
   SELECT 'exercise_performances', ep.id, s."gymId", ep."exerciseId", w."studentId",
@@ -114,7 +116,8 @@ WITH violations AS (
   LEFT JOIN students s ON s.id = ep."studentId"
   LEFT JOIN exercises ex ON ex.id = ep."exerciseId"
   LEFT JOIN workouts w ON w.id = ex."workoutId"
-  WHERE s.id IS NULL OR w.id IS NULL OR w."studentId" IS DISTINCT FROM ep."studentId"
+  WHERE s.id IS NULL OR w.id IS NULL OR s."gymId" IS NULL
+     OR w."studentId" IS DISTINCT FROM ep."studentId"
 )
 SELECT record_type, record_id, record_gym_id, related_record_id,
        related_gym_id, issue
@@ -146,7 +149,8 @@ WITH violations AS (
   UNION ALL SELECT 'workouts_cross_gym_or_missing_parent' FROM workouts w
     LEFT JOIN students s ON s.id=w."studentId"
     LEFT JOIN instructors i ON i.id=w."instructorId"
-    WHERE s.id IS NULL OR i.id IS NULL OR s."gymId" IS DISTINCT FROM i."gymId"
+    WHERE s.id IS NULL OR i.id IS NULL OR s."gymId" IS NULL OR i."gymId" IS NULL
+       OR s."gymId" IS DISTINCT FROM i."gymId"
   UNION ALL SELECT 'physical_assessments_cross_gym_or_missing_parent' FROM physical_assessments pa
     LEFT JOIN students s ON s.id=pa."studentId"
     LEFT JOIN instructors i ON i.id=pa."instructorId"
@@ -157,11 +161,11 @@ WITH violations AS (
     WHERE s.id IS NULL OR i.id IS NULL OR s."gymId" IS DISTINCT FROM i."gymId"
   UNION ALL SELECT 'workout_sessions_student_workout_mismatch' FROM workout_sessions ws
     LEFT JOIN workouts w ON w.id=ws."workoutId"
-    WHERE w.id IS NULL OR w."studentId" IS DISTINCT FROM ws."studentId"
+    WHERE w.id IS NULL OR s."gymId" IS NULL OR w."studentId" IS DISTINCT FROM ws."studentId"
   UNION ALL SELECT 'exercise_performances_student_workout_mismatch' FROM exercise_performances ep
     LEFT JOIN exercises ex ON ex.id=ep."exerciseId"
     LEFT JOIN workouts w ON w.id=ex."workoutId"
-    WHERE w.id IS NULL OR w."studentId" IS DISTINCT FROM ep."studentId"
+    WHERE w.id IS NULL OR s."gymId" IS NULL OR w."studentId" IS DISTINCT FROM ep."studentId"
 )
 SELECT issue, COUNT(*)::bigint AS affected_rows
 FROM violations
