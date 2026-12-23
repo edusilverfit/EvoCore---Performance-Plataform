@@ -91,8 +91,6 @@ export class InstructorRegistrationRequestController {
   }
 
   const result = await resendInstructorInvitation({ requestId, gymId: req.tenant?.gymId ?? "" });
-  const safeName = escapeHtml(result.user.name);
-  const safeInvitationUrl = escapeHtml(invitationUrl.toString());
 
   const invitationUrl = new URL(
     "/accept-invitation",
@@ -103,6 +101,8 @@ export class InstructorRegistrationRequestController {
     "token",
     result.invitationToken
   );
+  const safeName = escapeHtml(result.user.name);
+  const safeInvitationUrl = escapeHtml(invitationUrl.toString());
 
   await EmailService.send({
     to: result.user.email,
@@ -118,11 +118,11 @@ export class InstructorRegistrationRequestController {
       <p>Este convite expira em 24 horas.</p>
     `,
     text: `
-      Olá, ${safeName}!
+      Olá, ${result.user.name}!
 
       Acesse o link abaixo para ativar sua conta no EvoCore:
 
-      ${safeInvitationUrl}
+      ${invitationUrl.toString()}
 
       Este convite expira em 24 horas.
     `,
@@ -194,13 +194,13 @@ export class InstructorRegistrationRequestController {
       to: result.user.email,
       subject: "Seu cadastro no EvoCore foi aprovado!",
       html: `
-        <h2>Olá, ${result.user.name}!</h2>
+        <h2>Olá, ${safeName}!</h2>
 
         <p>Sua solicitação para fazer parte do EvoCore foi aprovada.</p>
 
         <p>Para ativar sua conta e definir sua senha, clique no botão abaixo:</p>
 
-        <a href="${invitationUrl.toString()}">
+        <a href="${safeInvitationUrl}">
           Definir minha senha
         </a>
 
