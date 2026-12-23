@@ -68,3 +68,17 @@ Not yet verified:
 - The public registration limiter is backed by PostgreSQL atomic buckets, so it is shared across application instances using the same database. Its configured public-registration limit is five requests per IP per hour; production proxy/IP configuration still needs verification.
 
 The PR must remain unmerged until the pending CI, controller-level email tests, and email delivery recovery/outbox gate are addressed and independently reviewed.
+
+
+## Follow-up implementation — 2026-12-22 (second pass)
+
+Additional changes on this branch:
+- Added controller-level unit tests for approval, resend, and email-correction templates. The tests assert that HTML-escaped names are used in HTML, raw names remain in the plain-text body, and invitation links are present in the expected href.
+- The tests exposed a remaining inconsistency during review: the email-correction template computed an escaped invitation URL but still interpolated the unescaped URL in its href. The template now uses the escaped value, matching the other two paths.
+
+Verification status:
+- These tests and the href correction have been committed, but have **not** been executed in this environment. The GitHub Actions workflow list for the latest test commit was empty and the Vercel status was pending when checked. Do not treat either as a passing test result.
+- No transactional outbox or durable retry worker has been added. The current request handlers still commit invitation state before calling Resend; provider failure remains an operational recovery gap and a merge blocker.
+- A transactional outbox is deliberately not improvised with plaintext invitation tokens in a database payload or logs. A production-safe implementation needs a defined secret-management/encryption strategy, a durable worker/retry mechanism, delivery idempotency, expiry handling, and operational visibility.
+
+Release gate remains: do not merge until the delivery recovery design is implemented and tested, CI is green for the current head, and an independent reviewer approves the full diff.
