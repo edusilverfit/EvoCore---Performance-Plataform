@@ -155,11 +155,13 @@ WITH violations AS (
   UNION ALL SELECT 'physical_assessments_cross_gym_or_missing_parent' FROM physical_assessments pa
     LEFT JOIN students s ON s.id=pa."studentId"
     LEFT JOIN instructors i ON i.id=pa."instructorId"
-    WHERE s.id IS NULL OR i.id IS NULL OR s."gymId" IS DISTINCT FROM i."gymId"
+    WHERE s.id IS NULL OR i.id IS NULL OR s."gymId" IS NULL OR i."gymId" IS NULL
+       OR s."gymId" IS DISTINCT FROM i."gymId"
   UNION ALL SELECT 'assessment_appointments_cross_gym_or_missing_parent' FROM assessment_appointments aa
     LEFT JOIN students s ON s.id=aa."studentId"
     LEFT JOIN instructors i ON i.id=aa."instructorId"
-    WHERE s.id IS NULL OR i.id IS NULL OR s."gymId" IS DISTINCT FROM i."gymId"
+    WHERE s.id IS NULL OR i.id IS NULL OR s."gymId" IS NULL OR i."gymId" IS NULL
+       OR s."gymId" IS DISTINCT FROM i."gymId"
   UNION ALL SELECT 'workout_sessions_student_workout_mismatch' FROM workout_sessions ws
     LEFT JOIN workouts w ON w.id=ws."workoutId"
     LEFT JOIN students s ON s.id=ws."studentId"
