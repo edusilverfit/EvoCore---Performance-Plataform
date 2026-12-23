@@ -168,3 +168,90 @@ Required reviewer evidence:
 
 A green CI run is necessary but is not a substitute for this review. The author
 must not approve their own pull request.
+
+
+## Application write-path audit — 2026-12-22
+
+The following application paths were inspected on this branch:
+
+- `WorkoutService.create` resolves the student and instructor using the request
+  tenant and passes both IDs to `WorkoutRepository.create`. The repository
+  writes through `workout.create` inside a transaction, but does not itself
+  carry a tenant column because the current Prisma `Workout` model has no
+  `gymId`.
+- `AssessmentService.create` resolves student and instructor in the actor's
+  gym, then calls `AssessmentRepository.create`. The repository performs a
+  direct `physicalAssessment.create`; the Prisma model likewise has no
+  `gymId`.
+- `AssessmentAppointmentService.create` resolves both parents in the passed
+  gym and then inserts the appointment in a transaction. It acquires sorted
+  transaction-scoped advisory locks for the student and instructor, which
+  serialize competing appointment bookings that use this service. These
+  locks are not shared with student/instructor gym reassignment, workout or
+  assessment creation, nor arbitrary SQL writers.
+- `WorkoutSessionService.schedule` asserts access to the workout, re-reads it
+  with student and instructor constrained to the actor gym, then inserts a
+  session with the workout and its student IDs. The session schema has no
+  `gymId`; the trigger validates the workout/student pairing and that the
+  student has a non-NULL gym.
+- `ExercisePerformance` has exercise and student relations but no tenant key.
+  Its trigger follows exercise → workout → student and checks that the
+  performance student is the workout student and assigned to a gym. A
+  complete inventory of every writer to this table is still required.
+
+### Consequences and remaining blockers
+
+1. The current triggers on workouts, assessments, appointments, workout
+   sessions, and exercise performances are relationship checks, not
+   declarative composite tenant foreign keys. Their ordinary SELECT/PERFORM
+   reads do not lock the referenced parent rows. The separate reassignment
+   triggers also use EXISTS checks without a shared lock protocol. The
+   check-then-write race described above therefore remains possible for these
+   relationships.
+2. The appointment advisory lock protects only appointment overlap checks.
+   It must not be interpreted as a tenant-integrity lock: parent reassignment
+   and other child writers do not acquire the same keys.
+3. The current Prisma models for Workout, PhysicalAssessment,
+   AssessmentAppointment, WorkoutSession, and ExercisePerformance do not
+   contain `gymId`. Therefore the composite-FK proposal for these records
+   requires an explicit schema and write-path migration; it cannot be safely
+   implemented by adding SQL constraints alone.
+4. The student reassignment guard checks for workouts, assessments, and
+   appointments; instructor reassignment checks those same three tables.
+   Workout sessions and exercise performances are indirectly tied through
+   workouts/exercises, but that dependency should be documented and covered
+   by tests. Appointment creation's advisory locks do not synchronize with
+   either reassignment guard.
+5. `AssessmentAppointmentService.updateStatus` scopes the appointment update
+   by both related gym relationships and uses a conditional status update,
+   which is appropriate for state-transition concurrency. Its notification
+   update is keyed by globally unique source keys; this is not a tenant
+   ownership control.
+6. The appointment list and create endpoints are mounted behind
+   `authMiddleware` and ADMIN authorization. Workout and assessment routes
+   are behind authentication and ADMIN/INSTRUCTOR authorization. This route
+   check is necessary but does not replace the database relationship guard.
+
+### Required next implementation slice
+
+- Inventory all writers and update/delete paths for workouts, assessments,
+  appointments, workout sessions, and exercise performances, including
+  background jobs, seeders, and direct repository calls.
+- Choose a consistent database-enforced tenant key strategy for these tables.
+  If adding `gymId`, update Prisma models, all create/update services,
+  repository input types, backfill/preflight, and indexes as one staged plan.
+- Add composite unique parent keys and foreign keys only after the exact
+  referenced key shapes are present in the schema and the write paths always
+  populate the tenant key. For sessions and performances, propagate ownership
+  through workout/exercise with keys that prevent a mismatched student from
+  being paired to a different tenant's parent.
+- Until declarative constraints are in place, use one proven serialization
+  protocol shared by every child mutation and parent reassignment. Do not
+  assume the existing appointment booking locks satisfy this requirement.
+- Add PostgreSQL 16 integration tests with two independent Prisma clients,
+  assert distinct `pg_backend_pid()` values, and use explicit test barriers
+  to cover both orderings for appointment creation, workout/assessment
+  creation, session scheduling, performance creation, and parent reassignment.
+  Timed sleeps are not an acceptable synchronization primitive.
+- Keep PR #62 blocked from merge/production rollout until these conditions,
+  migration validation, preflight review, and independent review are complete.
