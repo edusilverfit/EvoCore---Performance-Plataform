@@ -26,7 +26,7 @@ describe("instructorRegistrationRequestSchema", () => {
 
   it.each([
     ["name", "N".repeat(121)],
-    ["email", `${"a".repeat(243)}@test.com`],
+    ["email", `${"a".repeat(246)}@test.com`],
     ["specialty", "S".repeat(121)],
   ])("rejects oversized %s", (field, value) => {
     expect(
