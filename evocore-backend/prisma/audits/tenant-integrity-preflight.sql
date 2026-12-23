@@ -83,6 +83,7 @@ WITH violations AS (
   LEFT JOIN students s ON s.id = pa."studentId"
   LEFT JOIN instructors i ON i.id = pa."instructorId"
   WHERE s.id IS NULL OR i.id IS NULL
+     OR s."gymId" IS NULL OR i."gymId" IS NULL
      OR s."gymId" IS DISTINCT FROM i."gymId"
 
   UNION ALL
@@ -161,11 +162,15 @@ WITH violations AS (
     WHERE s.id IS NULL OR i.id IS NULL OR s."gymId" IS DISTINCT FROM i."gymId"
   UNION ALL SELECT 'workout_sessions_student_workout_mismatch' FROM workout_sessions ws
     LEFT JOIN workouts w ON w.id=ws."workoutId"
-    WHERE w.id IS NULL OR s."gymId" IS NULL OR w."studentId" IS DISTINCT FROM ws."studentId"
+    LEFT JOIN students s ON s.id=ws."studentId"
+    WHERE w.id IS NULL OR s.id IS NULL OR s."gymId" IS NULL
+       OR w."studentId" IS DISTINCT FROM ws."studentId"
   UNION ALL SELECT 'exercise_performances_student_workout_mismatch' FROM exercise_performances ep
     LEFT JOIN exercises ex ON ex.id=ep."exerciseId"
     LEFT JOIN workouts w ON w.id=ex."workoutId"
-    WHERE w.id IS NULL OR s."gymId" IS NULL OR w."studentId" IS DISTINCT FROM ep."studentId"
+    LEFT JOIN students s ON s.id=ep."studentId"
+    WHERE w.id IS NULL OR s.id IS NULL OR s."gymId" IS NULL
+       OR w."studentId" IS DISTINCT FROM ep."studentId"
 )
 SELECT issue, COUNT(*)::bigint AS affected_rows
 FROM violations
