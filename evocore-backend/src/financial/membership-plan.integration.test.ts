@@ -211,9 +211,6 @@ describe("PostgreSQL integration: membership plan management", () => {
     });
 
     try {
-      await prisma.student.update({ where: { id: studentRecordIds[0] }, data: { gymId: gymA.id } });
-      await prisma.student.update({ where: { id: studentRecordIds[1] }, data: { gymId: gymB.id } });
-
       await expect(
         createEnrollmentService({ studentId: studentRecordIds[1], planId: planA.id }, gymA.id)
       ).rejects.toThrow("Aluno não encontrado ou inativo.");
@@ -226,10 +223,6 @@ describe("PostgreSQL integration: membership plan management", () => {
         where: { studentId: { in: studentRecordIds }, gymId: gymA.id },
       })).toBe(0);
     } finally {
-      await prisma.student.updateMany({
-        where: { id: { in: studentRecordIds } },
-        data: { gymId },
-      });
       await prisma.membershipPlan.deleteMany({ where: { id: { in: [planA.id, planB.id] } } });
       await prisma.gym.deleteMany({ where: { id: { in: [gymA.id, gymB.id] } } });
     }
