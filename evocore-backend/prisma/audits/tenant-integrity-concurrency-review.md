@@ -255,3 +255,38 @@ The following application paths were inspected on this branch:
   Timed sleeps are not an acceptable synchronization primitive.
 - Keep PR #62 blocked from merge/production rollout until these conditions,
   migration validation, preflight review, and independent review are complete.
+
+
+## Second-pass application writer inventory — 2026-12-22
+
+Reviewed the service, controller, and repository paths for workouts, assessments, appointments, sessions, exercises, and exercise performances on this branch.
+
+### Direct writes and mutation paths observed
+
+| Aggregate | Create/write path | Update/delete path | Tenant guard observed | Remaining concurrency concern |
+|---|---|---|---|---|
+| Workout | `WorkoutService.create` validates student and instructor by `gymId`, then `WorkoutRepository.create` inserts inside a Prisma transaction with audit log | `WorkoutService.delete` checks access and session count, then repository performs a scoped delete | Both related records are checked by tenant before create; delete scopes through both relations | Validation reads occur before the insert transaction. No database-level composite FK or shared lock ties both parent identities to the write. |
+| Physical assessment | `AssessmentService.create` validates student and instructor by `gymId`, then `AssessmentRepository.create` inserts directly | `AssessmentService.delete` checks access, repository finds and deletes scoped record | Both parent records are checked before create; reads/deletes scope through student and instructor relations | Check-then-insert race remains; assessment create is not in a transaction shared with parent reassignment. |
+| Assessment appointment | `AssessmentAppointmentService.create` validates both parents, then obtains sorted transaction-scoped advisory locks keyed by student and instructor, checks overlap, inserts appointment and notifications | `updateStatus` conditionally transitions SCHEDULED to COMPLETED/CANCELLED in a transaction | Tenant-scoped parent reads and relationship filters; overlap locks serialize bookings | The appointment locks are booking-specific and are not acquired by student/instructor reassignment or other child writers. They therefore do not establish a common parent-integrity protocol. |
+| Workout session | `WorkoutSessionService.schedule` reads workout and related student/instructor under tenant scope, then inserts session with workoutId and studentId | `start` and `complete` use conditional updates with student/workout relationship filters | Rechecks session/student/workout relationship and tenant during state transitions | Schedule validation and insert are separate; session has no gymId and no composite FK enforcing workoutId/studentId equality or common tenant. |
+| Exercise | `ExerciseService.create` verifies workout access then repository inserts; library item is independently checked | `update` and `delete` first read exercise through workout tenant scope, then repository mutates | Exercise access is derived through workout→student/instructor | The access read and later write are separate; a concurrent workout/parent mutation can invalidate the check. Exercise itself has no tenant key. |
+| Exercise performance | `ExercisePerformanceService.record` resolves exercise through workout/student/instructor tenant scope, then inserts performance using workout.studentId | No update/delete route found in the reviewed service/controller path | Student ID is derived server-side from the workout, not accepted from request body | Parent relationship is checked before insert only; trigger SELECTs do not lock the parent rows against concurrent reassignment. |
+
+### Additional findings
+
+- The exercise-library item is global in the current schema (`ExerciseLibraryItem.name` is unique and it has no `gymId`). Its association with an exercise does not itself establish tenant ownership; confirm that global sharing is intentional and that no tenant-specific library data is expected.
+- The current `WorkoutService.delete` performs a session-count check before the repository delete. This is a separate check-then-delete race for history preservation: a session can be scheduled after the count and before delete. The FK `workout_sessions.workoutId` with RESTRICT should prevent deletion once a session exists, but the service-level error may become a raw FK failure unless handled.
+- Exercise and performance mutations are relationship-scoped at the application layer but do not carry tenant keys in their own rows. Any future direct SQL writer, maintenance script, or background job bypassing these services must be covered by database constraints/triggers.
+- Appointment updateStatus is conditional on SCHEDULED and tenant relationships, but it does not share the create-side advisory locks. That is acceptable for status transition only if appointment parent reassignment is prohibited or coordinated by a shared integrity lock protocol.
+
+### Required database strategy before merge
+
+1. Inventory every direct Prisma and raw SQL writer (including test fixtures, scripts, jobs, and admin tools) for all six aggregates, and classify writes that can change studentId, instructorId, workoutId, or parent gymId.
+2. Prefer composite foreign keys where the schema can represent the invariant without denormalizing tenant ownership. For workout/session/exercise/assessment graphs, consider adding explicit gymId to child rows and composite unique/FK constraints, or an equivalent normalized relation that PostgreSQL can enforce.
+3. If a shared advisory-lock protocol is chosen, every child insert/update and every parent tenant reassignment must acquire the same stable lock keys in the same order within the same transaction. The current appointment-only keys do not satisfy this.
+4. Do not rely on trigger SELECT checks alone for race safety. Prove lock compatibility and MVCC behavior for the exact PostgreSQL isolation level, then test both transaction orderings.
+5. Replace sleep-based concurrency tests with two independent PrismaClient connections, verify distinct `pg_backend_pid()` values, and coordinate barriers so the interleaving is deterministic. Assert the final database state, not only HTTP responses.
+
+### Current PR verification snapshot
+
+The latest checked head was `394b383b998107725913ca340ca7e13a3eddd0e0`. GitHub Actions reported the EvoCore CI workflow completed successfully, and Vercel reported success. This verifies the checks reported for that commit only; it does not validate production preflight data, run a PostgreSQL 16 two-connection race proof unless explicitly included in the workflow, or replace independent review. No independent PR review was present at the time of the check.
