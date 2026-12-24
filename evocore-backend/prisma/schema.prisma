@@ -409,6 +409,7 @@ model Gym {
   state          String?
   postalCode     String?
   instagram      String?
+  timezone       String           @default("America/Sao_Paulo")
   users          User[]           @relation("GymToUser")
   attendances    Attendance[]
   students       Student[]

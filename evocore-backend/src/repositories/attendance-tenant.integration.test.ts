@@ -13,7 +13,8 @@ describe("PostgreSQL integration: attendance tenant isolation", () => {
   let gymBId = "";
   let studentUserId = "";
   let studentId = "";
-  const createdAttendanceIds: string[] = [];
+  let concurrentStudentUserId = "";
+  let concurrentStudentId = "";
 
   beforeAll(async () => {
     const [gymA, gymB] = await Promise.all([
@@ -23,38 +24,56 @@ describe("PostgreSQL integration: attendance tenant isolation", () => {
     gymAId = gymA.id;
     gymBId = gymB.id;
 
-    const user = await prisma.user.create({
-      data: {
-        name: "Attendance Integration Student",
-        email: `attendance-${suffix}@integration.evocore.test`,
-        password: "not-a-real-password-hash",
-        role: "STUDENT",
-        active: true,
-      },
-      select: { id: true },
-    });
+    const [user, concurrentUser] = await Promise.all([
+      prisma.user.create({
+        data: {
+          name: "Attendance Integration Student",
+          email: `attendance-${suffix}@integration.evocore.test`,
+          password: "not-a-real-password-hash",
+          role: "STUDENT",
+          active: true,
+        },
+        select: { id: true },
+      }),
+      prisma.user.create({
+        data: {
+          name: "Concurrent Attendance Integration Student",
+          email: `attendance-concurrent-${suffix}@integration.evocore.test`,
+          password: "not-a-real-password-hash",
+          role: "STUDENT",
+          active: true,
+        },
+        select: { id: true },
+      }),
+    ]);
     studentUserId = user.id;
+    concurrentStudentUserId = concurrentUser.id;
 
-    const student = await prisma.student.create({
-      data: {
-        userId: studentUserId,
-        gymId: gymAId,
-        active: true,
-        qrCodeTokenHash: createHash("sha256").update(suffix).digest("hex"),
-      },
-      select: { id: true },
-    });
+    const [student, concurrentStudent] = await Promise.all([
+      prisma.student.create({
+        data: {
+          userId: studentUserId,
+          gymId: gymAId,
+          active: true,
+          qrCodeTokenHash: createHash("sha256").update(suffix).digest("hex"),
+        },
+        select: { id: true },
+      }),
+      prisma.student.create({
+        data: { userId: concurrentStudentUserId, gymId: gymAId, active: true },
+        select: { id: true },
+      }),
+    ]);
     studentId = student.id;
+    concurrentStudentId = concurrentStudent.id;
   }, 30_000);
 
   afterAll(async () => {
-    if (studentId) {
-      await prisma.attendance.deleteMany({ where: { studentId } });
-      await prisma.student.deleteMany({ where: { id: studentId } });
-    }
-    if (studentUserId) {
-      await prisma.user.deleteMany({ where: { id: studentUserId } });
-    }
+    if (studentId) await prisma.attendance.deleteMany({ where: { studentId } });
+    if (studentId) await prisma.student.deleteMany({ where: { id: studentId } });
+    if (concurrentStudentId) await prisma.student.deleteMany({ where: { id: concurrentStudentId } });
+    if (studentUserId) await prisma.user.deleteMany({ where: { id: studentUserId } });
+    if (concurrentStudentUserId) await prisma.user.deleteMany({ where: { id: concurrentStudentUserId } });
     if (gymAId) await prisma.gym.deleteMany({ where: { id: gymAId } });
     if (gymBId) await prisma.gym.deleteMany({ where: { id: gymBId } });
   }, 30_000);
@@ -68,25 +87,21 @@ describe("PostgreSQL integration: attendance tenant isolation", () => {
     await expect(studentRepository.findByQrCodeTokenHash(qrHash, gymBId)).resolves.toBeNull();
   });
 
-  it("persists attendance ownership and keeps history isolated after a student changes gyms", async () => {
+  it("prevents tenant reassignment after attendance history exists", async () => {
     const attendance = await attendanceRepository.create(studentId, gymAId);
-    createdAttendanceIds.push(attendance.id);
-
     expect(attendance).toMatchObject({ studentId, gymId: gymAId });
+
     await expect(attendanceRepository.create(studentId, gymAId)).rejects.toMatchObject({
       statusCode: 409,
     });
 
-    await prisma.student.update({ where: { id: studentId }, data: { gymId: gymBId } });
+    await expect(
+      prisma.student.update({ where: { id: studentId }, data: { gymId: gymBId } })
+    ).rejects.toThrow(/Cannot reassign a student to another gym/);
 
-    await expect(attendanceRepository.create(studentId, gymAId)).rejects.toMatchObject({
-      statusCode: 404,
-    });
-    // The current student association is no longer in Gym A, and the record
-    // must never be reclassified as Gym B attendance.
-    await expect(attendanceRepository.findByStudent(studentId, gymAId)).resolves.toHaveLength(0);
+    await expect(attendanceRepository.findByStudent(studentId, gymAId)).resolves.toHaveLength(1);
     await expect(attendanceRepository.findByStudent(studentId, gymBId)).resolves.toHaveLength(0);
-    await expect(attendanceRepository.countByStudent(studentId, gymAId)).resolves.toBe(0);
+    await expect(attendanceRepository.countByStudent(studentId, gymAId)).resolves.toBe(1);
     await expect(attendanceRepository.countByStudent(studentId, gymBId)).resolves.toBe(0);
     await expect(prisma.attendance.count({ where: { studentId, gymId: gymAId } })).resolves.toBe(1);
   });
@@ -102,16 +117,14 @@ describe("PostgreSQL integration: attendance tenant isolation", () => {
     });
 
     const reassignment = prisma.$transaction(async (tx) => {
-      await tx.student.update({ where: { id: studentId }, data: { gymId: gymAId } });
+      await tx.student.update({ where: { id: concurrentStudentId }, data: { gymId: gymAId } });
       signalUpdate();
       await holdUpdate;
-      await tx.student.update({ where: { id: studentId }, data: { gymId: gymBId } });
+      await tx.student.update({ where: { id: concurrentStudentId }, data: { gymId: gymBId } });
     });
 
     await updateLocked;
-    const pendingCheckIn = attendanceRepository.create(studentId, gymAId);
-    // Attach the rejection assertion immediately so Vitest does not report
-    // the expected 404 as an unhandled rejection while the row lock is held.
+    const pendingCheckIn = attendanceRepository.create(concurrentStudentId, gymAId);
     const pendingCheckInAssertion = expect(pendingCheckIn).rejects.toMatchObject({
       statusCode: 404,
     });
@@ -120,6 +133,8 @@ describe("PostgreSQL integration: attendance tenant isolation", () => {
     await reassignment;
 
     await pendingCheckInAssertion;
-    expect(await prisma.attendance.count({ where: { studentId, gymId: gymAId } })).toBe(1);
+    expect(
+      await prisma.attendance.count({ where: { studentId: concurrentStudentId, gymId: gymAId } })
+    ).toBe(0);
   });
 });

@@ -66,6 +66,7 @@ let measurementBId = "";
 let progressPhotoAId = "";
 let progressPhotoBId = "";
 let membershipPlanId = "";
+let membershipPlanBId = "";
 let financialPlanAId = "";
 let financialPlanBId = "";
 let financialPaymentAId = "";
@@ -192,6 +193,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
           price: 99.9,
           durationMonths: 1,
           active: true,
+          gymId: gymAId,
         },
         select: { id: true },
       }),
@@ -200,6 +202,11 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     workoutAId = workoutA.id;
     workoutBId = workoutB.id;
     membershipPlanId = membershipPlan.id;
+    const membershipPlanB = await prisma.membershipPlan.create({
+      data: { name: `Integration plan B ${randomUUID()}`, price: 99.9, durationMonths: 1, active: true, gymId: gymBId },
+      select: { id: true },
+    });
+    membershipPlanBId = membershipPlanB.id;
 
     const [exerciseA, exerciseB] = await Promise.all([
       prisma.exercise.create({
@@ -313,12 +320,14 @@ describe("PostgreSQL integration: protected gym management modules", () => {
           startDate,
           endDate,
           status: "ACTIVE",
+          gymId: gymAId,
           billingAmount: 99.9,
           billingInstallments: 1,
         },
         {
           studentId: studentBId,
-          planId: membershipPlanId,
+          planId: membershipPlanBId,
+          gymId: gymBId,
           startDate,
           endDate,
           status: "ACTIVE",
@@ -515,7 +524,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
         });
       }
 
-      const planIds = [membershipPlanId, financialPlanAId, financialPlanBId].filter(Boolean);
+      const planIds = [membershipPlanId, membershipPlanBId, financialPlanAId, financialPlanBId].filter(Boolean);
       if (planIds.length) {
         await prisma.membershipPlan.deleteMany({
           where: { id: { in: planIds } },
@@ -1095,7 +1104,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
 
     const foreignEnrollment = await prisma.enrollment.create({
       data: {
-        studentId: studentAId,
+        studentId: studentBId,
         planId: financialPlanBId,
         gymId: gymBId,
         startDate,
@@ -1121,7 +1130,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
       }),
       prisma.payment.create({
         data: {
-          studentId: studentAId,
+          studentId: studentBId,
           enrollmentId: foreignEnrollment.id,
           gymId: gymBId,
           amount: 90,
@@ -1133,13 +1142,13 @@ describe("PostgreSQL integration: protected gym management modules", () => {
     ]);
 
     await prisma.attendance.create({
-      data: { studentId: studentAId },
+      data: { studentId: studentAId, gymId: gymAId },
     });
 
     const foreignWorkout = await prisma.workout.create({
       data: {
-        name: "Foreign instructor workout attached to student A",
-        studentId: studentAId,
+        name: "Foreign tenant workout attached to student B",
+        studentId: studentBId,
         instructorId: instructorBId,
         category: "STRENGTH",
       },
@@ -1148,7 +1157,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
 
     await prisma.exercisePerformance.create({
       data: {
-        exerciseId: exerciseAId,
+        exerciseId: exerciseBId,
         studentId: studentBId,
         setsCompleted: 3,
         repetitionsCompleted: 8,
@@ -1158,7 +1167,7 @@ describe("PostgreSQL integration: protected gym management modules", () => {
 
     const foreignAssessment = await prisma.physicalAssessment.create({
       data: {
-        studentId: studentAId,
+        studentId: studentBId,
         instructorId: instructorBId,
         weight: 65,
         height: 1.65,
