@@ -91,7 +91,7 @@ export class AttendanceRepository {
       const noonUtc = new Date(Date.UTC(calendarDay.year, calendarDay.month - 1, calendarDay.day, 12));
       return {
         date: dateKey(calendarDay),
-        day: new Intl.DateTimeFormat("pt-BR", { timeZone, weekday: "short" }).format(noonUtc).replace(".", ""),
+        day: new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "short" }).format(noonUtc).replace(".", ""),
         attendances: 0,
       };
     });
