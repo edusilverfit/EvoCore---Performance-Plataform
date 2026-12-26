@@ -5,6 +5,10 @@ import { MembershipPlanController } from "../controllers/membership-plan.control
 
 const membershipPlanRoutes = Router();
 
+// Public listing is intentionally registered before the admin-only middleware.
+// Tenant-specific plans are exposed only through each gym's public profile.
+membershipPlanRoutes.get("/public", MembershipPlanController.listPublic);
+
 membershipPlanRoutes.use(authMiddleware, authorize(["ADMIN"]));
 membershipPlanRoutes.post("/", MembershipPlanController.create);
 membershipPlanRoutes.get("/", MembershipPlanController.list);
