@@ -2,6 +2,18 @@ import { prisma } from "../../lib/prisma";
 import { AppError } from "../../errors/AppError";
 import { cancelMercadoPagoCheckoutsForPayment } from "./cancel-mercado-pago-checkouts.service";
 
+function assertNoOrphanedPendingEnrollment(
+  enrollment: { id: string } | null
+) {
+  if (enrollment) {
+    throw new AppError(
+      "A cobrança inicial pertence a uma matrícula pendente. Cancele a matrícula para encerrar a contratação e suas cobranças futuras.",
+      409,
+      "INITIAL_INSTALLMENT_REQUIRES_ENROLLMENT_CANCELLATION"
+    );
+  }
+}
+
 export async function cancelPaymentService(id: string, gymId: string | null = null) {
   const current = await prisma.payment.findUnique({
     where: { id, gymId },
@@ -21,6 +33,19 @@ export async function cancelPaymentService(id: string, gymId: string | null = nu
       409,
       "PAYMENT_NOT_CANCELLABLE"
     );
+  }
+
+  if (current.enrollmentId && current.installmentNumber === 1) {
+    const pendingEnrollment = await prisma.enrollment.findFirst({
+      where: {
+        id: current.enrollmentId,
+        gymId,
+        status: "PENDING",
+      },
+      select: { id: true },
+    });
+
+    assertNoOrphanedPendingEnrollment(pendingEnrollment);
   }
 
   // Cancel the remote order first. If Mercado Pago has already processed the
@@ -53,6 +78,19 @@ export async function cancelPaymentService(id: string, gymId: string | null = nu
         409,
         "PAYMENT_NOT_CANCELLABLE"
       );
+    }
+
+    if (payment.enrollmentId && payment.installmentNumber === 1) {
+      const pendingEnrollment = await tx.enrollment.findFirst({
+        where: {
+          id: payment.enrollmentId,
+          gymId,
+          status: "PENDING",
+        },
+        select: { id: true },
+      });
+
+      assertNoOrphanedPendingEnrollment(pendingEnrollment);
     }
 
     return tx.payment.update({
