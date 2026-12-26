@@ -30,8 +30,9 @@ async generateStudentReport(
         id: studentId,
         gymId,
       },
-      include: {
-        user: true
+      select: {
+        id: true,
+        user: { select: { name: true } },
       }
     });
 
@@ -77,10 +78,14 @@ async generateStudentReport(
 
   const buffers: Buffer[] = [];
 
-  doc.on(
-    "data",
-    chunk => buffers.push(chunk)
-  );
+  doc.on("data", (chunk) => buffers.push(Buffer.from(chunk)));
+
+  // Register completion and error handlers before ending the PDF stream.
+  // This also handles implementations that emit "end" immediately on end().
+  const pdfBuffer = new Promise<Buffer>((resolve, reject) => {
+    doc.once("end", () => resolve(Buffer.concat(buffers)));
+    doc.once("error", reject);
+  });
 
   const first =
     assessments[0];
@@ -95,12 +100,14 @@ async generateStudentReport(
   // =====================================
 
   const weightDiff =
-    Number(last?.weight || 0) -
-    Number(first?.weight || 0);
+    first?.weight != null && last?.weight != null
+      ? Number(last.weight) - Number(first.weight)
+      : null;
 
   const bodyFatDiff =
-    Number(last?.bodyFatPercentage || 0) -
-    Number(first?.bodyFatPercentage || 0);
+    first?.bodyFatPercentage != null && last?.bodyFatPercentage != null
+      ? Number(last.bodyFatPercentage) - Number(first.bodyFatPercentage)
+      : null;
 
   doc
     .rect(
@@ -179,14 +186,14 @@ async generateStudentReport(
     .fontSize(16)
     .fillColor("#22c55e")
     .text(
-      `Peso: ${weightDiff.toFixed(1)} kg`,
+      `Peso: ${weightDiff === null ? "Não disponível" : `${weightDiff.toFixed(1)} kg`}`,
       {
         align: "center"
       }
     );
 
   doc.text(
-    `Gordura: ${bodyFatDiff.toFixed(1)} %`,
+    `Gordura: ${bodyFatDiff === null ? "Não disponível" : `${bodyFatDiff.toFixed(1)} %`}`,
     {
       align: "center"
     }
@@ -254,7 +261,7 @@ ${last?.muscleMass ?? "-"}kg`
         )
       ),
       assessments.map(a =>
-        Number(a.weight)
+        a.weight == null ? null : Number(a.weight)
       )
     );
 
@@ -391,18 +398,6 @@ ${last?.muscleMass ?? "-"}kg`
 
   doc.end();
 
-  return await new Promise<Buffer>(
-    resolve => {
-
-      doc.on(
-        "end",
-        () => {
-          resolve(
-            Buffer.concat(buffers)
-          );
-        }
-      );
-    }
-  );
+  return pdfBuffer;
 }
 }
