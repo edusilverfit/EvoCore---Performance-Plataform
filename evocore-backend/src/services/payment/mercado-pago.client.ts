@@ -8,12 +8,21 @@ export interface MercadoPagoOrderPayment {
   id?: string;
   amount?: string;
   paid_amount?: string;
+  refunded_amount?: string;
   status?: string;
   status_detail?: string;
   payment_method?: {
     id?: string;
     type?: string;
   };
+}
+
+export interface MercadoPagoOrderRefund {
+  id?: string;
+  transaction_id?: string;
+  reference_id?: string;
+  amount?: string;
+  status?: "processing" | "processed" | "failed" | string;
 }
 
 export interface MercadoPagoOrder {
@@ -30,7 +39,15 @@ export interface MercadoPagoOrder {
   checkout_url?: string;
   transactions?: {
     payments?: MercadoPagoOrderPayment[];
+    refunds?: MercadoPagoOrderRefund[];
   };
+}
+
+function amountToCents(value: string): number | null {
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount > 0
+    ? Math.round(amount * 100)
+    : null;
 }
 
 function getAccessToken() {
@@ -113,8 +130,15 @@ export async function createMercadoPagoOrder(input: {
 
     const order = response.data;
 
+    const requestedAmountCents = amountToCents(input.amount);
+    const returnedAmountCents = amountToCents(order.total_amount);
+
     if (
       !order.id ||
+      order.type !== "online" ||
+      order.external_reference !== input.paymentId ||
+      requestedAmountCents === null ||
+      returnedAmountCents !== requestedAmountCents ||
       typeof order.checkout_url !== "string" ||
       !isTrustedCheckoutUrl(order.checkout_url)
     ) {

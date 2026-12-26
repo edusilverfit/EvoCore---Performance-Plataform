@@ -30,14 +30,44 @@ export async function processMercadoPagoOrderWebhook(input: {
     return { duplicate: false, matched: false };
   }
 
+  // Fingerprint the complete financial snapshot, not only the order's
+  // top-level status/timestamp. Refund details can evolve independently in
+  // provider payloads, and must not be hidden by an identical timestamp.
+  const paymentSnapshot = (order.transactions?.payments ?? [])
+    .map((payment) => ({
+      id: payment.id ?? null,
+      amount: payment.amount ?? null,
+      paidAmount: payment.paid_amount ?? null,
+      refundedAmount: payment.refunded_amount ?? null,
+      status: payment.status ?? null,
+      statusDetail: payment.status_detail ?? null,
+    }))
+    .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+
+  const refundSnapshot = (order.transactions?.refunds ?? [])
+    .map((refund) => ({
+      id: refund.id ?? null,
+      transactionId: refund.transaction_id ?? null,
+      referenceId: refund.reference_id ?? null,
+      amount: refund.amount ?? null,
+      status: refund.status ?? null,
+    }))
+    .sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
+
   const eventFingerprint = createHash("sha256")
-    .update([
-      order.id,
-      order.status,
-      order.status_detail ?? "",
-      order.total_paid_amount ?? "",
-      order.last_updated_date ?? "",
-    ].join("|"))
+    .update(JSON.stringify({
+      orderId: order.id,
+      type: order.type,
+      externalReference: order.external_reference,
+      status: order.status,
+      statusDetail: order.status_detail ?? null,
+      totalAmount: order.total_amount ?? null,
+      totalPaidAmount: order.total_paid_amount ?? null,
+      currency: order.currency ?? order.currency_id ?? null,
+      lastUpdatedDate: order.last_updated_date ?? null,
+      payments: paymentSnapshot,
+      refunds: refundSnapshot,
+    }))
     .digest("hex");
 
   // The notification body event ID is not part of Mercado Pago's HMAC
@@ -291,20 +321,44 @@ export async function processMercadoPagoOrderWebhook(input: {
       };
     }
 
-    if (
-      order.status === "charged_back" ||
-      order.status_detail === "partially_refunded"
-    ) {
+    const successfulRefunds = (order.transactions?.refunds ?? []).filter(
+      (refund) => refund.status === "processed"
+    );
+    const refundedAmountCents =
+      successfulRefunds.length > 0
+        ? successfulRefunds.reduce(
+            (total, refund) => total + (toCents(refund.amount) ?? 0),
+            0
+          )
+        : (order.transactions?.payments ?? []).reduce(
+            (total, providerPayment) =>
+              total + (toCents(providerPayment.refunded_amount) ?? 0),
+            0
+          );
+    const hasRefundAmount =
+      successfulRefunds.length > 0 ||
+      (order.transactions?.payments ?? []).some(
+        (providerPayment) => providerPayment.refunded_amount !== undefined
+      );
+    const refundedAmount = hasRefundAmount
+      ? (refundedAmountCents / 100).toFixed(2)
+      : null;
+    const hasPartialRefund =
+      order.status_detail === "partially_refunded" ||
+      order.transactions?.payments?.some(
+        (providerPayment) => providerPayment.status_detail === "partially_refunded"
+      ) === true;
+
+    if (order.status === "charged_back" || hasPartialRefund) {
       const reconciliationReason =
         order.status === "charged_back" ? "chargeback" : "partial_refund";
+      const reconciliationDetail = `${reconciliationReason}_review_required`;
       const alreadyFlagged =
-        attempt!.providerStatusDetail === `${reconciliationReason}_review_required`;
+        attempt!.providerStatusDetail === reconciliationDetail;
 
       await tx.paymentCheckoutAttempt.update({
         where: { id: attempt!.id },
-        data: {
-          providerStatusDetail: `${reconciliationReason}_review_required`,
-        },
+        data: { providerStatusDetail: reconciliationDetail },
       });
 
       if (!alreadyFlagged) {
@@ -318,8 +372,12 @@ export async function processMercadoPagoOrderWebhook(input: {
               source: "MERCADO_PAGO",
               reason: reconciliationReason,
               providerOrderId: order.id,
+              providerPaymentId: transactionPayment?.id ?? null,
               providerStatus: order.status,
               providerStatusDetail: order.status_detail ?? null,
+              refundedAmount,
+              refundIds: successfulRefunds.map((refund) => refund.id ?? null),
+              localPaymentStatus: currentPayment.status,
             },
           },
         });
@@ -339,6 +397,7 @@ export async function processMercadoPagoOrderWebhook(input: {
         matched: true,
         reconciliationRequired: true,
         providerStatus: order.status,
+        refundedAmount: (refundedAmountCents / 100).toFixed(2),
       };
     }
 
@@ -426,11 +485,59 @@ export async function processMercadoPagoOrderWebhook(input: {
       };
     }
 
-    if (wasRefunded && currentPayment.status !== "REFUNDED" && currentPayment.status !== "CANCELLED") {
+    if (wasRefunded && currentPayment.status === "CANCELLED") {
+      const reconciliationDetail = "refunded_after_local_cancellation";
+      const alreadyFlagged =
+        attempt!.providerStatusDetail === reconciliationDetail;
+
+      await tx.paymentCheckoutAttempt.update({
+        where: { id: attempt!.id },
+        data: { providerStatusDetail: reconciliationDetail },
+      });
+
+      if (!alreadyFlagged) {
+        await tx.auditLog.create({
+          data: {
+            actorId: null,
+            action: "PAYMENT_RECONCILIATION_REQUIRED",
+            entityType: "PAYMENT",
+            entityId: currentPayment.id,
+            metadata: {
+              source: "MERCADO_PAGO",
+              reason: reconciliationDetail,
+              providerOrderId: order.id,
+              providerPaymentId: transactionPayment?.id ?? null,
+              providerStatus: order.status,
+              localPaymentStatus: currentPayment.status,
+            },
+          },
+        });
+      }
+
+      await tx.mercadoPagoWebhookEvent.create({
+        data: {
+          id: eventFingerprint,
+          resourceId: order.id,
+          eventType: input.eventType,
+          action: input.action ?? null,
+        },
+      });
+
+      return {
+        duplicate: false,
+        matched: true,
+        reconciliationRequired: true,
+        paymentStatus: currentPayment.status,
+      };
+    }
+
+    if (wasRefunded && currentPayment.status !== "REFUNDED") {
       const refundedPayment = await tx.payment.update({
         where: { id: currentPayment.id },
         data: { status: "REFUNDED" },
       });
+
+      let cancelledFutureInstallments = 0;
 
       if (currentPayment.enrollmentId && currentPayment.installmentNumber === 1) {
         await tx.enrollment.updateMany({
@@ -440,6 +547,16 @@ export async function processMercadoPagoOrderWebhook(input: {
           },
           data: { status: "CANCELLED" },
         });
+
+        const cancellation = await tx.payment.updateMany({
+          where: {
+            enrollmentId: currentPayment.enrollmentId,
+            id: { not: currentPayment.id },
+            status: { in: ["PENDING", "OVERDUE"] },
+          },
+          data: { status: "CANCELLED" },
+        });
+        cancelledFutureInstallments = cancellation.count;
       }
 
       await tx.auditLog.create({
@@ -452,6 +569,7 @@ export async function processMercadoPagoOrderWebhook(input: {
             source: "MERCADO_PAGO",
             providerOrderId: order.id,
             providerPaymentId: transactionPayment?.id ?? null,
+            cancelledFutureInstallments,
           },
         },
       });
@@ -469,6 +587,7 @@ export async function processMercadoPagoOrderWebhook(input: {
         duplicate: false,
         matched: true,
         refunded: true,
+        cancelledFutureInstallments,
         payment: refundedPayment,
       };
     }
