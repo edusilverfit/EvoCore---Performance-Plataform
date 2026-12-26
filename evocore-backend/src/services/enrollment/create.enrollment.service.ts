@@ -2,6 +2,7 @@ import { prisma } from "../../lib/prisma";
 import { AppError } from "../../errors/AppError";
 import { ensureRecurringInstallments } from "../payment/recurring-payment.service";
 import { addMonthsPreservingMonthEnd } from "../payment/recurring-billing.utils";
+import { enrollmentStudentResponseSelect } from "./enrollment-response.select";
 
 interface CreateEnrollmentDTO {
   studentId: string;
@@ -78,9 +79,7 @@ export async function createEnrollmentService(
       },
       include: {
         student: {
-          include: {
-            user: true,
-          },
+          select: enrollmentStudentResponseSelect,
         },
         plan: true,
       },

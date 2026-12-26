@@ -87,7 +87,31 @@ describe("tenant-scoped listings", () => {
     await listEnrollmentsService("gym-d");
 
     expect(mocks.enrollmentFindMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { gymId: "gym-d" } })
+      expect.objectContaining({
+        where: { gymId: "gym-d" },
+        include: expect.objectContaining({
+          student: {
+            select: expect.objectContaining({
+              id: true,
+              user: {
+                select: expect.objectContaining({
+                  id: true,
+                  name: true,
+                  email: true,
+                }),
+              },
+            }),
+          },
+        }),
+      })
+    );
+
+    const enrollmentQuery = mocks.enrollmentFindMany.mock.calls[0][0];
+    expect(enrollmentQuery.include.student.select).not.toHaveProperty(
+      "qrCodeTokenHash"
+    );
+    expect(enrollmentQuery.include.student.select.user.select).not.toHaveProperty(
+      "password"
     );
   });
 });

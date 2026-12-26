@@ -53,7 +53,16 @@ export async function updateStudentService(
         id: data.id,
         gymId: data.gymId ?? null,
       },
-      include: {
+      select: {
+        id: true,
+        userId: true,
+        phone: true,
+        birthDate: true,
+        address: true,
+        active: true,
+        createdAt: true,
+        updatedAt: true,
+        gymId: true,
         user: {
           select: {
             id: true,
