@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:03,720
+Vamos começar com o cadastro de um aluno fictício.
+
+2
+00:00:03,720 --> 00:00:09,040
+Agora, a equipe escolhe o plano e registra a forma de pagamento da matrícula.
+
+3
+00:00:09,040 --> 00:00:15,840
+O professor consulta o treino e registra as avaliações. O aluno pode acompanhar tudo pelo portal.
+
+4
+00:00:15,840 --> 00:00:23,360
+No financeiro, o gestor vê os valores e os vencimentos. Depois de conferir o pagamento, registra o recebimento.
+
+5
+00:00:23,360 --> 00:00:31,400
+Gostou de conhecer? A assinatura custa trezentos e cinquenta reais por mês. Cadastre sua academia para começar.
+
+6
+00:00:31,400 --> 00:00:35,240
+EvoCore. A gestão que move sua academia.

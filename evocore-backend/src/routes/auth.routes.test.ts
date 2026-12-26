@@ -62,6 +62,24 @@ vi.mock("../controllers/auth.controller", () => ({
   },
 }));
 
+vi.mock("../lib/prisma", () => ({
+  prisma: {},
+}));
+
+vi.mock("../middlewares/rate-limit.middleware", () => {
+  const allowRequest = (_req: Request, _res: Response, next: () => void) => {
+    next();
+  };
+
+  return {
+    adminAccountRateLimiter: allowRequest,
+    loginRateLimiter: allowRequest,
+    publicRegistrationRateLimiter: allowRequest,
+    passwordResetRequestRateLimiter: allowRequest,
+    passwordResetConfirmRateLimiter: allowRequest,
+  };
+});
+
 import { authRoutes } from "./auth.routes";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { requestIdMiddleware } from "../middlewares/request-id.middleware";

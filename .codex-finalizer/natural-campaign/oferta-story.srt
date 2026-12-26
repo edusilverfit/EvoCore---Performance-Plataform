@@ -1,0 +1,11 @@
+1
+00:00:00,000 --> 00:00:05,960
+Conheça o EvoCore. Gestão para academias, em um só lugar.
+
+2
+00:00:05,960 --> 00:00:12,840
+A assinatura custa trezentos e cinquenta reais por mês, com vencimento no dia dez.
+
+3
+00:00:12,840 --> 00:00:18,160
+Acesse a página do EvoCore e cadastre sua academia.

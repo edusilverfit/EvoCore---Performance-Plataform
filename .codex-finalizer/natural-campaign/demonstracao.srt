@@ -1,0 +1,19 @@
+1
+00:00:00,000 --> 00:00:04,760
+Vamos começar com o cadastro de um aluno fictício.
+
+2
+00:00:04,760 --> 00:00:11,200
+Agora, a equipe escolhe o plano e registra a forma de pagamento da matrícula.
+
+3
+00:00:11,200 --> 00:00:19,160
+O professor consulta o treino e registra as avaliações. O aluno pode acompanhar tudo pelo portal.
+
+4
+00:00:19,160 --> 00:00:27,840
+No financeiro, o gestor vê os valores e os vencimentos. Depois de conferir o pagamento, registra o recebimento.
+
+5
+00:00:27,840 --> 00:00:37,000
+Gostou de conhecer? A assinatura custa trezentos e cinquenta reais por mês. Cadastre sua academia para começar.

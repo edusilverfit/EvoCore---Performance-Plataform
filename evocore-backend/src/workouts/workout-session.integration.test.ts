@@ -114,27 +114,98 @@ describe("PostgreSQL integration: scheduled workout sessions", () => {
     baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   }, 30_000);
 
+
   afterAll(async () => {
     if (server) {
-      await new Promise<void>((resolve, reject) => {
-        server.close((error) => error ? reject(error) : resolve());
-        server.closeAllConnections();
-      });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+      server.closeAllConnections();
+    });
+  } catch (error) {
+    console.error("Falha ao encerrar servidor de integração:", error);
+  }
+}
+
+    const cleanupErrors: unknown[] = [];
+
+    async function cleanup(operation: () => Promise<unknown>) {
+      try {
+        await operation();
+      } catch (error) {
+        cleanupErrors.push(error);
+      }
     }
+
     try {
-      if (sessionIds.length) await prisma.workoutSession.deleteMany({ where: { id: { in: sessionIds } } });
-      if (workoutIds.length) await prisma.workout.deleteMany({ where: { id: { in: workoutIds } } });
-      if (studentId || otherStudentId) await prisma.student.deleteMany({ where: { id: { in: [studentId, otherStudentId].filter(Boolean) } } });
-      if (instructorId) await prisma.instructor.deleteMany({ where: { id: instructorId } });
-      const userIds = [adminUserId, instructorUserId, studentUserId, otherStudentUserId].filter(Boolean);
-      if (userIds.length) await prisma.user.deleteMany({ where: { id: { in: userIds } } });
+      if (sessionIds.length) {
+        await cleanup(() =>
+          prisma.workoutSession.deleteMany({
+            where: { id: { in: sessionIds } },
+          })
+        );
+      }
+
+      if (workoutIds.length) {
+        await cleanup(() =>
+          prisma.workout.deleteMany({
+            where: { id: { in: workoutIds } },
+          })
+        );
+      }
+
+      const studentIds = [studentId, otherStudentId].filter(Boolean);
+      if (studentIds.length) {
+        await cleanup(() =>
+          prisma.student.deleteMany({
+            where: { id: { in: studentIds } },
+          })
+        );
+      }
+
+      if (instructorId) {
+        await cleanup(() =>
+          prisma.instructor.deleteMany({
+            where: { id: instructorId },
+          })
+        );
+      }
+
+      const userIds = [
+        adminUserId,
+        instructorUserId,
+        studentUserId,
+        otherStudentUserId,
+      ].filter(Boolean);
+
+      if (userIds.length) {
+        await cleanup(() =>
+          prisma.user.deleteMany({
+            where: { id: { in: userIds } },
+          })
+        );
+      }
+
       const gymIds = [gymAId, gymBId].filter(Boolean);
-      if (gymIds.length) await prisma.gym.deleteMany({ where: { id: { in: gymIds } } });
+      if (gymIds.length) {
+        await cleanup(() =>
+          prisma.gym.deleteMany({
+            where: { id: { in: gymIds } },
+          })
+        );
+      }
     } finally {
       vi.unstubAllEnvs();
-      await prisma.$disconnect();
+    }
+
+    if (cleanupErrors.length) {
+      throw new AggregateError(
+        cleanupErrors,
+        "Falha ao limpar registros do teste de workout sessions."
+      );
     }
   }, 30_000);
+
 
   async function createWorkout(name: string, category: "STRENGTH" | "CROSSFIT" | "FUNCTIONAL" | "HYROX", modalityConfig: unknown = null) {
     const workout = await prisma.workout.create({
@@ -142,11 +213,13 @@ describe("PostgreSQL integration: scheduled workout sessions", () => {
         name, category, studentId, instructorId,
         split: "A",
         modalityConfig: modalityConfig as never,
-        exercises: { create: [{
-          exerciseName: `${name} movement`, sets: 2, repetitions: 10,
-          restSeconds: 60, weight: 25, intensity: "Moderada",
-          difficulty: "Intermediária", exerciseOrder: 1,
-        }] },
+        exercises: {
+          create: [{
+            exerciseName: `${name} movement`, sets: 2, repetitions: 10,
+            restSeconds: 60, weight: 25, intensity: "Moderada",
+            difficulty: "Intermediária", exerciseOrder: 1,
+          }]
+        },
       },
       include: { exercises: true },
     });

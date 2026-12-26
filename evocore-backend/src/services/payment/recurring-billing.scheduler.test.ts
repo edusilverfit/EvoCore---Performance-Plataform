@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startRecurringBillingScheduler } from "./recurring-billing.scheduler";
 
+vi.mock("./recurring-payment.service", () => ({
+  generateRecurringPaymentsService: vi.fn(),
+}));
+
+
 describe("startRecurringBillingScheduler", () => {
   afterEach(() => {
     vi.useRealTimers();

@@ -69,14 +69,33 @@ describe("PostgreSQL integration: attendance tenant isolation", () => {
   }, 30_000);
 
   afterAll(async () => {
-    if (studentId) await prisma.attendance.deleteMany({ where: { studentId } });
-    if (studentId) await prisma.student.deleteMany({ where: { id: studentId } });
-    if (concurrentStudentId) await prisma.student.deleteMany({ where: { id: concurrentStudentId } });
-    if (studentUserId) await prisma.user.deleteMany({ where: { id: studentUserId } });
-    if (concurrentStudentUserId) await prisma.user.deleteMany({ where: { id: concurrentStudentUserId } });
-    if (gymAId) await prisma.gym.deleteMany({ where: { id: gymAId } });
-    if (gymBId) await prisma.gym.deleteMany({ where: { id: gymBId } });
+    const studentIds = [studentId, concurrentStudentId].filter(Boolean);
+    const userIds = [studentUserId, concurrentStudentUserId].filter(Boolean);
+    const gymIds = [gymAId, gymBId].filter(Boolean);
+
+    if (studentIds.length) {
+      await prisma.attendance.deleteMany({
+        where: { studentId: { in: studentIds } },
+      });
+
+      await prisma.student.deleteMany({
+        where: { id: { in: studentIds } },
+      });
+    }
+
+    if (userIds.length) {
+      await prisma.user.deleteMany({
+        where: { id: { in: userIds } },
+      });
+    }
+
+    if (gymIds.length) {
+      await prisma.gym.deleteMany({
+        where: { id: { in: gymIds } },
+      });
+    }
   }, 30_000);
+
 
   it("scopes student ID and QR lookups to the requested gym", async () => {
     expect(await studentRepository.findById(studentId, gymAId)).toMatchObject({ id: studentId });

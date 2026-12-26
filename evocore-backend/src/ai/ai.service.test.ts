@@ -20,6 +20,10 @@ vi.mock("./tools/student.tool", () => ({
   listInactiveStudents: mocks.listInactiveStudents,
 }));
 
+vi.mock("../lib/prisma", () => ({
+  prisma: {},
+}));
+
 vi.mock("./tools/financial.tool", async (importOriginal) => {
   const actual =
     await importOriginal<typeof import("./tools/financial.tool")>();

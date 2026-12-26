@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   revokeAll: vi.fn(),
   requestPasswordReset: vi.fn(),
   resetPassword: vi.fn(),
+  registerPublicStudent: vi.fn(),
 }));
 
 vi.mock("../services/AuthService", () => ({
@@ -33,6 +34,10 @@ vi.mock("../services/SessionService", () => ({
     revokeAll: mocks.revokeAll,
     create: vi.fn(),
   },
+}));
+
+vi.mock("../services/student/register-public-student.service", () => ({
+  registerPublicStudentService: mocks.registerPublicStudent,
 }));
 
 import { AuthController } from "./auth.controller";

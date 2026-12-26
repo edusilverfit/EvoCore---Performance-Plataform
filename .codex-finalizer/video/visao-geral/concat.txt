@@ -1,0 +1,6 @@
+file 'C:/Users/Eduardo/Desktop/projeto Evocore/.codex-finalizer/video/visao-geral/segment-00.mp4'
+file 'C:/Users/Eduardo/Desktop/projeto Evocore/.codex-finalizer/video/visao-geral/segment-01.mp4'
+file 'C:/Users/Eduardo/Desktop/projeto Evocore/.codex-finalizer/video/visao-geral/segment-02.mp4'
+file 'C:/Users/Eduardo/Desktop/projeto Evocore/.codex-finalizer/video/visao-geral/segment-03.mp4'
+file 'C:/Users/Eduardo/Desktop/projeto Evocore/.codex-finalizer/video/visao-geral/segment-04.mp4'
+file 'C:/Users/Eduardo/Desktop/projeto Evocore/.codex-finalizer/video/visao-geral/segment-05.mp4'

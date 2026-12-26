@@ -410,6 +410,9 @@ describe("PostgreSQL integration: financial modules", () => {
 
   it("reconciles financial dashboard totals with persisted payment records", async () => {
     const ledger = await prisma.payment.findMany({
+      where: {
+        gymId,
+      },
       select: {
         amount: true,
         status: true,
