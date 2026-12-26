@@ -5,17 +5,19 @@ import { resendInstructorInvitation } from "./resend-instructor-invitation.servi
 const mocks = vi.hoisted(() => ({
   findRequest: vi.fn(),
   findUser: vi.fn(),
+  findInstructor: vi.fn(),
   upsertInvitation: vi.fn(),
 }));
 
 vi.mock("../lib/prisma", () => ({
   prisma: {
     instructorRegistrationRequest: {
-      findUnique: mocks.findRequest,
+      findFirst: mocks.findRequest,
     },
     user: {
       findUnique: mocks.findUser,
     },
+    instructor: { findUnique: mocks.findInstructor },
     instructorInvitation: {
       upsert: mocks.upsertInvitation,
     },
@@ -35,6 +37,7 @@ describe("resendInstructorInvitation", () => {
       status: "APPROVED",
     });
 
+    mocks.findInstructor.mockResolvedValue({ gymId: "gym-1" });
     mocks.findUser.mockResolvedValue({
       id: "user-1",
       name: "Professor Teste",
@@ -53,12 +56,13 @@ describe("resendInstructorInvitation", () => {
 
     const result = await resendInstructorInvitation({
       requestId,
+      gymId: "gym-1",
     });
 
     const after = Date.now();
 
     expect(mocks.findRequest).toHaveBeenCalledWith({
-      where: { id: requestId },
+      where: { id: requestId, gymId: "gym-1" },
     });
 
     expect(mocks.findUser).toHaveBeenCalledWith({
@@ -101,7 +105,7 @@ describe("resendInstructorInvitation", () => {
     mocks.findRequest.mockResolvedValue(null);
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId: "gym-1" })
     ).rejects.toMatchObject({
       statusCode: 404,
       code: "APPROVED_REQUEST_NOT_FOUND",
@@ -118,7 +122,7 @@ describe("resendInstructorInvitation", () => {
     });
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId: "gym-1" })
     ).rejects.toMatchObject({
       statusCode: 404,
       code: "APPROVED_REQUEST_NOT_FOUND",
@@ -131,7 +135,7 @@ describe("resendInstructorInvitation", () => {
     mocks.findUser.mockResolvedValue(null);
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId: "gym-1" })
     ).rejects.toMatchObject({
       statusCode: 404,
       code: "INSTRUCTOR_NOT_FOUND",
@@ -148,7 +152,7 @@ describe("resendInstructorInvitation", () => {
     });
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId: "gym-1" })
     ).rejects.toMatchObject({
       statusCode: 404,
       code: "INSTRUCTOR_NOT_FOUND",
@@ -167,7 +171,7 @@ describe("resendInstructorInvitation", () => {
     });
 
     await expect(
-      resendInstructorInvitation({ requestId })
+      resendInstructorInvitation({ requestId, gymId: "gym-1" })
     ).rejects.toMatchObject({
       statusCode: 409,
       code: "ACCOUNT_ALREADY_ACTIVE",

@@ -32,9 +32,10 @@ describe("listInstructorRegistrationRequests", () => {
   });
 
   it("lists registration requests ordered by newest first", async () => {
-    const result = await listInstructorRegistrationRequests();
+    const result = await listInstructorRegistrationRequests("gym-1");
 
     expect(mocks.findMany).toHaveBeenCalledWith({
+      where: { gymId: "gym-1" },
       orderBy: {
         createdAt: "desc",
       },
@@ -63,7 +64,7 @@ describe("listInstructorRegistrationRequests", () => {
   it("returns an empty list when there are no requests", async () => {
     mocks.findMany.mockResolvedValue([]);
 
-    const result = await listInstructorRegistrationRequests();
+    const result = await listInstructorRegistrationRequests("gym-1");
 
     expect(result).toEqual([]);
     expect(mocks.findMany).toHaveBeenCalledTimes(1);
@@ -87,7 +88,7 @@ describe("listInstructorRegistrationRequests", () => {
       },
     ]);
 
-    const result = await listInstructorRegistrationRequests();
+    const result = await listInstructorRegistrationRequests("gym-1");
 
     expect(result[0].reviewedBy).toEqual({
       id: "admin-1",
@@ -100,7 +101,7 @@ describe("listInstructorRegistrationRequests", () => {
     mocks.findMany.mockRejectedValue(new Error("Database error"));
 
     await expect(
-      listInstructorRegistrationRequests()
+      listInstructorRegistrationRequests("gym-1")
     ).rejects.toThrow("Database error");
   });
 });

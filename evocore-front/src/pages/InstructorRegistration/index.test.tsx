@@ -78,6 +78,7 @@ describe("InstructorRegistration", () => {
   });
 
   function renderComponent() {
+    window.history.replaceState({}, "", "/instructor-registration?gymSlug=academia-teste");
     return render(<InstructorRegistration />);
   }
 
@@ -168,6 +169,7 @@ describe("InstructorRegistration", () => {
           name: "João da Silva",
           email: "joao@email.com",
           specialty: "Musculação",
+          gymSlug: "academia-teste",
         }
       );
     });

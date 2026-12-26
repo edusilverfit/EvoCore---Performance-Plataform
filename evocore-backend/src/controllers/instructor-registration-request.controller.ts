@@ -34,6 +34,19 @@ import {
 
 
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+}
+
 export class InstructorRegistrationRequestController {
   static async create(req: Request, res: Response) {
     const data = instructorRegistrationRequestSchema.parse(req.body);
@@ -47,8 +60,8 @@ export class InstructorRegistrationRequestController {
     });
   }
 
-  static async list(_req: Request, res: Response) {
-    const requests = await listInstructorRegistrationRequests();
+  static async list(req: Request, res: Response) {
+    const requests = await listInstructorRegistrationRequests(req.tenant?.gymId ?? null);
 
     return res.status(200).json({
       success: true,
@@ -77,9 +90,7 @@ export class InstructorRegistrationRequestController {
     );
   }
 
-  const result = await resendInstructorInvitation({
-    requestId,
-  });
+  const result = await resendInstructorInvitation({ requestId, gymId: req.tenant?.gymId ?? "" });
 
   const invitationUrl = new URL(
     "/accept-invitation",
@@ -90,15 +101,17 @@ export class InstructorRegistrationRequestController {
     "token",
     result.invitationToken
   );
+  const safeName = escapeHtml(result.user.name);
+  const safeInvitationUrl = escapeHtml(invitationUrl.toString());
 
   await EmailService.send({
     to: result.user.email,
     subject: "Seu novo convite para o EvoCore",
     html: `
-      <h2>Olá, ${result.user.name}!</h2>
+      <h2>Olá, ${safeName}!</h2>
       <p>Você recebeu um novo convite para acessar o EvoCore.</p>
       <p>
-        <a href="${invitationUrl.toString()}">
+        <a href="${safeInvitationUrl}">
           Ativar minha conta
         </a>
       </p>
@@ -161,6 +174,7 @@ export class InstructorRegistrationRequestController {
     const result = await approveInstructorRegistrationRequest({
       requestId,
       reviewedById: req.user!.id,
+      gymId: req.tenant?.gymId ?? "",
     });
 
     const invitationUrl = new URL(
@@ -173,17 +187,20 @@ export class InstructorRegistrationRequestController {
       result.invitationToken
     );
 
+    const safeName = escapeHtml(result.user.name);
+    const safeInvitationUrl = escapeHtml(invitationUrl.toString());
+
     await EmailService.send({
       to: result.user.email,
       subject: "Seu cadastro no EvoCore foi aprovado!",
       html: `
-        <h2>Olá, ${result.user.name}!</h2>
+        <h2>Olá, ${safeName}!</h2>
 
         <p>Sua solicitação para fazer parte do EvoCore foi aprovada.</p>
 
         <p>Para ativar sua conta e definir sua senha, clique no botão abaixo:</p>
 
-        <a href="${invitationUrl.toString()}">
+        <a href="${safeInvitationUrl}">
           Definir minha senha
         </a>
 
@@ -226,6 +243,7 @@ export class InstructorRegistrationRequestController {
     const result = await rejectInstructorRegistrationRequest({
       requestId,
       reviewedById: req.user!.id,
+      gymId: req.tenant?.gymId ?? "",
     });
 
     return res.status(200).json({
@@ -270,6 +288,7 @@ export class InstructorRegistrationRequestController {
       requestId,
       newEmail,
       reviewedById: req.user!.id,
+      gymId: req.tenant?.gymId ?? "",
     });
 
     const invitationUrl = new URL(
@@ -281,15 +300,17 @@ export class InstructorRegistrationRequestController {
       "token",
       result.invitationToken
     );
+    const safeName = escapeHtml(result.name);
+    const safeInvitationUrl = escapeHtml(invitationUrl.toString());
 
     await EmailService.send({
       to: result.email,
       subject: "Seu novo convite para o EvoCore",
       html: `
-        <h2>Olá, ${result.name}!</h2>
+        <h2>Olá, ${safeName}!</h2>
         <p>Seu cadastro foi atualizado.</p>
         <p>Utilize o link abaixo para definir sua senha:</p>
-        <a href="${invitationUrl.toString()}">Definir minha senha</a>
+        <a href="${safeInvitationUrl}">Definir minha senha</a>
         <p>Este convite é válido por 24 horas.</p>
       `,
       text: `

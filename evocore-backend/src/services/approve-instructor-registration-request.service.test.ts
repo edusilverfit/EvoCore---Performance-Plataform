@@ -4,18 +4,19 @@ import { approveInstructorRegistrationRequest } from "./approve-instructor-regis
 
 const mocks = vi.hoisted(() => ({
   findRequest: vi.fn(),
+  findGym: vi.fn(),
   findUser: vi.fn(),
   createUser: vi.fn(),
   createInstructor: vi.fn(),
   createInvitation: vi.fn(),
-  updateRequest: vi.fn(),
+  updateMany: vi.fn(),
   transaction: vi.fn(),
 }));
 
 vi.mock("../lib/prisma", () => ({
   prisma: {
     instructorRegistrationRequest: {
-      findUnique: mocks.findRequest,
+      findFirst: mocks.findRequest,
     },
     user: {
       findUnique: mocks.findUser,
@@ -59,10 +60,7 @@ describe("approveInstructorRegistrationRequest", () => {
       id: "invitation-1",
     });
 
-    mocks.updateRequest.mockResolvedValue({
-      id: requestId,
-      status: "APPROVED",
-    });
+    mocks.updateMany.mockResolvedValue({ count: 1 });
 
     mocks.transaction.mockImplementation(async (callback) =>
       callback({
@@ -76,7 +74,7 @@ describe("approveInstructorRegistrationRequest", () => {
           create: mocks.createInvitation,
         },
         instructorRegistrationRequest: {
-          update: mocks.updateRequest,
+          updateMany: mocks.updateMany,
         },
       })
     );
@@ -88,12 +86,13 @@ describe("approveInstructorRegistrationRequest", () => {
     const result = await approveInstructorRegistrationRequest({
       requestId,
       reviewedById,
+      gymId: "gym-1",
     });
 
     const after = Date.now();
 
     expect(mocks.findRequest).toHaveBeenCalledWith({
-      where: { id: requestId },
+      where: { id: requestId, gymId: "gym-1" },
     });
 
     expect(mocks.findUser).toHaveBeenCalledWith({
@@ -121,6 +120,7 @@ describe("approveInstructorRegistrationRequest", () => {
       data: {
         userId: "user-1",
         specialty: "Musculação",
+        gymId: "gym-1",
       },
     });
 
@@ -143,8 +143,8 @@ describe("approveInstructorRegistrationRequest", () => {
       after + 24 * 60 * 60 * 1000
     );
 
-    expect(mocks.updateRequest).toHaveBeenCalledWith({
-      where: { id: requestId },
+    expect(mocks.updateMany).toHaveBeenCalledWith({
+      where: { id: requestId, gymId: "gym-1", status: "PENDING" },
       data: {
         status: "APPROVED",
         reviewedAt: expect.any(Date),
@@ -164,6 +164,7 @@ describe("approveInstructorRegistrationRequest", () => {
       approveInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId: "gym-1",
       })
     ).rejects.toMatchObject({
       statusCode: 404,
@@ -184,6 +185,7 @@ describe("approveInstructorRegistrationRequest", () => {
       approveInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId: "gym-1",
       })
     ).rejects.toMatchObject({
       statusCode: 409,
@@ -204,6 +206,7 @@ describe("approveInstructorRegistrationRequest", () => {
       approveInstructorRegistrationRequest({
         requestId,
         reviewedById,
+        gymId: "gym-1",
       })
     ).rejects.toMatchObject({
       statusCode: 409,

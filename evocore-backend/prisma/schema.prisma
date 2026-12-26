@@ -417,6 +417,7 @@ model Gym {
   membershipPlans MembershipPlan[]
   enrollments    Enrollment[]
   payments       Payment[]
+  instructorRegistrationRequests InstructorRegistrationRequest[]
 }
 
 enum Role {
@@ -504,12 +505,15 @@ model InstructorRegistrationRequest {
   reviewedById String?
 
   reviewedBy User? @relation("InstructorRequestReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  gymId String?
+  gym Gym? @relation(fields: [gymId], references: [id], onDelete: Restrict)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@index([email, status])
   @@index([status, createdAt])
+  @@index([gymId, status, createdAt])
   @@map("instructor_registration_requests")
 }
 
